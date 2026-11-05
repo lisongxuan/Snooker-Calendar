@@ -55,6 +55,34 @@ _last_updated_cache: dict = {"data": None, "ts": 0}
 _LAST_UPDATED_CACHE_TTL = 60  # 1 minute
 
 
+def _utc_iso(dt):
+    """数据库里的时间统一按 UTC 存储（naive），返回时补上 Z 标记。
+
+    前端用 dayjs.tz() 解析，裸字符串会被当成配置/浏览器时区的本地时间，
+    导致显示比真实时间早 8 小时；带 Z 的 ISO 字符串才会被换算成绝对时刻。
+    非 datetime（测试里的字符串 mock）原样返回，避免破坏既有约定。
+    """
+    if dt is None:
+        return None
+    if not isinstance(dt, datetime):
+        return dt
+    if dt.tzinfo is not None:
+        return dt.isoformat()
+    return dt.isoformat() + 'Z'
+
+
+def _serialize_last_updated(rows):
+    result = []
+    for row in rows:
+        if isinstance(row, dict):
+            item = dict(row)
+            item["lastupdated"] = _utc_iso(item.get("lastupdated"))
+        else:
+            item = {"info": row.info, "lastupdated": _utc_iso(row.lastupdated)}
+        result.append(item)
+    return result
+
+
 @app.get("/api/players")
 def get_players(
     page: int = 1, 
@@ -72,6 +100,9 @@ def get_players(
 
         players = query_all_ranking_players(page=page, limit=limit, search=search)
         if players is not None:
+            # ics.lastupdated 同样是 naive UTC，统一补 Z 后再缓存/返回
+            for player in players:
+                player['last_updated'] = _utc_iso(player.get('last_updated'))
             _players_cache[cache_key] = (players, now)
         return players
     except Exception as e:
@@ -115,6 +146,7 @@ def get_last_updated_info():
 
         last_updated = query_info_last_updated()
         if last_updated is not None:
+            last_updated = _serialize_last_updated(last_updated)
             _last_updated_cache["data"] = last_updated
             _last_updated_cache["ts"] = now
         return last_updated

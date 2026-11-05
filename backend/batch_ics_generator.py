@@ -1,11 +1,12 @@
 #batch_ics_generator.py
 import os
 import configparser
+import snooker_compat  # noqa: F401  统一请求节流 + 容错解析（见 snooker_compat.py）
 import time
 import sqlalchemy as sqla
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-from datetime import datetime
+from datetime import datetime, timezone
 from player_matches_to_ics import generate_player_calendar
 from query_data import query_all_ranking_players,get_current_season
 import multiprocessing
@@ -94,7 +95,7 @@ def generate_all_players_calendars(year=None, cancel_check=None):
     total_count = len(players)
     
     # 设置每个玩家的超时时间（秒）- 增加到90秒以应对网络延迟
-    per_player_timeout = 90
+    per_player_timeout = 180  # 统一请求间隔 45s + 单次 HTTP 超时 60s，留余量
 
     for i, player in enumerate(players, 1):
         player_id = player.get('player_id')
@@ -138,7 +139,7 @@ def generate_all_players_calendars(year=None, cancel_check=None):
                         try:
                             with open(filepath, 'wb') as f:
                                 f.write(ics_content)
-                            update_ics_last_updated(player_id, datetime.now())
+                            update_ics_last_updated(player_id, datetime.now(timezone.utc).replace(tzinfo=None))
                             success_count += 1
                             print(f"  ✓ Saved ({len(ics_content)} bytes)")
                         except Exception as write_err:

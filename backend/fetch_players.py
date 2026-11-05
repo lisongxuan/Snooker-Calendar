@@ -1,4 +1,5 @@
 import configparser
+import snooker_compat  # noqa: F401  统一请求节流 + 容错解析（见 snooker_compat.py）
 import sqlalchemy as sqla
 import time
 from snooker.api import SnookerOrgApi
@@ -195,21 +196,28 @@ def fetch_and_store_players():
     print("Rankings stored successfully")
 
     # Process each ranking
+    stored_count = 0
     for i, ranking in enumerate(rankings):
         player_id = ranking.PlayerID
 
         success = fetch_single_player(player_id, client=client, session=session)
-        if not success:
-            continue
+        if success:
+            stored_count += 1
 
-        # Wait between requests (except for the last one)
+        # 每次请求之间均保持限速间隔(无论成功或失败),
+        # 避免失败路径无间隔导致对 api.snooker.org 的限流风暴
         if i < len(rankings) - 1:
             wait_time = INFO_REQUEST_DELAY_SECONDS
             print(f"Waiting {wait_time} seconds...")
             time.sleep(wait_time)
 
     session.close()
-    print("Finished fetching all players")
+    if stored_count == 0:
+        raise RuntimeError(
+            "No player profiles were fetched/updated (likely all rate-limited). "
+            "Will NOT record success since player info is incomplete."
+        )
+    print(f"Finished fetching all players (updated {stored_count}/{len(rankings)} profiles)")
 
 if __name__ == '__main__':
     init_db()

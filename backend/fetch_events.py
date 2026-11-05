@@ -1,4 +1,5 @@
 import configparser
+import snooker_compat  # noqa: F401  统一请求节流 + 容错解析（见 snooker_compat.py）
 import sqlalchemy as sqla
 import time
 from snooker.api import SnookerOrgApi
@@ -271,10 +272,8 @@ def fetch_and_store_events(season=None):
     # Process each event
     for i, event_data in enumerate(events):
         success = fetch_single_event(event_data, client=client, session=session)
-        if not success:
-            continue
 
-        # Wait between requests (except for the last one)
+        # 失败也保持限速间隔, 避免失败路径无间隔导致限流风暴
         if i < len(events) - 1:
             wait_time = INFO_REQUEST_DELAY_SECONDS
             print(f"Waiting {wait_time} seconds...")

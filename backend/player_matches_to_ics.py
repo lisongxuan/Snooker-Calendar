@@ -3,6 +3,7 @@
 Script to convert snooker player matches to ICS calendar format
 """
 import configparser
+import snooker_compat  # noqa: F401  统一请求节流 + 容错解析（见 snooker_compat.py）
 import sys
 import time
 from datetime import datetime, timedelta

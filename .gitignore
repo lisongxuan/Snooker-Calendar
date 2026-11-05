@@ -1,3 +1,7 @@
 *.ics
 *.pyc
 *.txt
+
+# ---- 本机产物：不进 repo ----
+deploy/
+AGENTS.md

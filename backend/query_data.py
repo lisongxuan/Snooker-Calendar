@@ -1,4 +1,5 @@
 import configparser
+import snooker_compat  # noqa: F401  统一请求节流 + 容错解析（见 snooker_compat.py）
 from datetime import datetime
 import requests
 import time
@@ -391,6 +392,7 @@ def get_current_season(retries: int = 3, backoff_factor: float = 1.0, status_for
         session.mount("https://", adapter)
         session.mount("http://", adapter)
 
+        snooker_compat.wait_turn()
         resp = session.get(url, headers=headers, timeout=10)
         resp.raise_for_status()
         data = resp.json()
@@ -408,6 +410,7 @@ def get_current_season(retries: int = 3, backoff_factor: float = 1.0, status_for
             print(f"Primary request failed or retry adapter error, fallback manual retry: {e}")
             for attempt in range(1, retries + 1):
                 try:
+                    snooker_compat.wait_turn()
                     resp = requests.get(url, headers=headers, timeout=10)
                     resp.raise_for_status()
                     data = resp.json()
