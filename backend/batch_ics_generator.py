@@ -66,10 +66,14 @@ def update_ics_last_updated(player_id, timestamp):
 import multiprocessing
 import time
 
-def generate_player_calendar_with_timeout(player_id, year, timeout):
-    """在独立进程中运行生成日历的函数"""
+def generate_player_calendar_with_timeout(player_id, year, timeout, previous_ics_path=None):
+    """在独立进程中运行生成日历的函数。
+
+    previous_ics_path: 上一次生成的 ICS 路径，用于「内容未变则复用旧字节 +
+    SEQUENCE 递增」逻辑（与 player_matches_to_ics.generate_player_calendar 一致）。
+    """
     from player_matches_to_ics import generate_player_calendar
-    return generate_player_calendar(player_id, year)
+    return generate_player_calendar(player_id, year, previous_ics_path=previous_ics_path)
 
 def generate_all_players_calendars(year=None, cancel_check=None):
     """
@@ -123,25 +127,42 @@ def generate_all_players_calendars(year=None, cancel_check=None):
         print(f"[{i}/{total_count}] [{datetime.now().strftime('%H:%M:%S')}] Processing {player_name} (ID: {player_id})...")
         
         try:
+            # 输出文件与上一次生成状态（用于内容不变时跳过重写、变化时递增 SEQUENCE）
+            filename = f"{player_id}.ics"
+            filepath = os.path.join(output_dir, filename)
+            previous_path = filepath if os.path.exists(filepath) else None
+
             # 使用多进程实现超时
             with multiprocessing.Pool(1) as pool:
-                result = pool.apply_async(generate_player_calendar_with_timeout, 
-                                         (player_id, year, per_player_timeout))
+                result = pool.apply_async(generate_player_calendar_with_timeout,
+                                         (player_id, year, per_player_timeout, previous_path))
                 
                 try:
                     # 等待结果，设置超时（添加10秒缓冲）
                     ics_content = result.get(timeout=per_player_timeout + 10)
                     
                     if ics_content:
-                        filename = f"{player_id}.ics"
-                        filepath = os.path.join(output_dir, filename)
-                        
                         try:
-                            with open(filepath, 'wb') as f:
-                                f.write(ics_content)
+                            # 内容未变化时 generate 会返回旧字节；此时不重写文件，
+                            # 保持 mtime/ETag 稳定（客户端拿 304），也减少磁盘写。
+                            unchanged = False
+                            if os.path.exists(filepath):
+                                try:
+                                    with open(filepath, 'rb') as f:
+                                        unchanged = (f.read() == ics_content)
+                                except OSError:
+                                    unchanged = False
+
+                            if not unchanged:
+                                # 原子写：先写临时文件再 rename，避免并发读取到半截内容
+                                tmp_path = filepath + ".tmp"
+                                with open(tmp_path, 'wb') as f:
+                                    f.write(ics_content)
+                                os.replace(tmp_path, filepath)
+
                             update_ics_last_updated(player_id, datetime.now(timezone.utc).replace(tzinfo=None))
                             success_count += 1
-                            print(f"  ✓ Saved ({len(ics_content)} bytes)")
+                            print(f"  {'=' if unchanged else '✓'} {'Unchanged' if unchanged else 'Saved'} ({len(ics_content)} bytes)")
                         except Exception as write_err:
                             print(f"  ✗ Failed to save file: {type(write_err).__name__}")
                             skip_count += 1

@@ -3,10 +3,13 @@
 Script to convert snooker player matches to ICS calendar format
 """
 import configparser
+import hashlib
+import os
+import re
 import snooker_compat  # noqa: F401  统一请求节流 + 容错解析（见 snooker_compat.py）
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from snooker.api import SnookerOrgApi
 from icalendar import Calendar, Event, vText
 import pytz
@@ -27,6 +30,59 @@ def load_config(filename='config.txt'):
 
     return db_config, api_config
 db_config, api_config = load_config()
+
+# ---------------------------------------------------------------------------
+# RFC 5545 相关辅助
+# ---------------------------------------------------------------------------
+# 在 VCALENDAR 上记录「事件内容（不含 DTSTAMP/SEQUENCE 等易变字段）」的指纹，用于：
+#   1) 内容未变化时不重写文件，保持 mtime/ETag 稳定（日历客户端拿到 304）；
+#   2) 内容变化时把每个 VEVENT 的 SEQUENCE 递增，符合 RFC 5545 的更新语义。
+_CONTENT_HASH_PROP = 'X-SNOOKER-CONTENT-HASH'
+_CONTENT_HASH_RE = re.compile(r'^X-SNOOKER-CONTENT-HASH:([0-9a-fA-F]+)\s*$', re.MULTILINE)
+_SEQUENCE_RE = re.compile(r'^SEQUENCE:(\d+)\s*$', re.MULTILINE)
+
+
+def _calendar_refresh_hours():
+    """按 ICS 生成间隔（分钟）换算成客户端刷新提示的小时数。"""
+    try:
+        minutes = int(api_config.get('generate_interval_minutes', 180))
+    except (TypeError, ValueError, AttributeError):
+        minutes = 180
+    return max(1, minutes // 60)
+
+
+def _read_previous_ics_state(path):
+    """读取上一次生成的 ICS 文件状态（用于哈希比较与 SEQUENCE 递增）。
+
+    Returns:
+        None 或 (raw_bytes, content_hash, sequence)
+    """
+    if not path:
+        return None
+    try:
+        with open(path, 'rb') as f:
+            raw = f.read()
+    except OSError:
+        return None
+    try:
+        text = raw.decode('utf-8')
+    except UnicodeDecodeError:
+        return None
+    hash_match = _CONTENT_HASH_RE.search(text)
+    if not hash_match:
+        return None
+    sequence_match = _SEQUENCE_RE.search(text)
+    sequence = int(sequence_match.group(1)) if sequence_match else 0
+    return raw, hash_match.group(1), sequence
+
+
+def _event_start(event):
+    """VEVENT 排序键；缺失 DTSTART 时排到最后。"""
+    dtstart = event.get('DTSTART')
+    if dtstart is None:
+        return datetime.max.replace(tzinfo=timezone.utc)
+    return dtstart.dt
+
 
 def get_player_info(player_id):
     """Get player info from database, fetching from API if needed"""
@@ -222,7 +278,8 @@ def create_match_event(match, player_id):
     return event
 
 
-def generate_player_calendar(player_id, year, headers=None, max_retries=3, timeout=15):
+def generate_player_calendar(player_id, year, headers=None, max_retries=3, timeout=15,
+                             previous_ics_path=None):
     """
     Generate ICS calendar file for a player's matches in a given year
 
@@ -232,9 +289,11 @@ def generate_player_calendar(player_id, year, headers=None, max_retries=3, timeo
         headers (dict): Optional headers for API requests
         max_retries (int): Maximum number of retry attempts
         timeout (int): HTTP request timeout in seconds (default: 15)
+        previous_ics_path (str): 上一次生成的 ICS 路径。传入后：内容未变化时
+            直接返回旧字节；内容变化时把 SEQUENCE 递增（RFC 5545 更新语义）。
 
     Returns:
-        str: ICS calendar content as string
+        bytes: ICS calendar content as bytes (CRLF + RFC 5545 folding)
     """
     # Initialize API client with timeout
     if headers is None:
@@ -311,6 +370,23 @@ def generate_player_calendar(player_id, year, headers=None, max_retries=3, timeo
 
     print(f"Found {len(matches)} matches")
     player_info = query_player_info(player_id)
+
+    # 先把所有事件构建出来，便于按 DTSTART 排序（RFC 5545 不强制排序，但客户端
+    # 与人工阅读都受益；同时保证同一份数据每次生成的顺序稳定 → 内容指纹稳定）。
+    events = []
+    for match in matches:
+        try:
+            event = create_match_event(match, player_id)
+            events.append(event)
+        except Exception as e:
+            print(f"  Warning - Error processing match {match.ID}: {type(e).__name__}")
+            continue  # Skip this match and continue with others
+
+    try:
+        events.sort(key=_event_start)
+    except Exception as e:
+        print(f"  Warning - Failed to sort events by DTSTART: {type(e).__name__}")
+
     # Create calendar
     cal = Calendar()
     cal.add('prodid', '-//Snooker Calendar Generator//snooker-calendar//')
@@ -324,16 +400,46 @@ def generate_player_calendar(player_id, year, headers=None, max_retries=3, timeo
             player_name = f"{player_info['firstname']} {player_info['lastname']}"
         cal.add('name', f'Snooker Matches - {player_name} ({year})')
         cal.add('x-wr-calname', f'Snooker Matches - {player_name} ({year})')
-        cal.add('description', f'Snooker matches for {player_name}, Data source: snooker.org, last updated {datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")}')
+        # RFC 5545 的 VCALENDAR 未定义 DESCRIPTION 属性：改用事实标准
+        # X-WR-CALDESC（Google/Apple 均识别），且内容保持稳定（不含时间戳），
+        # 否则每次生成的内容指纹都会变化。
+        cal.add('x-wr-caldesc', f'Snooker matches for {player_name}. Data source: snooker.org')
 
-    # Add events
-    for match in matches:
-        try:
-            event = create_match_event(match, player_id)
-            cal.add_component(event)
-        except Exception as e:
-            print(f"  Warning - Error processing match {match.ID}: {type(e).__name__}")
-            continue  # Skip this match and continue with others
+    # 提示订阅客户端刷新周期（RFC 7986 REFRESH-INTERVAL；X-PUBLISHED-TTL 兼容
+    # 只认 Google 扩展属性的客户端）。
+    # 注意：icalendar 对未知属性不会自动把 timedelta 编码成 RFC 7986 的
+    # ISO 8601 duration（会输出 "3:00:00"，非法），这里直接给 PTnH 字符串。
+    refresh_value = f'PT{_calendar_refresh_hours()}H'
+    try:
+        cal.add('refresh-interval', refresh_value, parameters={'VALUE': 'DURATION'})
+    except Exception:
+        pass
+    cal.add('x-published-ttl', refresh_value)
+
+    for event in events:
+        cal.add_component(event)
+
+    # 内容指纹：此时事件尚未加入 DTSTAMP/SEQUENCE/LAST-MODIFIED 等易变字段，
+    # 因此同一份数据每次算出的指纹一致。
+    content_hash = hashlib.sha256(cal.to_ical()).hexdigest()[:16]
+
+    previous_state = _read_previous_ics_state(previous_ics_path)
+    if previous_state is not None:
+        previous_raw, previous_hash, previous_sequence = previous_state
+        if previous_hash == content_hash:
+            # 内容没变：直接返回旧字节，保持文件内容/ETag 稳定（客户端拿 304）。
+            print(f"  = Calendar content unchanged (hash {content_hash}); keeping previous file")
+            return previous_raw
+        sequence = previous_sequence + 1
+    else:
+        sequence = 0
+
+    now_utc = datetime.now(timezone.utc)
+    cal.add(_CONTENT_HASH_PROP, content_hash)
+    for event in events:
+        event.add('dtstamp', now_utc)        # RFC 5545: VEVENT 必填
+        event.add('last-modified', now_utc)  # 帮助客户端判断是否更新
+        event.add('sequence', sequence)      # 内容变化时递增，保证更新生效
 
     # Return bytes to preserve CRLF line endings and proper RFC5545 folding
     return cal.to_ical()
@@ -353,8 +459,10 @@ def main():
     output_file = sys.argv[3] if len(sys.argv) > 3 else f"player_{player_id}_{year}.ics"
 
     try:
-        # Generate calendar (bytes)
-        ics_bytes = generate_player_calendar(player_id, year)
+        # Generate calendar (bytes); 若目标文件已存在则传入以启用
+        # "内容未变则复用旧文件 + SEQUENCE 递增" 逻辑。
+        previous_path = output_file if os.path.exists(output_file) else None
+        ics_bytes = generate_player_calendar(player_id, year, previous_ics_path=previous_path)
 
         if ics_bytes is None:
             print("No matches found, exiting.")

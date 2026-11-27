@@ -116,17 +116,22 @@ def download_player_calendar(player_id: int):
         # 检查文件是否存在
         filepath = f"ics_calendars/{player_id}.ics"
         if not os.path.exists(filepath):
-            # 如果不存在，实时生成
+            # 如果不存在，实时生成（previous_ics_path 用于 SEQUENCE/内容不变跳过）
             from player_matches_to_ics import generate_player_calendar
-            ics_content = generate_player_calendar(player_id, get_current_season())
-            
+            previous_path = filepath if os.path.exists(filepath) else None
+            ics_content = generate_player_calendar(
+                player_id, get_current_season(), previous_ics_path=previous_path
+            )
+
             if not ics_content:
                 raise HTTPException(status_code=404, detail="No matches found")
-            
-            # 保存文件
-            os.makedirs(f"ics_calendars", exist_ok=True)
-            with open(filepath, 'wb') as f:
+
+            # 原子写：避免 StaticFiles 读到生成中的半截文件
+            os.makedirs("ics_calendars", exist_ok=True)
+            tmp_path = filepath + ".tmp"
+            with open(tmp_path, 'wb') as f:
                 f.write(ics_content)
+            os.replace(tmp_path, filepath)
         
         return FileResponse(
             filepath, 
