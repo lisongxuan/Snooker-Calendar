@@ -65,6 +65,12 @@ def atomic_write(path, data) -> str:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
+        # 与历史文件权限保持一致（原实现用 open() 写文件，通常为 0644）；
+        # mkstemp 默认 0600，若不显式 chmod，静态文件会变成仅属主可读。
+        try:
+            os.chmod(tmp_path, 0o644)
+        except OSError:
+            pass
         os.replace(tmp_path, final_path)
     except BaseException:
         # 任何失败路径都清理临时文件，避免 GC 之前留下 *_*.tmp
