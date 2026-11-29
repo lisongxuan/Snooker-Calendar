@@ -280,6 +280,27 @@ def query_player_ranking(player_id):
         return None
     finally:
         session.close()
+def _dedupe_ranking_players(players):
+    """按 player_id 去重（保留首条，即 position 更靠前的那条）。
+
+    `rankings` 表主键是 position 而非 player_id，历史脏数据可能让同一球员出现
+    多行，从而被 ICS 批量生成处理两次（生产日志 Mina Awad ID:4223 一轮两次）。
+    在返回给调用方之前统一去重，作为数据层兜底。
+    """
+    if not players:
+        return players
+    seen = set()
+    deduped = []
+    for player in players:
+        player_id = player.get('player_id') if isinstance(player, dict) else None
+        if player_id is not None:
+            if player_id in seen:
+                continue
+            seen.add(player_id)
+        deduped.append(player)
+    return deduped
+
+
 def query_all_ranking_players(page=1, limit=-1, search=None):
     """
         查询所有有排名的球员
@@ -340,7 +361,7 @@ def query_all_ranking_players(page=1, limit=-1, search=None):
                 'last_updated': ics.lastupdated if ics is not None else None
             })
 
-        return players
+        return _dedupe_ranking_players(players)
     except Exception as e:
         print(f"Error querying ranking: {e}")
         return None

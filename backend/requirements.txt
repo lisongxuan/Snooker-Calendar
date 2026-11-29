@@ -1,0 +1,20 @@
+# Snooker-Calendar backend — 直接依赖（requirements）
+#
+# 版本对齐生产 venv（2026-11-29 实测）：
+#   apscheduler 3.11.1 / fastapi 0.121.3 / icalendar 6.3.2 / pymysql 1.1.2 /
+#   pytz 2025.2 / requests 2.32.5 / snooker 0.6.0 / sqlalchemy 2.0.44 /
+#   python-dateutil 2.9.0.post0 / pydantic 2.12.4 / starlette 0.50.0
+#
+# 注意 icalendar 必须 <7：7.x 下 REFRESH-INTERVAL 的旧字符串写法会 TypeError
+# 被静默吞掉；本仓库已改用 vDuration(timedelta)（icalendar 6/7 通用），但仍
+# 建议与生产保持一致，升级需先跑 test_ics_generation.py。
+icalendar>=6,<7
+sqlalchemy>=2.0,<2.1
+pymysql>=1.1,<1.2
+fastapi>=0.121,<0.122
+uvicorn>=0.30
+apscheduler>=3.11,<4
+pytz>=2025.2
+python-dateutil>=2.9,<3
+requests>=2.32,<3
+snooker==0.6.0

@@ -1,0 +1,60 @@
+# Snooker-Calendar backend — 完整 freeze（复现生产运行环境的锁定版本）
+#
+# 依据：2026-11-29 复审提供的生产 venv 直接依赖版本 + 旧副本
+# `/vol5/.../project/snooker/.venv` 的 dist-info（关键版本与生产实测一致：
+# icalendar==6.3.2 / fastapi==0.121.3 / starlette==0.50.0 / sqlalchemy==2.0.44 /
+# pymysql==1.1.2 / snooker==0.6.0 / apscheduler==3.11.1 / uvicorn==0.38.0）。
+#
+# 用途：`pip install -r requirements.lock` 可精确复现 2026-11 生产环境，用于
+# 排查「依赖升级导致 REFRESH-INTERVAL 静默消失」这类版本敏感问题。
+# 日常部署优先用 requirements.txt（直接依赖 + 主版本范围）。
+
+# ---- Web / 服务 ----
+fastapi==0.121.3
+starlette==0.50.0
+uvicorn==0.38.0
+pydantic==2.12.4
+pydantic_core==2.41.5
+annotated-doc==0.0.4
+annotated-types==0.7.0
+anyio==4.11.0
+h11==0.16.0
+click==8.3.1
+typing_extensions==4.15.0
+typing-inspection==0.4.2
+
+# ---- 数据库 ----
+sqlalchemy==2.0.44
+pymysql==1.1.2
+greenlet==3.2.4
+
+# ---- ICS ----
+icalendar==6.3.2
+python-dateutil==2.9.0.post0
+pytz==2025.2
+tzdata==2025.2
+tzlocal==5.3.1
+
+# ---- 调度 / HTTP / API 客户端 ----
+apscheduler==3.11.1
+requests==2.32.5
+urllib3==2.5.0
+certifi==2025.11.12
+charset-normalizer==3.4.4
+idna==3.11
+six==1.17.0
+snooker==0.6.0
+marshmallow==3.26.1
+dataclasses-json==0.6.7
+typing-inspect==0.9.0
+mypy_extensions==1.1.0
+
+# ---- 测试（仅开发/CI 需要；服务运行不必安装）----
+pytest==9.0.2
+pluggy==1.6.0
+iniconfig==2.3.0
+packaging==25.0
+pygments==2.19.2
+httpx==0.28.1
+httpcore==1.0.9
+sniffio==1.3.1

@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
+import logging
 import os
 import configparser
 from datetime import datetime
@@ -15,6 +16,9 @@ from query_data import (
     query_all_ranking_players,
     get_current_season
 )
+import ics_io
+
+logger = logging.getLogger(__name__)
 
 # 读取配置文件
 config = configparser.ConfigParser()
@@ -40,6 +44,15 @@ app.add_middleware(
 
 # 挂载静态文件
 app.mount("/static", StaticFiles(directory="ics_calendars"), name="static")
+
+
+def _internal_server_error(message: str):
+    """构造 500 响应：对外只给通用文案，异常详情只进服务端日志。
+
+    07b 复审 N-11：旧实现 `detail=str(e)` 会把数据库地址/异常原文返回给客户端。
+    """
+    return HTTPException(status_code=500, detail=message)
+
 
 class PlayerFilter(BaseModel):
     nationality: Optional[str] = None
@@ -105,41 +118,47 @@ def get_players(
                 player['last_updated'] = _utc_iso(player.get('last_updated'))
             _players_cache[cache_key] = (players, now)
         return players
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("GET /api/players failed: %s", e)
+        raise _internal_server_error("Internal server error")
 
 
 @app.get("/api/calendar/{player_id}")
 def download_player_calendar(player_id: int):
     """下载指定玩家的ICS日历文件"""
     try:
-        # 检查文件是否存在
         filepath = f"ics_calendars/{player_id}.ics"
-        if not os.path.exists(filepath):
-            # 如果不存在，实时生成（previous_ics_path 用于 SEQUENCE/内容不变跳过）
+        # 先算「上一次生成的 ICS 路径」，再做存在性分支：旧实现把这一行写在了
+        # `if not os.path.exists(filepath)` 分支内，恒为 None（07b §3.6 死代码）。
+        previous_path = filepath if os.path.exists(filepath) else None
+        if previous_path is None:
+            # 文件不存在 → 实时生成（此时本来就没有旧文件，previous_path=None）
             from player_matches_to_ics import generate_player_calendar
-            previous_path = filepath if os.path.exists(filepath) else None
             ics_content = generate_player_calendar(
                 player_id, get_current_season(), previous_ics_path=previous_path
             )
 
             if not ics_content:
+                # 不能被外层 except Exception 吞成 500（07b APP7）
                 raise HTTPException(status_code=404, detail="No matches found")
 
             # 原子写：避免 StaticFiles 读到生成中的半截文件
             os.makedirs("ics_calendars", exist_ok=True)
-            tmp_path = filepath + ".tmp"
-            with open(tmp_path, 'wb') as f:
-                f.write(ics_content)
-            os.replace(tmp_path, filepath)
-        
+            ics_io.atomic_write(filepath, ics_content)
+
         return FileResponse(
             filepath, 
             media_type='text/calendar',
             filename=f"player_{player_id}.ics"
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("GET /api/calendar/%s failed: %s", player_id, e)
+        raise _internal_server_error("Internal server error")
+
 
 @app.get("/api/info/lastupdated")
 def get_last_updated_info():
@@ -155,5 +174,8 @@ def get_last_updated_info():
             _last_updated_cache["data"] = last_updated
             _last_updated_cache["ts"] = now
         return last_updated
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("GET /api/info/lastupdated failed: %s", e)
+        raise _internal_server_error("Internal server error")

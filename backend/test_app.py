@@ -226,7 +226,9 @@ class TestGetPlayersMock:
         with patch("app.query_all_ranking_players", side_effect=RuntimeError("DB connection lost")):
             resp = client.get("/api/players")
             assert resp.status_code == 500
-            assert "DB connection lost" in resp.json()["detail"]
+            # 500 响应只给通用文案，不泄露内部异常原文（07b N-11）
+            assert "DB connection lost" not in resp.json()["detail"]
+            assert resp.json()["detail"]
 
 
 # ===========================================================================
@@ -295,7 +297,8 @@ class TestCalendarMock:
              patch("app.get_current_season", return_value=2025):
             sys.modules["player_matches_to_ics"].generate_player_calendar = MagicMock(return_value=None)
             resp = client.get("/api/calendar/9999")
-            assert resp.status_code in (404, 500)
+            # 修复后 HTTPException(404) 直接透出，不再被外层 except 吞成 500
+            assert resp.status_code == 404
 
     def test_calendar_negative_id(self, request, client):
         _skip_in_live(request)
@@ -304,7 +307,7 @@ class TestCalendarMock:
              patch("app.get_current_season", return_value=2025):
             sys.modules["player_matches_to_ics"].generate_player_calendar = MagicMock(return_value=None)
             resp = client.get("/api/calendar/-1")
-            assert resp.status_code in (404, 500)
+            assert resp.status_code == 404
 
 
 # ===========================================================================
@@ -382,7 +385,9 @@ class TestLastUpdatedMock:
         with patch("app.query_info_last_updated", side_effect=RuntimeError("timeout")):
             resp = client.get("/api/info/lastupdated")
             assert resp.status_code == 500
-            assert "timeout" in resp.json()["detail"]
+            # 500 响应只给通用文案，不泄露内部异常原文（07b N-11）
+            assert "timeout" not in resp.json()["detail"]
+            assert resp.json()["detail"]
 
 
 # ===========================================================================

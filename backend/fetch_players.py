@@ -101,6 +101,45 @@ class Ranking(Base):
 def init_db():
     Base.metadata.create_all(engine)
 
+
+def _dedupe_rankings(rankings):
+    """按 PlayerID 去重（保留首条）。
+
+    根因：`rankings` 表主键是 `position` 而不是 `player_id`，历史数据里同一
+    player 可能在多个 position 各留一行；若只 merge 不清理，`query_all_ranking_players`
+    就会返回重复球员（生产日志 `Mina Awad (ID:4223)` 一轮出现两次）。
+    API 返回的当前赛季排名本身按 PlayerID 唯一，这里先按 PlayerID 去重再重建表。
+    """
+    if not rankings:
+        return []
+    seen = set()
+    unique = []
+    for ranking in rankings:
+        player_id = getattr(ranking, 'PlayerID', None)
+        if player_id is None:
+            unique.append(ranking)
+            continue
+        if player_id in seen:
+            continue
+        seen.add(player_id)
+        unique.append(ranking)
+    return unique
+
+def _rebuild_rankings(session, rankings):
+    """清空并批量重建 rankings 表（单事务，可测试）。
+
+    `rankings` 主键是 position 而非 player_id，历史实现用 merge 会留下幽灵行；
+    这里 delete-all + add_all + commit，调用方在异常时负责 rollback。
+
+    Returns:
+        (deleted, inserted): 删除的旧行数、插入的新行数。
+    """
+    deleted = session.query(Ranking).delete(synchronize_session=False)
+    session.add_all([Ranking(ranking) for ranking in rankings])
+    session.commit()
+    return int(deleted or 0), len(rankings)
+
+
 def fetch_single_player(player_id, client=None, session=None, max_retries=2):
     """
     Fetch and store a single player's information.
@@ -181,19 +220,26 @@ def fetch_and_store_players():
             f"rankings API returned no data after {API_FETCH_MAX_RETRIES} bounded retries "
             "- likely rate-limited (403.502) by api.snooker.org. Abort so success is not recorded."
         )
-    print(f"Found {len(rankings)} rankings")
+    rankings = _dedupe_rankings(rankings)
+    print(f"Found {len(rankings)} rankings (deduped by PlayerID)")
 
     # Create database session
     DBSession = sqla.orm.sessionmaker(bind=engine)
     session = DBSession()
 
-    # Store rankings first
-    print("Storing rankings...")
-    for ranking in rankings:
-        ranking_record = Ranking(ranking)
-        session.merge(ranking_record)  # merge will insert or update
-    session.commit()
-    print("Rankings stored successfully")
+    # Store rankings first。
+    # `rankings` 表的主键是 position 而非 player_id：若只用 merge，榜单缩短或
+    # 名次变动时会留下幽灵行（旧 position → 旧 player），让同一球员在
+    # query_all_ranking_players 中出现多次。这里改为「清空 + 批量重建」，
+    # 单事务内完成，失败回滚（旧数据保留）。
+    print("Rebuilding rankings table (delete all + bulk insert)...")
+    try:
+        deleted, inserted = _rebuild_rankings(session, rankings)
+        print(f"Rankings rebuilt successfully (deleted {deleted} stale row(s), inserted {inserted})")
+    except Exception:
+        session.rollback()
+        session.close()
+        raise
 
     # Process each ranking
     stored_count = 0

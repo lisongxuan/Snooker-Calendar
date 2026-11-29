@@ -1,6 +1,14 @@
-*.ics
+# ---- 运行时产物 / 缓存 ----
+__pycache__/
 *.pyc
-*.txt
+.pytest_cache/
+*.tmp*
+*.ics
+
+# ---- 本机配置（含数据库口令，不进 repo）----
+# 以前用 *.txt 一刀切，会把 requirements.txt / requirements.lock 也忽略掉，
+# 导致依赖无法入库（07b P1-10 / N-14）；这里改成显式忽略 config.txt。
+config.txt
 
 # ---- 本机产物：不进 repo ----
 deploy/
