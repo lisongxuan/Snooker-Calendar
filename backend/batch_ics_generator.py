@@ -102,19 +102,26 @@ def _dedupe_players(players):
 _ICS_FILENAME_RE = re.compile(r'^\d+\.ics$')
 
 
-def gc_orphan_calendars(output_dir, valid_player_ids, dry_run=False):
-    """删除不在籍（不在当前 rankings 球员集合里）的孤儿 ICS 文件。
+_ORPHAN_ARCHIVE_DIRNAME = '_orphan'
 
-    生产实测 146 个 .ics vs 129 个在册球员 → 17 个孤儿（07b §5.1）。只匹配
-    `^\\d+\\.ics$`；`dry_run=True` 时只返回将被删除的列表、不实际删除（测试/演练用）。
+
+def gc_orphan_calendars(output_dir, valid_player_ids, dry_run=False, archive=True,
+                        archive_dir=None):
+    """处理不在当前 rankings 中的孤儿 ICS。
+
+    兼容性调整（2026-11-30）：球员可能因排名更新被清出榜单，旧实现直接 unlink
+    会让其历史日历永久消失。默认改为移动到 `output_dir/_orphan/<timestamp>/`
+    归档保留（`archive=False` 可恢复旧的删除行为），并仍只匹配 `^\d+\.ics$`。
 
     Args:
         output_dir: ICS 输出目录。
-        valid_player_ids: 当前在册的 player_id 集合（任何可 int() 的序列）。
-        dry_run: True → 只统计不删除。
+        valid_player_ids: 当前在册 player_id 集合。
+        dry_run: True → 只统计，不移动/删除。
+        archive: True（默认）→ 移动到 archive_dir；False → 删除。
+        archive_dir: 归档根目录（默认 `<output_dir>/_orphan`）。
 
     Returns:
-        removed: 被删除（或 dry_run 下将被删除）的文件名列表。
+        removed: 被归档/删除（dry_run 下为将被处理）的文件名列表。
     """
     valid_ids = set()
     for player_id in valid_player_ids or []:
@@ -132,6 +139,9 @@ def gc_orphan_calendars(output_dir, valid_player_ids, dry_run=False):
         print(f"[gc] Cannot list {output_dir}: {type(exc).__name__}")
         return removed
 
+    archive_root = archive_dir or os.path.join(output_dir, _ORPHAN_ARCHIVE_DIRNAME)
+    target_dir = os.path.join(archive_root, datetime.now().strftime('%Y%m%d-%H%M%S'))
+
     for name in names:
         if not _ICS_FILENAME_RE.match(name):
             continue
@@ -141,21 +151,29 @@ def gc_orphan_calendars(output_dir, valid_player_ids, dry_run=False):
         path = os.path.join(output_dir, name)
         if not dry_run:
             try:
-                os.unlink(path)
+                if archive:
+                    os.makedirs(target_dir, exist_ok=True)
+                    os.replace(path, os.path.join(target_dir, name))
+                else:
+                    os.unlink(path)
             except OSError as exc:
                 failed.append(name)
-                print(f"[gc] Failed to remove {name}: {type(exc).__name__}")
+                print(f"[gc] Failed to {'archive' if archive else 'remove'} {name}: {type(exc).__name__}")
                 continue
         removed.append(name)
 
+    action = 'archive' if archive else 'remove'
     if dry_run:
-        print(f"[gc] Dry run: would remove {len(removed)} orphan ICS, keep {kept} in-register")
+        print(f"[gc] Dry run: would {action} {len(removed)} orphan ICS, keep {kept} in-register")
     else:
-        print(f"[gc] Removed {len(removed)} orphan ICS, kept {kept} in-register")
+        print(f"[gc] {('Archived' if archive else 'Removed')} {len(removed)} orphan ICS, "
+              f"kept {kept} in-register")
+        if archive and removed:
+            print(f"[gc] archive dir: {target_dir}")
     for name in removed[:100]:
         print(f"[gc]   - {name}")
     if failed:
-        print(f"[gc] {len(failed)} file(s) could not be removed")
+        print(f"[gc] {len(failed)} file(s) could not be processed")
     return removed
 
 

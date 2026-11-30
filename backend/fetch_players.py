@@ -89,8 +89,11 @@ class Player(Base):
 
 class Ranking(Base):
     __tablename__ = 'rankings'
-    position = sqla.Column(sqla.Integer, primary_key=True)
-    player_id = sqla.Column(sqla.Integer)
+    # 2026-11-30：上游排名存在并列名次（实测 position 126 有两人），且历史脏数据
+    # 会让同一 player_id 占多个 position。主键改为 player_id（一名球员一行），
+    # position 降为普通索引（允许并列/跳号），既保留并列球员，又能干净重建。
+    player_id = sqla.Column(sqla.Integer, primary_key=True)
+    position = sqla.Column(sqla.Integer, index=True)
     sum_value = sqla.Column(sqla.Float)
 
     def __init__(self, ranking_data):
@@ -117,7 +120,7 @@ def _dedupe_rankings(rankings):
     for ranking in rankings:
         player_id = getattr(ranking, 'PlayerID', None)
         if player_id is None:
-            unique.append(ranking)
+            # player_id 将作为主键，缺失 ID 的行无法入库，直接跳过（上游正常不会出现）
             continue
         if player_id in seen:
             continue
@@ -128,16 +131,20 @@ def _dedupe_rankings(rankings):
 def _rebuild_rankings(session, rankings):
     """清空并批量重建 rankings 表（单事务，可测试）。
 
-    `rankings` 主键是 position 而非 player_id，历史实现用 merge 会留下幽灵行；
-    这里 delete-all + add_all + commit，调用方在异常时负责 rollback。
+    主键已改为 player_id（position 允许并列/跳号）。重建前记录旧 player_id 集合，
+    重建后返回 `dropped`（本次被清出排名的球员 ID），供调用方归档其 ICS，
+    避免"一更新排名就永久删除历史日历"。
 
     Returns:
-        (deleted, inserted): 删除的旧行数、插入的新行数。
+        (deleted, inserted, dropped): 删除的旧行数、插入的新行数、被清出的 player_id 列表。
     """
+    old_ids = {row[0] for row in session.query(Ranking.player_id).all()}
     deleted = session.query(Ranking).delete(synchronize_session=False)
     session.add_all([Ranking(ranking) for ranking in rankings])
     session.commit()
-    return int(deleted or 0), len(rankings)
+    new_ids = {getattr(ranking, 'PlayerID', None) for ranking in rankings}
+    dropped = sorted(pid for pid in old_ids - new_ids if pid is not None)
+    return int(deleted or 0), len(rankings), dropped
 
 
 def fetch_single_player(player_id, client=None, session=None, max_retries=2):
@@ -234,8 +241,12 @@ def fetch_and_store_players():
     # 单事务内完成，失败回滚（旧数据保留）。
     print("Rebuilding rankings table (delete all + bulk insert)...")
     try:
-        deleted, inserted = _rebuild_rankings(session, rankings)
-        print(f"Rankings rebuilt successfully (deleted {deleted} stale row(s), inserted {inserted})")
+        deleted, inserted, dropped = _rebuild_rankings(session, rankings)
+        print(f"Rankings rebuilt successfully (deleted {deleted}, inserted {inserted})")
+        if dropped:
+            shown = ', '.join(str(pid) for pid in dropped[:20])
+            print(f"  Players dropped from rankings: {len(dropped)} (id: {shown}"
+                  f"{' ...' if len(dropped) > 20 else ''}) — their ICS will be archived, not deleted")
     except Exception:
         session.rollback()
         session.close()

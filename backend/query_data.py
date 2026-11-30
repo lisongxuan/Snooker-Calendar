@@ -128,8 +128,9 @@ class Round(Base):
 
 class Ranking(Base):
     __tablename__ = 'rankings'
-    position = sqla.Column(sqla.Integer, primary_key=True)
-    player_id = sqla.Column(sqla.Integer)
+    # 与 fetch_players.Ranking 保持一致：player_id 主键，position 普通索引（允许并列名次）
+    player_id = sqla.Column(sqla.Integer, primary_key=True)
+    position = sqla.Column(sqla.Integer, index=True)
     sum_value = sqla.Column(sqla.Float)
 
 class IcsLastUpdated(Base):
@@ -319,7 +320,7 @@ def query_all_ranking_players(page=1, limit=-1, search=None):
                         Player.first_name.ilike(search_pattern),
                         Player.last_name.ilike(search_pattern)
                     )
-                ).limit(limit).offset((page - 1) * limit).all()
+                ).order_by(Ranking.position, Ranking.player_id).limit(limit).offset((page - 1) * limit).all()
             else:
                 results = session.query(Ranking, Player, IcsLastUpdated).outerjoin(
                     Player, Player.id == Ranking.player_id
@@ -330,20 +331,20 @@ def query_all_ranking_players(page=1, limit=-1, search=None):
                         Player.first_name.ilike(search_pattern),
                         Player.last_name.ilike(search_pattern)
                     )
-                ).all()
+                ).order_by(Ranking.position, Ranking.player_id).all()
         else:
             if limit > 0:
                 results = session.query(Ranking, Player, IcsLastUpdated).outerjoin(
                 Player, Player.id == Ranking.player_id
                 ).outerjoin(
                 IcsLastUpdated, IcsLastUpdated.playerid == Ranking.player_id
-                ).limit(limit).offset((page - 1) * limit).all()
+                ).order_by(Ranking.position, Ranking.player_id).limit(limit).offset((page - 1) * limit).all()
             else:
                 results = session.query(Ranking, Player, IcsLastUpdated).outerjoin(
                 Player, Player.id == Ranking.player_id
                 ).outerjoin(
                 IcsLastUpdated, IcsLastUpdated.playerid == Ranking.player_id
-                ).all()
+                ).order_by(Ranking.position, Ranking.player_id).all()
         players = []
         for ranking, player, ics in results:
             # Build a merged dict with the fields the caller expects.

@@ -478,20 +478,33 @@ def test_cleanup_stale_tmp_missing_dir_returns_empty(tmp_path):
 # h. gc_orphan_calendars
 # ===========================================================================
 
-def test_gc_orphan_calendars_removes_only_orphans(tmp_path):
+def test_gc_orphan_calendars_archives_only_orphans(tmp_path):
     for name in ('1.ics', '2.ics', '129.ics', 'notes.txt', 'x.ics', 'tmp.tmp'):
         (tmp_path / name).write_bytes(b'x')
 
-    removed = batch.gc_orphan_calendars(str(tmp_path), [1, 2])
+    archive = tmp_path / 'archive'
+    removed = batch.gc_orphan_calendars(str(tmp_path), [1, 2], archive_dir=str(archive))
 
     assert removed == ['129.ics']
     assert (tmp_path / '1.ics').exists()
     assert (tmp_path / '2.ics').exists()
+    # 被清出排名的 ICS 不再留在服务目录，但归档保留（不硬删）
     assert not (tmp_path / '129.ics').exists()
+    archived = list(archive.rglob('129.ics'))
+    assert len(archived) == 1 and archived[0].read_bytes() == b'x'
     # 非「纯数字.ics」的文件一律不碰
     assert (tmp_path / 'notes.txt').exists()
     assert (tmp_path / 'x.ics').exists()
     assert (tmp_path / 'tmp.tmp').exists()
+
+
+def test_gc_orphan_calendars_can_delete_when_archive_disabled(tmp_path):
+    (tmp_path / '1.ics').write_bytes(b'x')
+    (tmp_path / '999.ics').write_bytes(b'x')
+    removed = batch.gc_orphan_calendars(str(tmp_path), [1], archive=False)
+    assert removed == ['999.ics']
+    assert not (tmp_path / '999.ics').exists()
+    assert not (tmp_path / '_orphan').exists()
 
 
 def test_gc_orphan_calendars_dry_run_keeps_files(tmp_path):
