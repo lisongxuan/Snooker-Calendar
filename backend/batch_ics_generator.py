@@ -196,6 +196,25 @@ def generate_player_calendar_with_timeout(player_id, year, timeout, previous_ics
     return generate_player_calendar(player_id, year, previous_ics_path=previous_ics_path)
 
 
+def _collect_valid_player_ids(*player_lists):
+    """合并多份球员列表的 player_id（用于 GC 白名单，忽略 None）。
+
+    兼容性：批量运行期间排名可能变化（新进入者/被清出者）。GC 的白名单应取
+    「本轮名单 ∪ GC 时刻最新排名」，避免把刚进入排名、但不在本轮名单里的球员
+    文件误判为孤儿。
+    """
+    ids = set()
+    for players in player_lists:
+        for player in players or []:
+            if isinstance(player, dict):
+                player_id = player.get('player_id')
+            else:
+                player_id = getattr(player, 'player_id', None)
+            if player_id is not None:
+                ids.add(player_id)
+    return ids
+
+
 def generate_all_players_calendars(year=None, cancel_check=None):
     """
     为所有活跃玩家生成ICS日历文件。
@@ -327,10 +346,15 @@ def generate_all_players_calendars(year=None, cancel_check=None):
     print(f"  Skipped: {skip_count}/{total_count}")
     print(f"{'='*60}")
 
-    # 每轮结束清理孤儿 ICS（valid 集合 = 本轮去重后的在册球员；生成失败的
-    # 在册球员文件不会被误删，因为它们的 id 仍在 valid 集合里）。
-    valid_player_ids = [player.get('player_id') for player in players
-                        if player.get('player_id') is not None]
+    # 每轮结束清理孤儿 ICS。valid 集合 = 本轮名单 ∪ GC 时刻最新排名：
+    # 批量运行期间排名可能变化（新进入/被清出），只用本轮名单会误判新进入者的
+    # 文件为孤儿（2026-11-30 实测 2533 被旧 GC 删除）。
+    valid_player_ids = _collect_valid_player_ids(players)
+    try:
+        valid_player_ids |= _collect_valid_player_ids(query_all_ranking_players() or [])
+    except Exception as exc:
+        print(f"  Warning: refresh rankings before GC failed ({type(exc).__name__}); "
+              f"using batch player list only")
     gc_orphan_calendars(output_dir, valid_player_ids)
 
     # 清理超过 1h 的临时文件残留（进程被 kill 时可能留下 *.tmp）

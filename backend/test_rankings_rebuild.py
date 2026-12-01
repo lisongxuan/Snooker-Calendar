@@ -112,3 +112,12 @@ def test_dedupe_rankings_skips_missing_player_id():
     rankings = [SimpleNamespace(Position=1, PlayerID=None, Sum=0.0), _ranking(5, 2)]
     deduped = fetch_players._dedupe_rankings(rankings)
     assert [r.PlayerID for r in deduped] == [5]
+
+
+def test_collect_valid_player_ids_merges_sources_and_skips_none():
+    import batch_ics_generator as batch
+
+    batch_players = [{'player_id': 1}, {'player_id': 2}, {'player_id': None}]
+    latest = [{'player_id': 2}, {'player_id': 2533}]
+    ids = batch._collect_valid_player_ids(batch_players, latest)
+    assert ids == {1, 2, 2533}
