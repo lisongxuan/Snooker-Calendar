@@ -385,7 +385,23 @@ def build_snapshot(
                 for field in ("player1_name", "player2_name", "details_url", "live_url"):
                     if not current.get(field) and item.get(field):
                         current[field] = item[field]
+    # A player cannot meet the same opponent twice in one knockout event.
+    # Two such source rows (different rounds, conflicting winners) are data
+    # conflicts, not fixtures; quarantine the pair rather than publish one.
+    pair_rounds: dict[tuple[int, int, int], set[int]] = defaultdict(set)
     for item in canonical_matches.values():
+        pair_rounds[
+            (item["event_id"], min(item["player1_id"], item["player2_id"]), max(item["player1_id"], item["player2_id"]))
+        ].add(item["round"])
+    conflicted = {pair for pair, rounds in pair_rounds.items() if len(rounds) > 1}
+    for item in canonical_matches.values():
+        pair = (
+            item["event_id"],
+            min(item["player1_id"], item["player2_id"]),
+            max(item["player1_id"], item["player2_id"]),
+        )
+        if pair in conflicted:
+            continue
         grouped[item["event_id"]].append(item)
     events: list[dict[str, Any]] = []
     event_meta: dict[int, dict[str, Any]] = {}
@@ -486,6 +502,7 @@ def build_snapshot(
     }
     stats = {
         "players": len(player_rows),
+        "quarantined_pair_conflicts": len(conflicted),
         "events": len(events),
         "matches": len(match_rows),
         "unique_uids": len(unique),

@@ -184,7 +184,7 @@ def player_stats(contexts: Iterable[MatchContext], player_id: int) -> dict[str, 
     results: list[dict[str, Any]] = []
     for context in contexts:
         match = context.match
-        if not match.is_finished or match.is_cancelled:
+        if not match.has_result or match.is_cancelled:
             continue
         played += 1
         won = match.winner_id == player_id
@@ -223,7 +223,7 @@ def head_to_head(
     table: dict[int, dict[str, Any]] = {}
     for context in contexts:
         match = context.match
-        if not match.is_finished or match.is_cancelled:
+        if not match.has_result or match.is_cancelled:
             continue
         opponent = context.opponent_of(player_id)
         if opponent is None:
@@ -271,7 +271,8 @@ def event_status(
     if has_upcoming:
         return "Upcoming", "upcoming"
     if contexts and all(
-        context.is_finished or context.is_cancelled for context in contexts
+        context.is_finished or context.is_cancelled or context.is_no_result
+        for context in contexts
     ):
         return "Completed", "completed"
     if as_of:
@@ -351,6 +352,7 @@ def _event_summary(
         "status_class": css_class,
         "match_count": len(contexts),
         "finished_count": sum(1 for ctx in contexts if ctx.is_finished),
+        "no_result_count": sum(1 for ctx in contexts if ctx.is_no_result),
         "upcoming_count": 0 if completed else sum(1 for ctx in contexts if ctx.is_upcoming),
         "participants": len(players),
     }
@@ -733,7 +735,7 @@ def build_site(
     )[:8]
     on_table = live + upcoming
     recent = sorted(
-        [context for context in data.contexts if context.is_finished],
+        [context for context in data.contexts if context.is_finished and context.match.has_result],
         key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
         reverse=True,
     )[:8]
@@ -814,7 +816,7 @@ def build_site(
             or datetime.max.replace(tzinfo=timezone.utc),
         )
         recent_matches = sorted(
-            [ctx for ctx in player_contexts if ctx.is_finished],
+            [ctx for ctx in player_contexts if ctx.is_finished and ctx.match.has_result],
             key=lambda ctx: ctx.start_dt
             or datetime.min.replace(tzinfo=timezone.utc),
             reverse=True,

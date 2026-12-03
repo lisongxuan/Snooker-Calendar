@@ -21,7 +21,7 @@
       {% if event.tour %}<li><span>Tour</span> {{ event.tour }}</li>{% endif %}
     </ul>
     <p class="status-line"><span class="pill {{ status_class }}">{{ status_label }}</span>
-      {% if match_count %}<span class="muted">{{ match_count }} match{{ "" if match_count == 1 else "es" }} · {{ finished_count }} completed{% if live_count %} · {{ live_count }} in progress{% endif %} · {{ upcoming_count }} upcoming</span>{% else %}<span class="muted">No matches in this snapshot</span>{% endif %}
+      {% if match_count %}<span class="muted">{{ match_count }} match{{ "" if match_count == 1 else "es" }} · {{ finished_count }} completed{% if no_result_count %} · {{ no_result_count }} no result{% endif %}{% if live_count %} · {{ live_count }} in progress{% endif %} · {{ upcoming_count }} upcoming</span>{% else %}<span class="muted">No matches in this snapshot</span>{% endif %}
     </p>
   </div>
   <aside class="event-subscribe">

@@ -467,8 +467,16 @@ class Match:
         return bool(CANCELLED_RE.search(text))
 
     @property
+    def has_result(self) -> bool:
+        return self.winner_id > 0 or self.score1 + self.score2 > 0
+
+    @property
+    def is_no_result(self) -> bool:
+        return self.status == 3 and not self.has_result
+
+    @property
     def is_finished(self) -> bool:
-        return self.winner_id > 0 or self.status == 3
+        return (self.winner_id > 0 or self.status == 3) and self.has_result
 
     @property
     def is_live(self) -> bool:
@@ -482,6 +490,8 @@ class Match:
     def status_text(self) -> str:
         if self.is_cancelled:
             return "Cancelled"
+        if self.is_no_result:
+            return "No result"
         if self.walkover1 or self.walkover2:
             return "Walkover"
         return status_label(self.status)
@@ -577,6 +587,14 @@ class MatchContext:
     @property
     def is_finished(self) -> bool:
         return self.match.is_finished
+
+    @property
+    def has_result(self) -> bool:
+        return self.match.has_result
+
+    @property
+    def is_no_result(self) -> bool:
+        return self.match.is_no_result
 
     @property
     def is_upcoming(self) -> bool:
