@@ -29,6 +29,29 @@
   </dl>
 </section>
 
+<section class="find-bar" aria-labelledby="find-heading">
+  <div class="find-copy">
+    <p class="eyebrow"><span class="lang-en">Quick find</span><span class="lang-zh">快速查找</span></p>
+    <h2 id="find-heading"><span class="lang-en">Find a player</span><span class="lang-zh">找球员</span></h2>
+    <p class="small"><span class="lang-en">Chinese or English name, with or without accents. The list below stays complete for search engines; results appear as you type.</span><span class="lang-zh">输入中文名或英文名；大小写、重音和撇号都能匹配。下方列表会即时筛选并自动展开。</span></p>
+  </div>
+  <div class="find-control">
+    <label class="filter" for="player-filter">
+      <span class="visually-hidden"><span class="lang-en">Search players</span><span class="lang-zh">搜索球员</span></span>
+      <input id="player-filter" type="search" placeholder="Type a name…" data-placeholder-en="Type a name…" data-placeholder-zh="输入球员名…" autocomplete="off" spellcheck="false" aria-controls="player-grid" aria-describedby="player-count">
+    </label>
+    <p class="filter-status" id="player-count" role="status" aria-live="polite">
+      <span class="lang-en">{{ players|length }} players</span><span class="lang-zh">共 {{ players|length }} 名球员</span>
+    </p>
+    <div class="quick-results" id="player-results" hidden>
+      <p class="small" data-results-note></p>
+      <ul data-results-list></ul>
+      <a class="text-link" data-results-all href="#players"></a>
+    </div>
+    <noscript><p class="small">JavaScript is off, so live search is unavailable; every player is still listed below.</p></noscript>
+  </div>
+</section>
+
 <section class="section subscribe-section" id="subscribe" aria-labelledby="subscribe-heading">
   <div class="section-head">
     <div>
@@ -67,10 +90,10 @@
 <section class="section" aria-labelledby="upcoming-heading">
   <div class="section-head">
     <div>
-      <p class="eyebrow">On the table</p>
+      <p class="eyebrow"><span class="lang-en">On the table</span><span class="lang-zh">正在比赛</span></p>
       <h2 id="upcoming-heading"><span class="lang-en">Live &amp; upcoming</span><span class="lang-zh">正在进行 / 即将开始</span></h2>
     </div>
-    <p class="section-note"><span class="lang-en">All times UTC. Subscribe on any player or event page to get automatic updates.</span><span class="lang-zh">时间均为 UTC；在球员页或赛事页订阅后会自动更新。</span></p>
+    <p class="section-note"><span class="lang-en">Times follow your device time zone; switch to UTC in the header. Subscribe on any player or event page for automatic updates.</span><span class="lang-zh">时间按你的设备时区显示，可在页首切换为 UTC；在球员页或赛事页订阅后会自动更新。</span></p>
   </div>
   {% if on_table %}
   <div class="table-wrap">
@@ -96,8 +119,8 @@
           </td>
           <td>{% if ctx.is_live or ctx.match.score1 or ctx.match.score2 %}<strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong>{% else %}—{% endif %}</td>
           <td><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.name }}</a></td>
-          <td>{{ ctx.round_name }}</td>
-          <td><span class="status-text">{{ ctx.match.status_text }}</span></td>
+          <td><span class="lang-en">{{ ctx.round_name }}</span><span class="lang-zh">{{ ctx.round_name|round_name_zh }}</span></td>
+          <td><span class="status-text"><span class="lang-en">{{ ctx.match.status_text }}</span><span class="lang-zh">{{ ctx.match.status_text|status_zh }}</span></span></td>
         </tr>
       {% endfor %}
       </tbody>
@@ -111,81 +134,94 @@
 <section class="section" id="players" aria-labelledby="players-heading">
   <div class="section-head">
     <div>
-      <p class="eyebrow">Follow the players</p>
+      <p class="eyebrow"><span class="lang-en">Follow the players</span><span class="lang-zh">关注球员</span></p>
       <h2 id="players-heading"><span class="lang-en">Player pages</span><span class="lang-zh">球员</span></h2>
     </div>
-    <p class="section-note">{% if counts.ranked %}Rankings, form, head-to-head records and a personal ICS feed.{% else %}Form, head-to-head records and a personal ICS feed.{% endif %}</p>
+    <p class="section-note"><span class="lang-en">Rankings, form, head-to-head records and a personal calendar for every player.</span><span class="lang-zh">排名、状态、交手记录，以及每位球员的个人日历。</span></p>
   </div>
-  <label class="filter">
-    <span><span class="lang-en">Filter players</span><span class="lang-zh">筛选球员</span></span>
-    <input id="player-filter" type="search" placeholder="Type a name…" data-placeholder-en="Type a name…" data-placeholder-zh="输入球员名…" autocomplete="off" spellcheck="false">
-  </label>
-  <div class="card-grid player-grid">
+  <div class="card-grid player-grid is-collapsed" id="player-grid">
     {% for item in players %}
-    <article class="player-card" data-name="{{ item.player.name|lower }} {{ (item.player.name_zh or '')|lower }}">
+    <article class="player-card{% if loop.index > 12 %} card-extra{% endif %}" data-search="{{ (item.player.name ~ ' ' ~ (item.player.name_zh or '') ~ ' ' ~ (item.player.country_code or '') ~ ' ' ~ (item.player.nationality or '') ~ ' ' ~ ((item.player.country_code or item.player.nationality or '')|country_zh))|search_key }}">
       <div class="player-card-top">
         {% if item.ranking and item.ranking.position %}<span class="rank-badge">{{ item.rank_label or ("#" ~ item.ranking.position) }}</span>{% endif %}
-        <span class="country">{{ item.player.country_code or item.player.nationality or "—" }}</span>
+        <span class="country"><span class="lang-en">{{ item.player.country_code or item.player.nationality or "—" }}</span><span class="lang-zh">{{ ((item.player.country_code or item.player.nationality or "")|country_zh) or "—" }}</span></span>
       </div>
       <h3><a href="{{ root }}players/{{ item.player.slug }}.html">{{ item.player.name }}</a></h3>
       {% if item.player.name_zh %}<p class="zh">{{ item.player.name_zh }}</p>{% endif %}
       {% if item.next_match %}
       <p class="card-next">
-        {% if item.next_match.is_live %}Live now{% else %}Next{% endif %}: {{ item.next_match.start_dt|human_datetime }}<br>
-        vs {{ item.next_opponent.name if item.next_opponent else "TBD" }}
+        <span class="lang-en">{% if item.next_match.is_live %}Live now{% else %}Next{% endif %}: <time datetime="{{ item.next_match.start_at }}">{{ item.next_match.start_dt|human_datetime }}</time><br>vs {{ item.next_opponent.name if item.next_opponent else "TBD" }}</span>
+        <span class="lang-zh">{% if item.next_match.is_live %}正在进行{% else %}下一场{% endif %}：<time datetime="{{ item.next_match.start_at }}">{{ item.next_match.start_dt|human_datetime }}</time><br>对阵 {{ item.next_opponent.name if item.next_opponent else "TBD" }}</span>
       </p>
       {% elif item.ranking and item.ranking.position %}
-      <p class="card-next">World ranking {{ item.rank_label or ("#" ~ item.ranking.position) }}</p>
+      <p class="card-next"><span class="lang-en">World ranking {{ item.rank_label or ("#" ~ item.ranking.position) }}</span><span class="lang-zh">世界排名 {{ item.rank_label or ("#" ~ item.ranking.position) }}</span></p>
       {% else %}
-      <p class="card-next">No matches in this snapshot</p>
+      <p class="card-next"><span class="lang-en">No matches in this snapshot</span><span class="lang-zh">当前快照没有比赛</span></p>
       {% endif %}
       <div class="card-actions player-card-actions">
-        <a class="text-link" href="{{ root }}players/{{ item.player.slug }}.html">View profile →</a>
-        {% if item.match_count %}<a class="text-link" href="{{ root }}ics/{{ item.player.slug }}.ics">.ics</a>{% endif %}
+        <a class="text-link" href="{{ root }}players/{{ item.player.slug }}.html"><span class="lang-en">View profile →</span><span class="lang-zh">查看资料 →</span></a>
+        {% if item.match_count %}<a class="text-link" href="{{ root }}ics/{{ item.player.slug }}.ics"><span class="lang-en">.ics</span><span class="lang-zh">.ics 赛程</span></a>{% endif %}
       </div>
     </article>
     {% endfor %}
   </div>
-  <p class="empty" id="player-empty" hidden role="status" aria-live="polite">No players match that filter.</p>
+  <div class="grid-controls" id="player-controls" hidden>
+    <button class="button ghost grid-toggle" type="button" data-grid-toggle data-grid="player-grid" aria-controls="player-grid" aria-expanded="false">
+      <span class="toggle-more"><span class="lang-en">Show all {{ players|length }}</span><span class="lang-zh">显示全部 {{ players|length }} 名</span></span>
+      <span class="toggle-less"><span class="lang-en">Show fewer</span><span class="lang-zh">收起</span></span>
+    </button>
+  </div>
+  <p class="empty" id="player-empty" hidden role="status" aria-live="polite"><span class="lang-en">No players match that filter.</span><span class="lang-zh">没有匹配的球员。</span></p>
 </section>
 
 <section class="section" id="events" aria-labelledby="events-heading">
   <div class="section-head">
     <div>
-      <p class="eyebrow">The calendar</p>
+      <p class="eyebrow"><span class="lang-en">The calendar</span><span class="lang-zh">赛事日历</span></p>
       <h2 id="events-heading"><span class="lang-en">Events</span><span class="lang-zh">赛事</span></h2>
     </div>
-    <p class="section-note">Draws, results and a feed for the whole tournament.</p>
+    <p class="section-note"><span class="lang-en">Draws, results and a feed for the whole tournament.</span><span class="lang-zh">签表、结果，以及整项赛事的订阅日历。</span></p>
   </div>
-  <label class="filter">
+  <label class="filter" for="event-filter">
     <span><span class="lang-en">Filter events</span><span class="lang-zh">筛选赛事</span></span>
-    <input id="event-filter" type="search" placeholder="Type an event…" data-placeholder-en="Type an event…" data-placeholder-zh="输入赛事名…" autocomplete="off" spellcheck="false">
+    <input id="event-filter" type="search" placeholder="Type an event…" data-placeholder-en="Type an event…" data-placeholder-zh="输入赛事名…" autocomplete="off" spellcheck="false" aria-controls="event-grid" aria-describedby="event-count">
   </label>
-  <div class="card-grid event-grid">
+  <p class="filter-status" id="event-count" role="status" aria-live="polite">
+    <span class="lang-en">{{ events|length }} events</span><span class="lang-zh">共 {{ events|length }} 项赛事</span>
+  </p>
+  <div class="card-grid event-grid is-collapsed" id="event-grid">
     {% for item in events %}
-    <article class="event-card" data-name="{{ item.event.name|lower }} {{ (item.event.name_zh or '')|lower }}">
+    <article class="event-card{% if loop.index > 12 %} card-extra{% endif %}" data-search="{{ (item.event.name ~ ' ' ~ (item.event.name_zh or '') ~ ' ' ~ (item.event.country or '') ~ ' ' ~ (item.event.country|country_zh) ~ ' ' ~ (item.event.city or '') ~ ' ' ~ (item.event.venue or '') ~ ' ' ~ (item.event.location or ''))|search_key }}">
       <div class="event-card-top">
-        <span class="pill {{ item.status_class }}">{{ item.status_label }}</span>
-        <span class="country">{{ item.event.country }}</span>
+        <span class="pill {{ item.status_class }}"><span class="lang-en">{{ item.status_label }}</span><span class="lang-zh">{{ item.status_label|status_zh }}</span></span>
+        <span class="country"><span class="lang-en">{{ item.event.country or "—" }}</span><span class="lang-zh">{{ (item.event.country|country_zh) or "—" }}</span></span>
       </div>
       <h3><a href="{{ root }}events/{{ item.event.slug }}.html">{{ item.event.name }}</a></h3>
-      <p class="event-dates">{{ item.event.date_range }}</p>
-      {% if item.event.location %}<p class="event-venue">{{ item.event.location }}</p>{% endif %}
-      <p class="event-meta">{{ item.match_count }} match{{ "" if item.match_count == 1 else "es" }} · {{ item.participants }} player{{ "" if item.participants == 1 else "s" }}</p>
+      <p class="event-dates"><span class="lang-en">{{ item.event.date_range }}</span><span class="lang-zh">{{ item.event.start_date|date_range_zh(item.event.end_date) }}</span></p>
+      {% if item.event.location %}
+      <p class="event-venue"><span class="lang-en">{{ item.event.location }}</span><span class="lang-zh">{{ [item.event.venue, item.event.city, item.event.country|country_zh]|select|join(" · ") }}</span></p>
+      {% endif %}
+      <p class="event-meta"><span class="lang-en">{{ item.match_count }} match{{ "" if item.match_count == 1 else "es" }} · {{ item.participants }} player{{ "" if item.participants == 1 else "s" }}</span><span class="lang-zh">{{ item.match_count }} 场 · {{ item.participants }} 名球员</span></p>
       <div class="card-actions">
-        <a class="text-link" href="{{ root }}events/{{ item.event.slug }}.html">Draw &amp; results →</a>
-        {% if item.match_count %}<a class="text-link" href="{{ root }}ics/event-{{ item.event.slug }}.ics">.ics</a>{% endif %}
+        <a class="text-link" href="{{ root }}events/{{ item.event.slug }}.html"><span class="lang-en">Draw &amp; results →</span><span class="lang-zh">签表与结果 →</span></a>
+        {% if item.match_count %}<a class="text-link" href="{{ root }}ics/event-{{ item.event.slug }}.ics"><span class="lang-en">.ics</span><span class="lang-zh">.ics 赛程</span></a>{% endif %}
       </div>
     </article>
     {% endfor %}
   </div>
-  <p class="empty" id="event-empty" hidden role="status" aria-live="polite">No events match that filter.</p>
+  <div class="grid-controls" id="event-controls" hidden>
+    <button class="button ghost grid-toggle" type="button" data-grid-toggle data-grid="event-grid" aria-controls="event-grid" aria-expanded="false">
+      <span class="toggle-more"><span class="lang-en">Show all {{ events|length }}</span><span class="lang-zh">显示全部 {{ events|length }} 项</span></span>
+      <span class="toggle-less"><span class="lang-en">Show fewer</span><span class="lang-zh">收起</span></span>
+    </button>
+  </div>
+  <p class="empty" id="event-empty" hidden role="status" aria-live="polite"><span class="lang-en">No events match that filter.</span><span class="lang-zh">没有匹配的赛事。</span></p>
 </section>
 
 <section class="section" aria-labelledby="recent-heading">
   <div class="section-head">
     <div>
-      <p class="eyebrow">Latest results</p>
+      <p class="eyebrow"><span class="lang-en">Latest results</span><span class="lang-zh">最新结果</span></p>
       <h2 id="recent-heading"><span class="lang-en">Recent matches</span><span class="lang-zh">近期比赛</span></h2>
     </div>
   </div>
@@ -212,49 +248,136 @@
           </td>
           <td><strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong></td>
           <td><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.name }}</a></td>
-          <td>{{ ctx.round_name }}</td>
+          <td><span class="lang-en">{{ ctx.round_name }}</span><span class="lang-zh">{{ ctx.round_name|round_name_zh }}</span></td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <p class="empty">No completed matches in this snapshot.</p>
+  <p class="empty"><span class="lang-en">No completed matches in this snapshot.</span><span class="lang-zh">当前快照没有已完成的比赛。</span></p>
   {% endif %}
 </section>
 
 <script>
 (() => {
-  const input = document.getElementById('player-filter');
-  if (!input) return;
-  const cards = Array.from(document.querySelectorAll('.player-card'));
-  const empty = document.getElementById('player-empty');
-  input.addEventListener('input', () => {
-    const q = input.value.trim().toLowerCase();
-    let visible = 0;
-    for (const card of cards) {
-      const show = q === '' || card.dataset.name.includes(q);
-      card.hidden = !show;
-      if (show) visible += 1;
-    }
-    if (empty) empty.hidden = visible !== 0;
-  });
+  const lang = () => document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en';
+  const fold = (value) => (window.saFold ? window.saFold(value) : []);
 
-  const eventInput = document.getElementById('event-filter');
-  const eventCards = Array.from(document.querySelectorAll('.event-card'));
-  const eventEmpty = document.getElementById('event-empty');
-  if (eventInput) {
-    eventInput.addEventListener('input', () => {
-      const q = eventInput.value.trim().toLowerCase();
-      let visible = 0;
-      for (const card of eventCards) {
-        const show = q === '' || card.dataset.name.includes(q);
-        card.hidden = !show;
-        if (show) visible += 1;
+  const setupDirectory = ({
+    gridId, inputId, emptyId, countId, controlsId, cardSelector,
+    unitEn, unitZh, resultsId,
+  }) => {
+    const grid = document.getElementById(gridId);
+    const input = document.getElementById(inputId);
+    if (!grid || !input) return;
+    const cards = Array.from(grid.querySelectorAll(cardSelector));
+    const extras = cards.filter((card) => card.classList.contains('card-extra'));
+    const empty = document.getElementById(emptyId);
+    const count = document.getElementById(countId);
+    const controls = document.getElementById(controlsId);
+    const results = resultsId ? document.getElementById(resultsId) : null;
+    const total = cards.length;
+    let userExpanded = false;
+
+    const renderCount = (visible, filtering) => {
+      if (!count) return;
+      if (filtering) {
+        count.textContent = lang() === 'zh'
+          ? `找到 ${visible} / ${total} ${unitZh}`
+          : `${visible} of ${total} ${unitEn} match`;
+      } else {
+        count.textContent = lang() === 'zh' ? `共 ${total} ${unitZh}` : `${total} ${unitEn}`;
       }
-      if (eventEmpty) eventEmpty.hidden = visible !== 0;
-    });
-  }
+    };
+
+    const renderResults = (matches, visible, filtering) => {
+      if (!results) return;
+      if (!filtering || visible === 0) {
+        results.hidden = true;
+        return;
+      }
+      const list = results.querySelector('[data-results-list]');
+      const note = results.querySelector('[data-results-note]');
+      const all = results.querySelector('[data-results-all]');
+      list.textContent = '';
+      for (const card of matches.slice(0, 5)) {
+        const source = card.querySelector('h3 a');
+        if (!source) continue;
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = source.getAttribute('href');
+        link.textContent = source.textContent;
+        item.appendChild(link);
+        list.appendChild(item);
+      }
+      note.textContent = lang() === 'zh'
+        ? `匹配 ${visible} 名球员，下方列表已自动展开。`
+        : `${visible} players match; the list below is expanded.`;
+      all.textContent = lang() === 'zh' ? `查看全部 ${visible} 名 ↓` : `View all ${visible} ↓`;
+      results.hidden = false;
+    };
+
+    const apply = () => {
+      const tokens = fold(input.value);
+      const filtering = tokens.length > 0;
+      const visibleCards = [];
+      for (const card of cards) {
+        const haystack = card.dataset.search || '';
+        const show = !filtering || tokens.every((token) => haystack.includes(token));
+        card.hidden = !show;
+        if (show) visibleCards.push(card);
+      }
+      if (filtering) {
+        grid.classList.remove('is-collapsed');
+      } else if (!userExpanded) {
+        grid.classList.add('is-collapsed');
+      }
+      if (controls) controls.hidden = extras.length === 0 || filtering;
+      if (empty) empty.hidden = !(filtering && visibleCards.length === 0);
+      renderCount(visibleCards.length, filtering);
+      renderResults(visibleCards, visibleCards.length, filtering);
+    };
+
+    if (extras.length > 0) {
+      grid.classList.add('is-collapsed');
+      if (controls) controls.hidden = false;
+    }
+    const toggle = controls ? controls.querySelector('[data-grid-toggle]') : null;
+    if (toggle) {
+      toggle.addEventListener('click', () => {
+        const expand = grid.classList.contains('is-collapsed');
+        grid.classList.toggle('is-collapsed', !expand);
+        toggle.setAttribute('aria-expanded', String(expand));
+        userExpanded = expand;
+      });
+    }
+    input.addEventListener('input', apply);
+    document.addEventListener('sa:lang', apply);
+    apply();
+  };
+
+  setupDirectory({
+    gridId: 'player-grid',
+    inputId: 'player-filter',
+    emptyId: 'player-empty',
+    countId: 'player-count',
+    controlsId: 'player-controls',
+    resultsId: 'player-results',
+    cardSelector: '.player-card',
+    unitEn: 'players',
+    unitZh: '名球员',
+  });
+  setupDirectory({
+    gridId: 'event-grid',
+    inputId: 'event-filter',
+    emptyId: 'event-empty',
+    countId: 'event-count',
+    controlsId: 'event-controls',
+    cardSelector: '.event-card',
+    unitEn: 'events',
+    unitZh: '项赛事',
+  });
 })();
 </script>
 {% endblock %}

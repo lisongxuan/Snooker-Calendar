@@ -5,6 +5,7 @@ by the HTML templates only, so data, slugs, feeds and UIDs stay untouched.
 """
 from __future__ import annotations
 
+import datetime as _dt
 import re
 import unicodedata
 
@@ -317,6 +318,25 @@ _FOLD_CHARS = str.maketrans(
 )
 
 
+def human_date_zh(value: str | None) -> str:
+    """``2026-12-03`` -> ``2026年12月3日``; unknown dates stay unchanged."""
+    text = str(value or "").strip()[:10]
+    try:
+        day = _dt.date.fromisoformat(text)
+    except ValueError:
+        return text
+    return f"{day.year}年{day.month}月{day.day}日"
+
+
+def date_range_zh(start: str | None, end: str | None = None) -> str:
+    """Chinese date range used on event cards and event pages."""
+    first = human_date_zh(start)
+    last = human_date_zh(end)
+    if first and last and first != last:
+        return f"{first} – {last}"
+    return first or last
+
+
 def country_zh(value: str | None) -> str:
     """Chinese display name for a country/region, English when unknown."""
     text = (value or "").strip()
@@ -344,6 +364,8 @@ def search_key(value: str | None) -> str:
 __all__ = [
     "best_of_zh",
     "country_zh",
+    "date_range_zh",
+    "human_date_zh",
     "round_name_zh",
     "search_key",
     "status_zh",

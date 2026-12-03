@@ -16,7 +16,7 @@
   <div class="event-main">
     <p class="eyebrow"><span class="lang-en">Event</span><span class="lang-zh">赛事</span> · {{ event.season }} · {{ event.type or "Snooker" }}</p>
     <h1>{{ event.name }}{% if event.name_zh %} <span class="zh">{{ event.name_zh }}</span>{% endif %}</h1>
-    <p class="event-dates">{{ event.date_range }}</p>
+    <p class="event-dates"><span class="lang-en">{{ event.date_range }}</span><span class="lang-zh">{{ event.start_date|date_range_zh(event.end_date) }}</span></p>
     <ul class="facts">
       {% if event.venue %}<li><span><span class="lang-en">Venue</span><span class="lang-zh">场馆</span></span> {{ event.venue }}</li>{% endif %}
       {% if event.city or event.country %}<li><span><span class="lang-en">Location</span><span class="lang-zh">地点</span></span> <span class="lang-en">{{ event.location }}</span><span class="lang-zh">{{ [event.venue, event.city, event.country|country_zh]|select|join(" · ") }}</span></li>{% endif %}

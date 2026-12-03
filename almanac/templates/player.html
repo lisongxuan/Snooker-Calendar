@@ -15,7 +15,7 @@
     <h1>{{ player.name }}{% if player.name_zh %} <span class="zh">{{ player.name_zh }}</span>{% endif %}</h1>
     {% set has_facts = player.born or player.first_season_as_pro or player.highest_rank or player.num_ranking_titles or player.num_maximums %}
     {% if has_facts %}<ul class="facts">
-      {% if player.born %}<li><span><span class="lang-en">Born</span><span class="lang-zh">出生</span></span> {{ player.born }}</li>{% endif %}
+      {% if player.born %}<li><span><span class="lang-en">Born</span><span class="lang-zh">出生</span></span> <span class="lang-en">{{ player.born }}</span><span class="lang-zh">{{ player.born|human_date_zh }}</span></li>{% endif %}
       {% if player.first_season_as_pro %}<li><span><span class="lang-en">Pro since</span><span class="lang-zh">转职业</span></span> {{ player.first_season_as_pro }}</li>{% endif %}
       {% if player.highest_rank %}<li><span><span class="lang-en">Highest rank</span><span class="lang-zh">最高排名</span></span> #{{ player.highest_rank }}</li>{% endif %}
       {% if player.num_ranking_titles %}<li><span><span class="lang-en">Ranking titles</span><span class="lang-zh">排名赛冠军</span></span> {{ player.num_ranking_titles }}</li>{% endif %}
@@ -36,7 +36,7 @@
     {% if ranking and ranking.position %}
     <p class="ranking-number">{{ rank_label or ("#" ~ ranking.position) }}</p>
     {% if ranking.points is not none %}<p class="ranking-points"><span class="lang-en">{{ ranking.points|points }} points</span><span class="lang-zh">{{ ranking.points|points }} 积分</span></p>{% endif %}
-    {% if ranking.captured_on %}<p class="ranking-date"><span class="lang-en">as of</span><span class="lang-zh">截至</span> {{ ranking.captured_on }}</p>{% endif %}
+    {% if ranking.captured_on %}<p class="ranking-date"><span class="lang-en">as of</span><span class="lang-zh">截至</span> <span class="lang-en">{{ ranking.captured_on }}</span><span class="lang-zh">{{ ranking.captured_on|human_date_zh }}</span></p>{% endif %}
     {% else %}
     <p class="ranking-number muted" aria-hidden="true">—</p>
     <p class="ranking-points"><span class="lang-en">No ranking data in this snapshot</span><span class="lang-zh">当前快照没有排名数据</span></p>

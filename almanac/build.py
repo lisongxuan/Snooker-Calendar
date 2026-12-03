@@ -24,6 +24,8 @@ from . import db, ics
 from .labels import (
     best_of_zh,
     country_zh,
+    date_range_zh,
+    human_date_zh,
     round_name_zh,
     search_key,
     status_zh,
@@ -41,7 +43,7 @@ from .models import (
 )
 
 SITE_NAME = "Snooker Almanac"
-SITE_VERSION = "0.6.0"
+SITE_VERSION = "0.6.1"
 DEFAULT_BASE_URL = "http://127.0.0.1:8091"
 SOURCE_URL = "https://www.snooker.org/"
 BUILD_MARKER = ".almanac-build"
@@ -166,6 +168,8 @@ def _environment() -> Environment:
     env.filters["round_name_zh"] = round_name_zh
     env.filters["best_of_zh"] = best_of_zh
     env.filters["country_zh"] = country_zh
+    env.filters["human_date_zh"] = human_date_zh
+    env.filters["date_range_zh"] = date_range_zh
     env.filters["search_key"] = search_key
     env.filters["points"] = lambda value: f"{value:,.0f}" if value is not None else "—"
     env.globals.update(

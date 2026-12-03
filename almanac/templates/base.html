@@ -15,16 +15,49 @@
   <meta name="twitter:card" content="summary">
   <script>
   (() => {
+    const root = document.documentElement;
+    root.classList.add('js');
     try {
       const saved = localStorage.getItem('sa-lang');
       const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
       const lang = saved || (/^zh/i.test(nav) ? 'zh' : 'en');
-      const el = document.documentElement;
-      el.lang = lang === 'zh' ? 'zh-CN' : 'en';
-      el.dataset.lang = lang;
+      root.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      root.dataset.lang = lang;
     } catch (_) {
-      document.documentElement.dataset.lang = 'en';
+      root.dataset.lang = 'en';
     }
+    // Shared by the homepage and rankings filters.  It mirrors
+    // almanac.labels.search_key: fold case/diacritics/punctuation, keep CJK.
+    let marks;
+    let word;
+    try {
+      marks = new RegExp('\\p{M}+', 'gu');
+      word = new RegExp('[\\p{L}\\p{N}]', 'u');
+    } catch (_) {
+      marks = /[\u0300-\u036f]/g;
+      word = null;
+    }
+    const isWord = (ch) => word ? word.test(ch) : /[0-9a-zA-Z\u00c0-\uffff]/.test(ch);
+    window.saFold = (value) => {
+      let text = String(value || '').normalize('NFD').replace(marks, '');
+      text = text.toLowerCase()
+        .replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/đ/g, 'd')
+        .replace(/ð/g, 'd').replace(/þ/g, 'th').replace(/ß/g, 'ss')
+        .replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ı/g, 'i')
+        .replace(/[’'`´]/g, ' ');
+      const tokens = [];
+      let current = '';
+      for (const ch of text) {
+        if (isWord(ch)) {
+          current += ch;
+        } else if (current) {
+          tokens.push(current);
+          current = '';
+        }
+      }
+      if (current) tokens.push(current);
+      return tokens;
+    };
   })();
   </script>
   <link rel="icon" href="{{ root }}assets/favicon.svg" type="image/svg+xml">
@@ -45,7 +78,10 @@
         <a href="{{ root }}index.html#events"><span class="lang-en">Events</span><span class="lang-zh">赛事</span></a>
         <a href="{{ root }}index.html#subscribe"><span class="lang-en">Subscribe</span><span class="lang-zh">订阅</span></a>
       </nav>
-      <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">中 / EN</button>
+      <div class="header-tools">
+        <button class="tz-toggle" id="tz-toggle" type="button" hidden aria-label="Switch time display">UTC</button>
+        <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">中 / EN</button>
+      </div>
     </div>
   </header>
 
@@ -64,6 +100,7 @@
       <div class="footer-copy">
         <p class="source">Data source: snooker.org <a href="{{ site.source_url }}" rel="noopener">(snooker.org)</a></p>
         <p>Non-commercial use with attribution. Snooker data © snooker.org. Times are UTC; rankings and match data may be delayed.</p>
+        <p class="time-note"><span class="lang-en">Times follow your device time zone by default; use the header toggle for UTC. Without JavaScript, times show UTC.</span><span class="lang-zh">时间默认按你的设备时区显示，可在页首切换为 UTC；未启用 JavaScript 时显示 UTC。</span></p>
       </div>
       <p class="build-info">{{ site.name }} v{{ site.version }} · Data updated {{ site.data_updated_human }}</p>
     </div>
@@ -82,6 +119,7 @@
         el.placeholder = lang === 'zh' ? el.dataset.placeholderZh : el.dataset.placeholderEn;
       });
       if (persist) try { localStorage.setItem('sa-lang', lang); } catch (_) {}
+      document.dispatchEvent(new CustomEvent('sa:lang', { detail: { lang } }));
     };
     apply(current(), false);
     btn.addEventListener('click', () => apply(current() === 'zh' ? 'en' : 'zh', true));
@@ -139,6 +177,99 @@
         setStatus(box, copied ? 'ok' : 'manual');
       });
     });
+  })();
+  </script>
+  <script>
+  (() => {
+    const button = document.getElementById('tz-toggle');
+    const times = Array.from(document.querySelectorAll('time[datetime]'));
+    if (!button || !times.length) return;
+    const root = document.documentElement;
+    const lang = () => root.dataset.lang === 'zh' ? 'zh' : 'en';
+    const pad = (value) => String(value).padStart(2, '0');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    try {
+      const saved = localStorage.getItem('sa-tz');
+      if (saved === 'utc' || saved === 'local') root.dataset.tz = saved;
+    } catch (_) {}
+
+    const parts = (iso, mode) => {
+      if (!iso) return null;
+      const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+      if (dateOnly) {
+        const [year, month, day] = iso.split('-').map(Number);
+        return { year, month, day, dateOnly: true, hour: 0, minute: 0, offset: 0 };
+      }
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return null;
+      if (mode === 'utc') {
+        return {
+          year: date.getUTCFullYear(),
+          month: date.getUTCMonth() + 1,
+          day: date.getUTCDate(),
+          hour: date.getUTCHours(),
+          minute: date.getUTCMinutes(),
+          offset: 0,
+          dateOnly: false,
+        };
+      }
+      return {
+        year: date.getFullYear(),
+        month: date.getMonth() + 1,
+        day: date.getDate(),
+        hour: date.getHours(),
+        minute: date.getMinutes(),
+        offset: -date.getTimezoneOffset(),
+        dateOnly: false,
+      };
+    };
+
+    const zoneLabel = (minutes) => {
+      if (minutes === 0) return 'UTC';
+      const sign = minutes > 0 ? '+' : '-';
+      const absolute = Math.abs(minutes);
+      const hours = Math.floor(absolute / 60);
+      const rest = absolute % 60;
+      return `UTC${sign}${hours}${rest ? ':' + pad(rest) : ''}`;
+    };
+
+    const format = (iso, mode) => {
+      const value = parts(iso, mode);
+      if (!value) return '';
+      const enDate = `${pad(value.day)} ${months[value.month - 1]} ${value.year}`;
+      const zhDate = `${value.year}年${value.month}月${value.day}日`;
+      if (value.dateOnly) return lang() === 'zh' ? zhDate : enDate;
+      const clock = `${pad(value.hour)}:${pad(value.minute)}`;
+      const zone = zoneLabel(value.offset);
+      if (lang() === 'zh') return `${zhDate} · ${clock}（${zone}）`;
+      return `${enDate} · ${clock} (${zone})`;
+    };
+
+    const apply = () => {
+      const mode = root.dataset.tz === 'utc' ? 'utc' : 'local';
+      for (const time of times) {
+        const iso = time.getAttribute('datetime');
+        if (!iso) continue;
+        const text = format(iso, mode);
+        if (text) time.textContent = text;
+      }
+      button.hidden = false;
+      button.textContent = mode === 'utc' ? 'UTC' : (lang() === 'zh' ? '本地时间' : 'Local time');
+      button.title = mode === 'utc'
+        ? (lang() === 'zh' ? '当前为 UTC，点击切换为设备本地时间' : 'Showing UTC — click for your device time zone')
+        : (lang() === 'zh' ? '当前为设备本地时间，点击切换为 UTC' : 'Showing your device time zone — click for UTC');
+      button.setAttribute('aria-label', button.title);
+    };
+
+    button.addEventListener('click', () => {
+      root.dataset.tz = root.dataset.tz === 'utc' ? 'local' : 'utc';
+      try { localStorage.setItem('sa-tz', root.dataset.tz); } catch (_) {}
+      apply();
+    });
+    document.addEventListener('sa:lang', apply);
+    root.dataset.tz = root.dataset.tz === 'utc' ? 'utc' : 'local';
+    apply();
   })();
   </script>
 </body>
