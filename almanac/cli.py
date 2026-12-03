@@ -276,8 +276,8 @@ def cmd_serve(args: argparse.Namespace) -> int:
     except OSError as exc:
         raise CliError(f"cannot bind {args.bind}:{args.port}: {exc}") from exc
     host = args.bind if args.bind not in {"0.0.0.0", "::"} else "127.0.0.1"
-    print(f"Serving {directory} at http://{host}:{server.server_port}/")
-    print("Press Ctrl+C to stop.")
+    print(f"Serving {directory} at http://{host}:{server.server_port}/", flush=True)
+    print("Press Ctrl+C to stop.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
