@@ -1,5 +1,7 @@
 # Snooker Almanac · 斯诺克年鉴
 
+**在线测试预览（服务器，非本地）：<https://snookerapis.arkady14.fun/almanac/>**
+
 [English](README.md) · **中文**
 
 一个**静态**斯诺克年鉴：球员页、赛事签表/比分、可订阅的 ICS 日历。构建时读取离线快照，运行时**不调用任何上游 API**，不需要数据库服务，也不需要前端框架。

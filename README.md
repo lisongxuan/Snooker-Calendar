@@ -1,5 +1,7 @@
 # Snooker Almanac
 
+**在线测试预览（服务器，非本地）：<https://snookerapis.arkady14.fun/almanac/>**
+
 [中文](README.zh.md)
 
 A static snooker almanac: **player pages**, **event pages**, and **subscribable
