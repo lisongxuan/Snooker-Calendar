@@ -358,6 +358,13 @@ def _event_summary(
     }
 
 
+def _rank_label(ranking: Ranking | None, counts: dict[int, int]) -> str:
+    if ranking is None or not ranking.position:
+        return ""
+    tied = counts.get(ranking.position, 0) > 1
+    return f"T{ranking.position}" if tied else f"#{ranking.position}"
+
+
 def _player_public(
     player: Player,
     ranking: Ranking | None,
@@ -365,6 +372,7 @@ def _player_public(
     *,
     as_of: str,
     now: datetime | None = None,
+    ranking_counts: dict[int, int] | None = None,
 ) -> dict[str, Any]:
     cutoff = now
     if cutoff is None and as_of:
@@ -402,6 +410,7 @@ def _player_public(
     return {
         "player": player,
         "ranking": ranking,
+        "rank_label": _rank_label(ranking, ranking_counts or {}),
         "next_match": next_match,
         "next_opponent": opponent,
         "event_count": len(event_ids),
@@ -630,6 +639,10 @@ def build_site(
     env = _environment()
     site = _site_meta(data, base)
     build_now = datetime.now(timezone.utc)
+    ranking_counts: dict[int, int] = {}
+    for ranking in data.rankings.values():
+        if ranking.position:
+            ranking_counts[ranking.position] = ranking_counts.get(ranking.position, 0) + 1
     as_of = data.meta.get("as_of", "")
     contexts_by_event: dict[int, list[MatchContext]] = {}
     for context in data.contexts:
@@ -699,6 +712,7 @@ def build_site(
                 player_contexts,
                 as_of=as_of,
                 now=build_now,
+                ranking_counts=ranking_counts,
             )
         )
     player_summaries.sort(
@@ -862,6 +876,7 @@ def build_site(
                 root="../",
                 player=player,
                 ranking=ranking,
+                rank_label=_rank_label(ranking, ranking_counts),
                 stats=player_stats(player_contexts, player.id),
                 next_match=upcoming_matches[0] if upcoming_matches else None,
                 upcoming=upcoming_matches[:6],
@@ -903,6 +918,7 @@ def build_site(
             {
                 "player": player,
                 "ranking": data.rankings.get(player.id),
+                "rank_label": _rank_label(data.rankings.get(player.id), ranking_counts),
             }
             for player in sorted(participant_map.values(), key=lambda p: p.name)
         ]

@@ -94,7 +94,7 @@
   <div class="participant-grid">
     {% for item in participants %}
     <a class="participant-card" href="{{ root }}players/{{ item.player.slug }}.html">
-      {% if item.ranking and item.ranking.position %}<span class="rank-badge">#{{ item.ranking.position }}</span>{% endif %}
+      {% if item.ranking and item.ranking.position %}<span class="rank-badge">{{ item.rank_label or ("#" ~ item.ranking.position) }}</span>{% endif %}
       <span>
         <strong>{{ item.player.name }}</strong>
         {% if item.player.name_zh %}<small>{{ item.player.name_zh }}</small>{% endif %}

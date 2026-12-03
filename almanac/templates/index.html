@@ -82,7 +82,7 @@
     {% for item in players %}
     <article class="player-card" data-name="{{ item.player.name|lower }} {{ (item.player.name_zh or '')|lower }}">
       <div class="player-card-top">
-        {% if item.ranking and item.ranking.position %}<span class="rank-badge">#{{ item.ranking.position }}</span>{% endif %}
+        {% if item.ranking and item.ranking.position %}<span class="rank-badge">{{ item.rank_label or ("#" ~ item.ranking.position) }}</span>{% endif %}
         <span class="country">{{ item.player.country_code or item.player.nationality or "—" }}</span>
       </div>
       <h3><a href="{{ root }}players/{{ item.player.slug }}.html">{{ item.player.name }}</a></h3>
@@ -93,7 +93,7 @@
         vs {{ item.next_opponent.name if item.next_opponent else "TBD" }}
       </p>
       {% elif item.ranking and item.ranking.position %}
-      <p class="card-next">World ranking #{{ item.ranking.position }}</p>
+      <p class="card-next">World ranking {{ item.rank_label or ("#" ~ item.ranking.position) }}</p>
       {% else %}
       <p class="card-next">No matches in this snapshot</p>
       {% endif %}

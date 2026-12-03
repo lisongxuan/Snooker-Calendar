@@ -26,7 +26,7 @@
   <aside class="ranking-card" aria-label="Current ranking">
     <p class="eyebrow"><span class="lang-en">World ranking</span><span class="lang-zh">世界排名</span></p>
     {% if ranking and ranking.position %}
-    <p class="ranking-number">#{{ ranking.position }}</p>
+    <p class="ranking-number">{{ rank_label or ("#" ~ ranking.position) }}</p>
     {% if ranking.points is not none %}<p class="ranking-points">{{ ranking.points|points }} points</p>{% endif %}
     {% if ranking.captured_on %}<p class="ranking-date">as of {{ ranking.captured_on }}</p>{% endif %}
     {% else %}
