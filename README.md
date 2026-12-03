@@ -78,9 +78,11 @@ Set the final deployed origin explicitly, for example:
   --base-url https://snookeralmanac.arkady14.site
 ```
 
-For the existing `arkady14.site` project family, the Almanac host is expected to
-be a subdomain of that domain; replace the example with the actual hostname you
-deploy. Do not publish a build made with the localhost default.
+For this project the intended production origin is
+`https://snookeralmanac.arkady14.site` (the existing services live under
+`arkady14.site`). If the deployed hostname differs, pass the real origin instead;
+the important thing is that every production build uses a real absolute URL and
+never the localhost default.
 
 ## CLI reference
 
