@@ -93,12 +93,12 @@ snapshot JSON / production endpoints
         ↓  almanac.snapshot.ingest_snapshot
 SQLite (data/prod.db)
         ↓  almanac.build.build_site
-dist-prod/  index.html · players/*.html · events/*.html · ics/*.ics · sitemap.xml
+dist-prod/  index.html · rankings.html · players/*.html · events/*.html · ics/*.ics · sitemap.xml
 ```
 
 - `almanac/import_prod.py`：生产 ICS/players → 快照
 - `almanac/snapshot.py`：快照校验/幂等导入
-- `almanac/build.py`：页面、JSON-LD、sitemap、robots、404
+- `almanac/build.py`：页面、排行榜、JSON-LD、sitemap、robots、404
 - `almanac/ics.py`：稳定 UID/SEQUENCE 的 ICS
 - `almanac/templates/`、`almanac/static/`：Jinja2 + 单 CSS
 
@@ -115,13 +115,13 @@ dist-prod/  index.html · players/*.html · events/*.html · ics/*.ics · sitema
 .venv/bin/python -m pytest -q
 ```
 
-当前 **68 passed**：真实 UK fixture、快照幂等、页面/JSON-LD、ICS 解析与一致 UID、空态、404、生产快照解析（不联网）。
+当前 **107 passed**：真实 UK fixture、快照幂等、页面/JSON-LD、ICS 解析与一致 UID、排行榜/并列、订阅链接与复制回退、详情页中文标签、空态、404、生产快照解析（不联网）。
 
 ## 限制
 
 - 这是**静态快照**，不是实时比分；默认不做 live 同步。
 - 排名只来自生产 players API 的 top 128；资格赛球员无排名。
-- 双语只覆盖导航/首页关键标签，球员/赛事名保留英文。
+- 导航与详情页静态标签已双语；上游球员/赛事名保留英文（有 `name_zh` 时显示中文名）。
 - 未实际部署；DNS/证书/cron 需要人工审查。
 - 非商业 + 署名；snooker.org 数据版权归其所有。
 
@@ -130,7 +130,7 @@ dist-prod/  index.html · players/*.html · events/*.html · ics/*.ics · sitema
 ```
 almanac/            # CLI、快照、构建、ICS、模板、静态资源
 fixtures/           # 真实/示例快照
-tests/              # 68 个离线测试
+tests/              # 107 个离线测试
 deploy/             # nginx/systemd/更新/健康检查/数据管线
 dist-prod/          # 构建产物（gitignore）
 ```

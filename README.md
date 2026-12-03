@@ -29,16 +29,20 @@ and 328 ICS feeds. See [deploy/DATA-PIPELINE.md](deploy/DATA-PIPELINE.md).
 ## What you get
 
 - `dist/index.html` — season overview, upcoming matches, players and events.
+- `dist/rankings.html` — all 128 ranked players in position order, with
+  tied positions (e.g. `T126`), player links, and an `ItemList` JSON-LD.
 - `dist/players/{slug}.html` — ranking (or an explicit "no ranking data in
   this snapshot" state), season record, form, head-to-head, recent results,
   full schedule, cross-links to events.
 - `dist/events/{slug}.html` — dates, venue, status, rounds, results, draw
   participants, cross-links to players.
+- Subscription actions on player/event pages — download, Google Calendar,
+  webcal/Apple, copyable feed URL, and Apple/Google/Outlook instructions.
 - `dist/ics/{player_slug}.ics` — one player's season feed.
 - `dist/ics/event-{event_slug}.ics` — one event feed.
 - `dist/sitemap.xml`, `dist/robots.txt`, `dist/assets/style.css`.
-- JSON-LD: `Person` on player pages, `SportsEvent` on event pages, `WebSite` on
-  the index.
+- JSON-LD: `Person` on player pages, `SportsEvent` on event pages, `ItemList`
+  on rankings, and `WebSite` on the index.
 - Footer attribution on every page: **Data source: snooker.org**.
 
 Both feeds are projections of the same `matches` rows and call the same VEVENT
@@ -277,15 +281,17 @@ snooker.org.
 
 The suite covers ingest idempotency, hash/sequence semantics, ranking-only
 changes, UID stability/collisions, event-vs-player VEVENT equality, cancelled
-matches, page content, JSON-LD, sitemap/robots, CLI smoke tests, live guard
-rails, the trimmed real UK snapshot, and the rate limiter with an injected clock
-(no real sleeps or network).
+matches, page content, JSON-LD, sitemap/robots, rankings and ties, subscription
+links/copy fallback, bilingual detail labels, CLI smoke tests, live guard rails,
+the trimmed real UK snapshot, and the rate limiter with an injected clock (no
+real sleeps or network). Current run: **107 passed**.
 
 ## Limitations (v0.1)
 
 - Single snapshot / mostly single season at a time. Multi-season archives can be
   added later by ingesting more events; the pages already group by event.
-- No Chinese UI. `name_zh` data is displayed, but templates are English.
+- UI labels are bilingual (English/Chinese) on the main navigation and detail
+  pages; upstream player/event names stay English unless `name_zh` exists.
 - No live frame-by-frame scores, betting odds, ticketing or accounts.
 - No player photos or event logos (copyright unclear). Initials/flags only.
 - Qualification rounds and multi-session scheduling are represented as ordinary
