@@ -215,6 +215,7 @@ main { padding: 2.2rem 0 4rem; }
 
 /* Cards ----------------------------------------------------------------- */
 .card {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -231,6 +232,7 @@ main { padding: 2.2rem 0 4rem; }
 }
 .card-head h2 { margin-bottom: 0; }
 .card-grid { display: grid; gap: 1rem; }
+.card-grid > *, .profile-main, .event-main { min-width: 0; }
 .player-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .event-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 
@@ -315,6 +317,8 @@ main { padding: 2.2rem 0 4rem; }
 
 /* Tables ---------------------------------------------------------------- */
 .table-wrap {
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--line);
@@ -482,7 +486,8 @@ main { padding: 2.2rem 0 4rem; }
 }
 .event-subscribe .feed-url { margin-top: auto; }
 .round-stack { display: grid; gap: 1rem; }
-.round-stack .card { margin-bottom: 0; }
+.round-stack .card {
+  min-width: 0; margin-bottom: 0; }
 .participant-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -562,7 +567,8 @@ main { padding: 2.2rem 0 4rem; }
   .site-nav { gap: 0.35rem 0.9rem; }
   .hero-stats { grid-template-columns: 1fr 1fr; }
   .profile-main, .event-main { padding: 1.4rem; }
-  .card { padding: 1.1rem; }
+  .card {
+  min-width: 0; padding: 1.1rem; }
   .footer-inner { flex-direction: column; }
   .build-info { white-space: normal; }
 }
@@ -595,7 +601,9 @@ main { padding: 2.2rem 0 4rem; }
 @media print {
   .site-header, .site-footer, .skip-link, .buttons, .actions, .card-actions, .subscribe-card, .event-subscribe { display: none !important; }
   body { background: #fff; color: #000; }
-  .card, .data-table, .table-wrap { box-shadow: none; border-color: #999; }
+  .card, .data-table, .table-wrap {
+  max-width: 100%;
+  min-width: 0; box-shadow: none; border-color: #999; }
   a { color: #000; text-decoration: none; }
 }
 
@@ -634,7 +642,9 @@ html[data-lang="zh"] p.lang-zh, html[data-lang="zh"] h1.lang-zh, html[data-lang=
 
 /* Mobile table hint: score/status columns can require horizontal scroll. */
 @media (max-width: 620px) {
-  .table-wrap { position: relative; }
+  .table-wrap {
+  max-width: 100%;
+  min-width: 0; position: relative; }
   .table-wrap::before {
     content: "↔ 横向滑动查看比分 / swipe for scores";
     display: block; position: sticky; left: 0; z-index: 1;

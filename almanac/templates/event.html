@@ -16,7 +16,7 @@
     <ul class="facts">
       {% if event.venue %}<li><span>Venue</span> {{ event.venue }}</li>{% endif %}
       {% if event.city or event.country %}<li><span>Location</span> {{ event.location }}</li>{% endif %}
-      {% if event.defending_champion %}<li><span>Defending champion</span> {{ event.defending_champion }}</li>{% endif %}
+      {% if event.defending_champion and event.defending_champion|string != "0" %}<li><span><span class="lang-en">Defending champion</span><span class="lang-zh">卫冕冠军</span></span> {{ event.defending_champion }}</li>{% endif %}
       {% if event.num_competitors %}<li><span>Competitors</span> {{ event.num_competitors }}</li>{% endif %}
       {% if event.tour %}<li><span>Tour</span> {{ event.tour }}</li>{% endif %}
     </ul>
@@ -52,10 +52,10 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th scope="col">When</th>
-            <th scope="col">Match</th>
-            <th scope="col">Score</th>
-            <th scope="col">Status</th>
+            <th scope="col"><span class="lang-en">When</span><span class="lang-zh">时间</span></th>
+            <th scope="col"><span class="lang-en">Match</span><span class="lang-zh">比赛</span></th>
+            <th scope="col"><span class="lang-en">Score</span><span class="lang-zh">比分</span></th>
+            <th scope="col"><span class="lang-en">Status</span><span class="lang-zh">状态</span></th>
           </tr>
         </thead>
         <tbody>

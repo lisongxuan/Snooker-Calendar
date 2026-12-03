@@ -178,6 +178,7 @@ def render_match_vevent(
     sequence: int | None = None,
     last_modified: datetime | str | None = None,
     dtstamp: datetime | str | None = None,
+    cancelled: bool = False,
 ) -> ICalEvent:
     """Render one canonical VEVENT.
 
@@ -203,8 +204,8 @@ def render_match_vevent(
     event.add("dtstamp", stamp)
     event.add("last-modified", modified)
     event.add("summary", _summary(context))
-    event.add("description", _description(context))
-    event.add("status", "CANCELLED" if context.is_cancelled else "CONFIRMED")
+    event.add("description", _description(context) + ("\nCancelled: removed from the current snapshot." if cancelled else ""))
+    event.add("status", "CANCELLED" if cancelled or context.is_cancelled else "CONFIRMED")
     event.add("dtstart", start)
     event.add("dtend", end)
     event.add("class", "PUBLIC")
@@ -219,7 +220,7 @@ def render_match_vevent(
     event.add("x-snooker-event", context.event.slug)
     event.add("x-snooker-round", str(context.match.round))
     event.add("x-snooker-match-no", str(context.match.match_no))
-    event.add("x-snooker-status", context.match.status_text)
+    event.add("x-snooker-status", "Cancelled" if cancelled else context.match.status_text)
     return event
 
 
@@ -276,20 +277,27 @@ def _render_feed(
     title: str,
     description: str,
     extra: Mapping[str, str] | None = None,
+    cancelled: Iterable[MatchContext] = (),
 ) -> bytes:
     items = [ctx for ctx in contexts if ctx.start_dt is not None]
+    cancelled_items = [ctx for ctx in cancelled if ctx.start_dt is not None]
     items = _sorted_contexts(items)
-    _assert_unique(items)
+    cancelled_items = _sorted_contexts(cancelled_items)
+    _assert_unique(items + cancelled_items)
     calendar = Calendar()
     _add_calendar_header(
         calendar,
         title=title,
         description=description,
-        content_hash=feed_content_hash(items),
+        content_hash=feed_content_hash(items + cancelled_items),
         extra=extra,
     )
     for context in items:
         calendar.add_component(render_match_vevent(context))
+    for context in cancelled_items:
+        calendar.add_component(
+            render_match_vevent(context, sequence=max(1, int(context.sequence or 0) + 1), cancelled=True)
+        )
     return calendar.to_ical()
 
 
@@ -299,6 +307,7 @@ def build_player_feed(
     *,
     season_label: str = "",
     base_url: str = "",
+    cancelled: Iterable[MatchContext] = (),
 ) -> bytes:
     suffix = f" ({season_label})" if season_label else ""
     title = f"Snooker Almanac — {player.name}{suffix}"
@@ -313,7 +322,7 @@ def build_player_feed(
     }
     if base_url:
         extra["x-snooker-feed-url"] = f"{base_url.rstrip('/')}/ics/{player.slug}.ics"
-    return _render_feed(contexts, title=title, description=description, extra=extra)
+    return _render_feed(contexts, title=title, description=description, extra=extra, cancelled=cancelled)
 
 
 def build_event_feed(
@@ -321,6 +330,7 @@ def build_event_feed(
     contexts: Iterable[MatchContext],
     *,
     base_url: str = "",
+    cancelled: Iterable[MatchContext] = (),
 ) -> bytes:
     title = f"Snooker Almanac — {event.name}"
     description = (
@@ -336,7 +346,7 @@ def build_event_feed(
         extra["x-snooker-feed-url"] = (
             f"{base_url.rstrip('/')}/ics/event-{event.slug}.ics"
         )
-    return _render_feed(contexts, title=title, description=description, extra=extra)
+    return _render_feed(contexts, title=title, description=description, extra=extra, cancelled=cancelled)
 
 
 def player_feed_path(slug: str) -> str:

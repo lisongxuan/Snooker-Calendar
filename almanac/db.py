@@ -14,7 +14,7 @@ Design notes
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
@@ -185,6 +185,7 @@ class SiteData:
     rankings: dict[int, Ranking]
     contexts: list[MatchContext]
     meta: dict[str, str]
+    cancelled_contexts: list[MatchContext] = field(default_factory=list)
 
     @property
     def season(self) -> int:
@@ -388,12 +389,14 @@ def load_contexts(
 
 
 def load_site_data(conn: sqlite3.Connection) -> SiteData:
+    all_contexts = load_contexts(conn, include_deleted=True)
     return SiteData(
         players=load_players(conn),
         events=load_events(conn),
         rounds=load_rounds(conn),
         rankings=load_latest_rankings(conn),
-        contexts=load_contexts(conn),
+        contexts=[ctx for ctx in all_contexts if not ctx.match.is_deleted],
+        cancelled_contexts=[ctx for ctx in all_contexts if ctx.match.is_deleted],
         meta=get_meta_map(conn),
     )
 

@@ -877,6 +877,10 @@ def build_site(
                 player_contexts,
                 season_label=data.season_label,
                 base_url=base,
+                cancelled=[
+                    ctx for ctx in data.cancelled_contexts
+                    if ctx.has_player(player.id)
+                ],
             )
             _atomic_write(out / ics.player_feed_path(player.slug), feed)
             ics_files += 1
@@ -936,7 +940,15 @@ def build_site(
         )
         pages += 1
         if event_contexts:
-            feed = ics.build_event_feed(event, event_contexts, base_url=base)
+            feed = ics.build_event_feed(
+                event,
+                event_contexts,
+                base_url=base,
+                cancelled=[
+                    ctx for ctx in data.cancelled_contexts
+                    if ctx.event.id == event.id
+                ],
+            )
             _atomic_write(out / ics.event_feed_path(event.slug), feed)
             ics_files += 1
 

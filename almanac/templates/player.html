@@ -42,7 +42,7 @@
     <section class="card next-match-card" aria-labelledby="next-heading">
       <div class="card-head">
         <div>
-          <p class="eyebrow">On the table</p>
+          <p class="eyebrow"><span class="lang-en">On the table</span><span class="lang-zh">比赛</span></p>
           <h2 id="next-heading">{{ "Live match" if next_match and next_match.is_live else "Next match" }}</h2>
         </div>
         {% if next_match %}<span class="pill {{ 'live' if next_match.is_live else 'upcoming' }}">{{ "Live" if next_match.is_live else "Upcoming" }}</span>{% endif %}
@@ -98,7 +98,7 @@
     <section class="card" aria-labelledby="recent-heading">
       <div class="card-head">
         <div>
-          <p class="eyebrow">Results</p>
+          <p class="eyebrow"><span class="lang-en">Results</span><span class="lang-zh">结果</span></p>
           <h2 id="recent-heading"><span class="lang-en">Recent matches</span><span class="lang-zh">近期比赛</span></h2>
         </div>
       </div>
@@ -108,10 +108,10 @@
           <thead>
             <tr>
               <th scope="col">Date</th>
-              <th scope="col">Event</th>
-              <th scope="col">Opponent</th>
-              <th scope="col">Result</th>
-              <th scope="col">Score</th>
+              <th scope="col"><span class="lang-en">Event</span><span class="lang-zh">赛事</span></th>
+              <th scope="col"><span class="lang-en">Opponent</span><span class="lang-zh">对手</span></th>
+              <th scope="col"><span class="lang-en">Result</span><span class="lang-zh">结果</span></th>
+              <th scope="col"><span class="lang-en">Score</span><span class="lang-zh">比分</span></th>
             </tr>
           </thead>
           <tbody>
@@ -140,7 +140,7 @@
     <section class="card" aria-labelledby="schedule-heading">
       <div class="card-head">
         <div>
-          <p class="eyebrow">Full schedule</p>
+          <p class="eyebrow"><span class="lang-en">Full schedule</span><span class="lang-zh">完整赛程</span></p>
           <h2 id="schedule-heading"><span class="lang-en">Matches by event</span><span class="lang-zh">按赛事查看比赛</span></h2>
         </div>
       </div>
@@ -157,10 +157,10 @@
             <table class="data-table compact">
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Opponent</th>
-                  <th scope="col">Score</th>
-                  <th scope="col">Status</th>
+                  <th scope="col"><span class="lang-en">When</span><span class="lang-zh">时间</span></th>
+                  <th scope="col"><span class="lang-en">Opponent</span><span class="lang-zh">对手</span></th>
+                  <th scope="col"><span class="lang-en">Score</span><span class="lang-zh">比分</span></th>
+                  <th scope="col"><span class="lang-en">Status</span><span class="lang-zh">状态</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -211,7 +211,7 @@
       <div class="table-wrap">
         <table class="data-table compact h2h-table">
           <thead>
-            <tr><th scope="col">Opponent</th><th scope="col">P</th><th scope="col">W–L</th><th scope="col">Last</th></tr>
+            <tr><th scope="col"><span class="lang-en">Opponent</span><span class="lang-zh">对手</span></th><th scope="col">P</th><th scope="col">W–L</th><th scope="col">Last</th></tr>
           </thead>
           <tbody>
           {% for row in h2h %}
