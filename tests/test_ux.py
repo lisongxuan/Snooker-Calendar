@@ -70,3 +70,35 @@ def test_home_subscription_copy_is_chinese_and_jargon_free(site):
     for benefit in ("免费", "无需账号", "全中文", "自动更新"):
         assert benefit in hero, benefit
     assert "offline snapshot" not in hero
+
+
+def test_rankings_mobile_has_points_country_and_search(site):
+    html = (site.dist / "rankings.html").read_text(encoding="utf-8")
+    # The duplicate "128 ranked players" hero card is gone; the count is a
+    # compact line inside the hero.
+    assert 'class="rankings-summary"' not in html
+    assert 'class="ranking-number">128<' not in html
+    assert "rankings-meta" in html
+    # Search filters names, Chinese names and countries.
+    assert 'id="rankings-filter"' in html
+    assert 'id="rankings-count"' in html
+    assert 'id="rankings-empty"' in html
+    assert 'id="rankings-table"' in html
+    assert "中国" in html
+    assert "data-search=" in html
+    assert "normalize('NFD')" in html
+    # Every ranked row exposes points in its own cell, which the mobile CSS
+    # keeps inside the viewport.
+    assert "412,500" in html
+    assert "ranking-points-cell" in html
+    # T126 legend and labels survive.
+    assert "T 表示名次与奖金并列" in html
+
+
+def test_rankings_css_keeps_points_visible_at_390px(site):
+    css = (site.dist / "assets" / "style.css").read_text(encoding="utf-8")
+    assert "@media (max-width: 620px)" in css
+    assert "table-layout: fixed" in css
+    assert ".rankings-table th:nth-child(4)" in css
+    assert ".rankings-table .country" in css
+    assert "white-space: normal" in css

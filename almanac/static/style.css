@@ -697,36 +697,33 @@ html[data-lang="zh"] p.lang-zh, html[data-lang="zh"] h1.lang-zh, html[data-lang=
 .hero-stats .hero-stat-linked { border-color: var(--gold); }
 
 .rankings-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(220px, 0.55fr);
-  gap: 1.5rem;
-  align-items: stretch;
-  margin-bottom: 1.6rem;
+  display: block;
+  margin-bottom: 1.2rem;
 }
 .rankings-hero-copy {
   background: linear-gradient(135deg, var(--green-dark), var(--green));
   color: #f5f1e8;
   border-radius: var(--radius);
-  padding: 2rem;
+  padding: 1.8rem 2rem;
   box-shadow: var(--shadow);
   border: 1px solid rgba(0, 0, 0, 0.15);
 }
 .rankings-hero-copy .eyebrow { color: var(--gold); }
 .rankings-hero-copy h1 { color: #fff; margin-bottom: 0.6rem; }
 .rankings-hero-copy .lede { color: #dbe7df; }
-.rankings-note { color: #b7cabd; margin: 1rem 0 0; max-width: 44rem; }
-.rankings-summary {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 1.5rem;
-  box-shadow: var(--shadow);
+.rankings-meta { margin: 0.7rem 0 0; color: #fff; font-weight: 700; }
+.rankings-note { color: #b7cabd; margin: 0.8rem 0 0; max-width: 44rem; }
+.rankings-toolbar {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin: 0 0 0.8rem;
 }
-.rankings-summary .ranking-number { color: var(--green); }
-.rankings-table-wrap { margin-top: 1rem; }
+.rankings-toolbar .filter { margin: 0; flex: 1 1 20rem; }
+.filter-status { margin: 0; color: var(--muted); font-size: 0.86rem; font-weight: 700; }
+.rankings-table-wrap { margin-top: 0.4rem; }
 .rankings-table { min-width: 560px; }
 .rankings-table th:first-child, .rankings-table td:first-child { width: 6.5rem; }
 .rankings-table .rank-badge { min-width: 3.2rem; }
@@ -785,6 +782,54 @@ html[data-lang="zh"] p.lang-zh, html[data-lang="zh"] h1.lang-zh, html[data-lang=
 
 [hidden] { display: none !important; }
 
-@media (max-width: 900px) {
-  .rankings-hero { grid-template-columns: 1fr; }
+/* Rankings on a 390px phone: fixed columns keep country and points inside the
+   viewport instead of forcing a horizontal scroll to the right. */
+@media (max-width: 620px) {
+  .rankings-hero-copy { padding: 1.2rem 1.25rem; }
+  .rankings-hero-copy .lede { font-size: 0.96rem; }
+  .rankings-meta { font-size: 0.9rem; }
+  .rankings-note { margin-top: 0.6rem; font-size: 0.8rem; }
+  .rankings-toolbar { align-items: stretch; }
+  .rankings-toolbar .filter { flex-basis: 100%; }
+  .filter-status { text-align: right; }
+  .rankings-table-wrap { margin-top: 0.6rem; }
+  /* All four columns fit at 390px, so the generic "swipe" hint is misleading. */
+  .rankings-table-wrap::before { display: none !important; }
+  .rankings-table {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+    font-size: 0.82rem;
+  }
+  .rankings-table th,
+  .rankings-table td { padding: 0.55rem 0.32rem; }
+  .rankings-table th { font-size: 0.62rem; letter-spacing: 0.03em; }
+  .rankings-table th:first-child,
+  .rankings-table td:first-child { width: 3.1rem; }
+  .rankings-table th:nth-child(3),
+  .rankings-table td:nth-child(3) { width: 4.35rem; }
+  .rankings-table th:nth-child(4),
+  .rankings-table td:nth-child(4) { width: 4.55rem; }
+  .rankings-table .rank-badge {
+    min-width: 2.45rem;
+    height: 1.7rem;
+    padding: 0 0.28rem;
+    font-size: 0.7rem;
+  }
+  .rankings-table td:nth-child(2) { overflow-wrap: anywhere; }
+  .rankings-table .zh-inline { display: block; margin-left: 0; font-size: 0.66rem; line-height: 1.2; }
+  .rankings-table .country {
+    display: block;
+    max-width: 100%;
+    font-size: 0.64rem;
+    letter-spacing: 0;
+    line-height: 1.25;
+    text-transform: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rankings-table td.ranking-points-cell {
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+  }
 }
