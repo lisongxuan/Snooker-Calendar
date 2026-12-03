@@ -63,14 +63,14 @@
         {% if next_match.match.table_no %}· <span class="lang-en">Table {{ next_match.match.table_no }}</span><span class="lang-zh">第 {{ next_match.match.table_no }} 桌</span>{% endif %}
         {% if next_match.match.estimated %}· <span class="muted"><span class="lang-en">time estimated</span><span class="lang-zh">时间待定</span></span>{% endif %}
       </p>
-      {% if stats.played %}
+      {% if schedule %}
       <div class="actions">
         <a class="button" href="{{ root }}{{ feed_path }}"><span class="lang-en">Download .ics</span><span class="lang-zh">下载 .ics</span></a>
         <a class="button ghost" href="{{ feed_webcal }}"><span class="lang-en">webcal://</span><span class="lang-zh">webcal://</span></a>
       </div>
       {% endif %}
       {% else %}
-      <p class="empty"><span class="lang-en">No upcoming match in this snapshot.{% if stats.played %} The feed will update when the next match is scheduled.{% else %} A calendar will appear once this player has a match in the snapshot.{% endif %}</span><span class="lang-zh">当前快照没有即将开始的比赛。{% if stats.played %}下一场比赛排定后，订阅会自动更新。{% else %}球员有比赛进入快照后，这里会出现日历。{% endif %}</span></p>
+      <p class="empty"><span class="lang-en">No upcoming match in this snapshot.{% if schedule %} The feed will update when the next match is scheduled.{% else %} A calendar will appear once this player has a match in the snapshot.{% endif %}</span><span class="lang-zh">当前快照没有即将开始的比赛。{% if schedule %}下一场比赛排定后，订阅会自动更新。{% else %}球员有比赛进入快照后，这里会出现日历。{% endif %}</span></p>
       {% endif %}
     </section>
 
@@ -191,7 +191,7 @@
   <aside class="side-column">
     <section class="card subscribe-card" aria-labelledby="subscribe-heading">
       <h2 id="subscribe-heading"><span class="lang-en">Subscribe</span><span class="lang-zh">订阅</span></h2>
-      {% if stats.played %}
+      {% if schedule %}
       <p><span class="lang-en">Every {{ player.name }} match, with scores, times and table numbers, in your calendar.</span><span class="lang-zh">{{ player.name }} 的每场比赛，包含比分、时间和球桌号，直接进入你的日历。</span></p>
       {{ feed_box(feed_url, feed_path, feed_webcal, google_calendar_url, root) }}
       {% else %}

@@ -284,7 +284,7 @@ changes, UID stability/collisions, event-vs-player VEVENT equality, cancelled
 matches, page content, JSON-LD, sitemap/robots, rankings and ties, subscription
 links/copy fallback, bilingual detail labels, CLI smoke tests, live guard rails,
 the trimmed real UK snapshot, and the rate limiter with an injected clock (no
-real sleeps or network). Current run: **107 passed**.
+real sleeps or network). Current run: **108 passed**.
 
 ## Limitations (v0.1)
 

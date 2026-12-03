@@ -3,7 +3,7 @@
 - 新增 `/rankings.html`：128 名有排名球员按 position 排序，T126 并列正确，直链球员页；`ItemList` JSON-LD、导航、首页 Ranked 入口、sitemap 与明确空态。
 - 球员/赛事页订阅产品化：Google Calendar 一键链接、原生 JS 复制 feed URL（剪贴板不可用时自动选中回退）、Apple/Google/Outlook 订阅说明；无第三方脚本，语言切换与复制脚本隔离。
 - 中文详情页收尾：球员页 Next/Live、Head-to-head P/W–L/Last；赛事页 Round N / 四分之一决赛 / Best of N / 状态 pill / 订阅说明 / 面包屑；全部用模板 span + `data-lang`，不触碰根元素。
-- 新增回归测试覆盖订阅链接、复制按钮回退、排行榜并列、中文标签与排行榜 sitemap；107 passed。
+- 新增回归测试覆盖订阅链接、复制按钮回退、排行榜并列、中文标签与排行榜 sitemap；仅有已排期比赛的球员也显示订阅入口；108 passed。
 
 ## 0.5.1 — 2026-12-04
 

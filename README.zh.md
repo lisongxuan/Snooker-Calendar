@@ -115,7 +115,7 @@ dist-prod/  index.html · rankings.html · players/*.html · events/*.html · ic
 .venv/bin/python -m pytest -q
 ```
 
-当前 **107 passed**：真实 UK fixture、快照幂等、页面/JSON-LD、ICS 解析与一致 UID、排行榜/并列、订阅链接与复制回退、详情页中文标签、空态、404、生产快照解析（不联网）。
+当前 **108 passed**：真实 UK fixture、快照幂等、页面/JSON-LD、ICS 解析与一致 UID、排行榜/并列、订阅链接与复制回退、详情页中文标签、空态、404、生产快照解析（不联网）。
 
 ## 限制
 
@@ -130,7 +130,7 @@ dist-prod/  index.html · rankings.html · players/*.html · events/*.html · ic
 ```
 almanac/            # CLI、快照、构建、ICS、模板、静态资源
 fixtures/           # 真实/示例快照
-tests/              # 107 个离线测试
+tests/              # 108 个离线测试
 deploy/             # nginx/systemd/更新/健康检查/数据管线
 dist-prod/          # 构建产物（gitignore）
 ```
