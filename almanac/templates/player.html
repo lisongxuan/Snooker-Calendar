@@ -12,13 +12,14 @@
   <div class="profile-main">
     <p class="eyebrow"><span class="lang-en">Player</span><span class="lang-zh">球员</span>{% if player.country_code or player.nationality %} · {{ player.country_code or player.nationality }}{% endif %}</p>
     <h1>{{ player.name }}{% if player.name_zh %} <span class="zh">{{ player.name_zh }}</span>{% endif %}</h1>
-    <ul class="facts">
+    {% set has_facts = player.born or player.first_season_as_pro or player.highest_rank or player.num_ranking_titles or player.num_maximums %}
+    {% if has_facts %}<ul class="facts">
       {% if player.born %}<li><span>Born</span> {{ player.born }}</li>{% endif %}
       {% if player.first_season_as_pro %}<li><span>Pro since</span> {{ player.first_season_as_pro }}</li>{% endif %}
       {% if player.highest_rank %}<li><span>Highest rank</span> #{{ player.highest_rank }}</li>{% endif %}
       {% if player.num_ranking_titles %}<li><span>Ranking titles</span> {{ player.num_ranking_titles }}</li>{% endif %}
       {% if player.num_maximums %}<li><span>Maximums</span> {{ player.num_maximums }}</li>{% endif %}
-    </ul>
+    </ul>{% endif %}
     {% if player.wikipedia_url %}
     <a class="text-link" href="{{ player.wikipedia_url }}" rel="noopener">Wikipedia profile ↗</a>
     {% endif %}

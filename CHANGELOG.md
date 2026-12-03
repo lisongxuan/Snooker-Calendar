@@ -1,3 +1,7 @@
+## 0.4.1 — 2026-12-04
+
+- in-progress 比赛不再计入 Played/Drawn；RANKED 改为实际发布排名数；sitemap 纳入有排名的无比赛球员。
+- 球员页 Date/Live match 中文；无履历球员不再渲染空 facts 列表。
 ## 0.4.0 — 2026-12-04
 
 - **修复球员 ID/姓名错位**：旧 UID 的 `p<low>-p<high>` 是排序 ID，DESCRIPTION 是比赛顺序；按姓名映射到 API 球员，消除 40% 的幽灵配对/错位比分。
