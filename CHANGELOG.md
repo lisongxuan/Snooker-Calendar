@@ -1,3 +1,14 @@
+## 0.3.0 — 2026-12-04
+
+- **P0 中文白屏**：语言切换类从 `<html>` 改为 `data-lang`，避免 `.lang-zh{display:none}` 隐藏根元素；中文/英文/切换/持久化实测通过。
+- **P0 数据真实性**：只在源有明确 `Winner:` 时判定完赛；`Match Unfinished` 保留 Live；已结束的 2–2 平局计入 Draw；不再从部分比分推断胜者。
+- **P0 重复比赛**：球员 ID alias 合并后按 event/round/pair 二次去重；Championship League 同组重复行不再发布。
+- **P0 过期 Next/假空态**：Next/On the table 使用构建时刻 + 事件日期过滤；未来赛事排到已结束赛事之前。
+- **球员页**：比分按本人视角输出，补 Drawn、胜率口径、最高排名留空；详情页关键中文标签。
+- **已结束赛事**：无结果行显示 No result，不再显示 Scheduled；隐藏空 Table 列、单复数、Defending champion 0。
+- **SEO/运维**：根 `/robots.txt` 指向 `/almanac/sitemap.xml`；HTML no-store、静态资源 1h 缓存；每日 23:30 cron + health/smoke。
+- **数据管线**：production fixture 与 live 同步（218/83/1638/300）；UTC `as_of`。
+
 # Changelog
 
 ## Unreleased
