@@ -565,12 +565,14 @@ class MatchContext:
 
     @property
     def end_dt(self) -> datetime | None:
-        ended = to_utc(self.match.ended_at)
-        if ended is not None:
-            return ended
         start = self.start_dt
         if start is None:
             return None
+        if "shoot out" in (self.event.short_name or self.event.name).casefold():
+            return start + timedelta(minutes=15)
+        ended = to_utc(self.match.ended_at)
+        if ended is not None:
+            return ended
         return start + timedelta(hours=self.duration_hours)
 
     @property

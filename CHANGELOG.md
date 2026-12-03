@@ -1,3 +1,6 @@
+## 0.4.3 — 2026-12-04
+
+- Shoot Out VEVENT 使用 15 分钟，即使源 DTEND 是 3 小时 session；RANKED 仍按实际排名行数。
 ## 0.4.2 — 2026-12-04
 
 - RANKED 只统计有 position 的已发布球员；Shoot Out 日历事件固定 15 分钟；Round-Robin 标 Best of 4。
