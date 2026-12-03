@@ -178,3 +178,19 @@ def test_make_uid_includes_match_number():
     assert "-r13-m1@" in first
     assert "-r13-m2@" in second
     assert first.endswith("@snooker-calendar")
+
+
+def test_deleted_match_is_published_as_cancelled(site):
+    data = _site_data(site.conn)
+    player = next(player for player in data.players if player.slug == "ding-junhui")
+    contexts = _contexts_for(data, player.id)
+    original = contexts[0]
+    cancelled = replace(original, match=replace(original.match, is_deleted=True))
+    payload = ics.build_player_feed(
+        player, [ctx for ctx in contexts if ctx.uid != cancelled.uid], cancelled=[cancelled]
+    )
+    events = _feed_map(payload)
+    event = events[cancelled.uid]
+    assert str(event["STATUS"]) == "CANCELLED"
+    assert "Cancelled" in str(event["X-SNOOKER-STATUS"])
+    assert int(event["SEQUENCE"]) >= 1
