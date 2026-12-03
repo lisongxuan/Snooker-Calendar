@@ -43,7 +43,7 @@
       <div class="card-head">
         <div>
           <p class="eyebrow"><span class="lang-en">On the table</span><span class="lang-zh">比赛</span></p>
-          <h2 id="next-heading">{{ "Live match" if next_match and next_match.is_live else "Next match" }}</h2>
+          <h2 id="next-heading"><span class="lang-en">{{ "Live match" if next_match and next_match.is_live else "Next match" }}</span><span class="lang-zh">{{ "正在进行" if next_match and next_match.is_live else "下一场" }}</span></h2>
         </div>
         {% if next_match %}<span class="pill {{ 'live' if next_match.is_live else 'upcoming' }}">{{ "Live" if next_match.is_live else "Upcoming" }}</span>{% endif %}
       </div>
@@ -107,7 +107,7 @@
         <table class="data-table compact">
           <thead>
             <tr>
-              <th scope="col">Date</th>
+              <th scope="col"><span class="lang-en">Date</span><span class="lang-zh">日期</span></th>
               <th scope="col"><span class="lang-en">Event</span><span class="lang-zh">赛事</span></th>
               <th scope="col"><span class="lang-en">Opponent</span><span class="lang-zh">对手</span></th>
               <th scope="col"><span class="lang-en">Result</span><span class="lang-zh">结果</span></th>

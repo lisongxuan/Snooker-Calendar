@@ -184,7 +184,7 @@ def player_stats(contexts: Iterable[MatchContext], player_id: int) -> dict[str, 
     results: list[dict[str, Any]] = []
     for context in contexts:
         match = context.match
-        if not match.has_result or match.is_cancelled:
+        if not match.is_finished or not match.has_result or match.is_cancelled:
             continue
         played += 1
         won = match.winner_id == player_id
@@ -773,7 +773,7 @@ def build_site(
                 "players": len(site_players),
                 "events": len(data.events),
                 "matches": len(data.contexts),
-                "ranked": len(data.rankings),
+                "ranked": sum(1 for player in site_players if data.rankings.get(player.id)),
             },
             players=player_summaries,
             active_players=[item for item in player_summaries if item["match_count"] > 0],
@@ -981,6 +981,7 @@ def build_site(
         active_players = [
             player for player in site_players
             if any(context.has_player(player.id) for context in data.contexts)
+            or player.id in data.rankings
         ]
         _sitemap_data = data
         # Empty event pages are useful but thin; keep them out of the sitemap.
