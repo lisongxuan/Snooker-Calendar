@@ -11,7 +11,7 @@ import shutil
 import tempfile
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import urlparse
@@ -675,23 +675,40 @@ def build_site(
             item["player"].name,
         )
     )
-    live = sorted(
-        [context for context in data.contexts if context.is_live],
-        key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
-    )[:4]
-    upcoming = sorted(
-        [context for context in data.contexts if context.is_upcoming],
-        key=lambda ctx: ctx.start_dt or datetime.max.replace(tzinfo=timezone.utc),
-    )[:8]
     current_event_ids = {
         event.id
         for event in data.events
         if not (as_of and event.end_date and event.end_date < as_of)
     }
-    on_table = [
-        context for context in (live + upcoming)
-        if context.event.id in current_event_ids
-    ]
+    as_of_dt = None
+    if as_of:
+        try:
+            as_of_dt = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+            if as_of_dt.tzinfo is None:
+                as_of_dt = as_of_dt.replace(tzinfo=timezone.utc)
+        except ValueError:
+            as_of_dt = None
+    live = sorted(
+        [
+            context for context in data.contexts
+            if context.is_live
+            and context.event.id in current_event_ids
+            and (as_of_dt is None or context.start_dt is None or context.start_dt >= as_of_dt - timedelta(days=1))
+        ],
+        key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
+    )[:4]
+    # Filter before slicing: stale status=0 rows from old events used to
+    # occupy the first slots and hide every real upcoming match.
+    upcoming = sorted(
+        [
+            context for context in data.contexts
+            if context.is_upcoming
+            and context.event.id in current_event_ids
+            and (as_of_dt is None or (context.start_dt is not None and context.start_dt >= as_of_dt))
+        ],
+        key=lambda ctx: ctx.start_dt or datetime.max.replace(tzinfo=timezone.utc),
+    )[:8]
+    on_table = live + upcoming
     recent = sorted(
         [context for context in data.contexts if context.is_finished],
         key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),

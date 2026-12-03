@@ -203,7 +203,7 @@ def parse_ics(blob: bytes, source_player_id: int) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
         if winner_id or score1 + score2 > 0:
             status = 3
-        elif start_dt is not None and start_dt <= now and (end_dt is None or end_dt >= now):
+        elif start_dt is not None and end_dt is not None and start_dt <= now <= end_dt:
             status = 1
         else:
             status = 0
