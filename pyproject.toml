@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "snooker-almanac"
+version = "0.1.0"
+description = "A static snooker almanac: player pages, event pages, and calendar feeds"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Non-commercial; data © snooker.org" }
+dependencies = [
+  "Jinja2>=3.1,<4",
+  "icalendar>=7,<8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9,<10"]
+
+[tool.setuptools.packages.find]
+include = ["almanac*"]
+
+[tool.setuptools.package-data]
+almanac = ["templates/*.html", "static/*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
