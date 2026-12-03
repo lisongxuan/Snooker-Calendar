@@ -653,4 +653,6 @@ html[data-lang="zh"] p.lang-zh, html[data-lang="zh"] h1.lang-zh, html[data-lang=
   }
 }
 
-html[data-lang="zh"] .table-wrap::before { content: "↔ 横向滑动查看比分"; }
+@media (max-width: 620px) {
+  html[data-lang="zh"] .table-wrap::before { content: "↔ 横向滑动查看比分"; }
+}

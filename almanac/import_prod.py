@@ -21,7 +21,7 @@ import re
 import time
 import urllib.request
 from collections import Counter, defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -202,7 +202,16 @@ def parse_ics(blob: bytes, source_player_id: int) -> list[dict[str, Any]]:
             # score during a live match must not become a "finished" result.
             status = 3
         elif unfinished:
-            status = 1 if end_dt is None or end_dt >= now else 0
+            # A live partial score can outlast DTEND briefly (delays). Keep it
+            # in progress for up to 6 hours; old unfinished 0-0 rows fall back.
+            if end_dt is None:
+                status = 1
+            elif end_dt >= now:
+                status = 1
+            elif score1 + score2 > 0 and end_dt + timedelta(hours=6) >= now:
+                status = 1
+            else:
+                status = 0
         elif score1 + score2 > 0 and (end_dt is None or end_dt < now):
             # A finished draw (e.g. 2-2 in Championship League) has no Winner
             # line but is past its scheduled end.
@@ -394,15 +403,41 @@ def build_snapshot(
             (item["event_id"], min(item["player1_id"], item["player2_id"]), max(item["player1_id"], item["player2_id"]))
         ].add(item["round"])
     conflicted = {pair for pair, rounds in pair_rounds.items() if len(rounds) > 1}
+    conflict_events: set[int] = set()
+    quarantined: list[dict[str, Any]] = []
+    by_pair: dict[tuple[int, int, int], list[dict[str, Any]]] = defaultdict(list)
     for item in canonical_matches.values():
         pair = (
             item["event_id"],
             min(item["player1_id"], item["player2_id"]),
             max(item["player1_id"], item["player2_id"]),
         )
-        if pair in conflicted:
+        by_pair[pair].append(item)
+    for pair, rows in by_pair.items():
+        if pair not in conflicted:
             continue
-        grouped[item["event_id"]].append(item)
+        # Keep the later-round result (normally the final) as the canonical row;
+        # quarantine the earlier contradictory row instead of deleting both.
+        rows.sort(
+            key=lambda item: (
+                int(item.get("round") or 0),
+                item.get("scheduled_at") or "",
+                int(item.get("winner_id") or 0),
+            ),
+            reverse=True,
+        )
+        kept = rows[0]
+        grouped[kept["event_id"]].append(kept)
+        conflict_events.add(kept["event_id"])
+        quarantined.extend(rows[1:])
+    for item in canonical_matches.values():
+        pair = (
+            item["event_id"],
+            min(item["player1_id"], item["player2_id"]),
+            max(item["player1_id"], item["player2_id"]),
+        )
+        if pair not in conflicted:
+            grouped[item["event_id"]].append(item)
     events: list[dict[str, Any]] = []
     event_meta: dict[int, dict[str, Any]] = {}
     for event_id, rows in grouped.items():
@@ -453,6 +488,7 @@ def build_snapshot(
             "defending_champion": 0,
             "previous_edition": 0,
             "tour": "Main Tour",
+            "data_conflict": event_id in conflict_events,
             "url": "https://www.snooker.org/",
             "rounds": rounds,
         }
@@ -503,6 +539,8 @@ def build_snapshot(
     stats = {
         "players": len(player_rows),
         "quarantined_pair_conflicts": len(conflicted),
+        "quarantined_matches": len(quarantined),
+        "conflict_events": len(conflict_events),
         "events": len(events),
         "matches": len(match_rows),
         "unique_uids": len(unique),
