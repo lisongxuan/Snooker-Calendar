@@ -519,7 +519,12 @@ def _site_meta(data: db.SiteData, base_url: str) -> dict[str, Any]:
     }
 
 
-def _sitemap(data: db.SiteData, base_url: str, players: list[Player] | None = None) -> str:
+def _sitemap(
+    data: db.SiteData,
+    base_url: str,
+    players: list[Player] | None = None,
+    events: list[Event] | None = None,
+) -> str:
     lastmod = (
         data.meta.get("as_of", "")
         or data.meta.get("last_ingest_at", "")[:10]
@@ -528,7 +533,7 @@ def _sitemap(data: db.SiteData, base_url: str, players: list[Player] | None = No
         players = [player for player in data.players if not player.is_placeholder]
     paths = [""]
     paths.extend(f"players/{player.slug}.html" for player in players)
-    paths.extend(f"events/{event.slug}.html" for event in data.events)
+    paths.extend(f"events/{event.slug}.html" for event in (events if events is not None else data.events))
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -645,6 +650,7 @@ def build_site(
                 "ranked": len(data.rankings),
             },
             players=player_summaries,
+            active_players=[item for item in player_summaries if item["match_count"] > 0],
             events=event_summaries,
             on_table=on_table,
             recent=recent,
@@ -699,6 +705,7 @@ def build_site(
             ),
             "canonical": canonical,
             "og_type": "profile",
+            "robots": None if player_contexts else "noindex,follow",
         }
         _atomic_write(
             out / "players" / f"{player.slug}.html",
@@ -757,6 +764,7 @@ def build_site(
             ),
             "canonical": canonical,
             "og_type": "website",
+            "robots": None if event_contexts else "noindex,follow",
         }
         _atomic_write(
             out / "events" / f"{event.slug}.html",
@@ -789,7 +797,23 @@ def build_site(
     # ---- static assets / sitemap / robots ------------------------------
     _copy_assets(out)
     if sitemap:
-        _atomic_write(out / "sitemap.xml", _sitemap(data, base, site_players))
+        # Thin, match-less player pages stay reachable from the index but are
+        # not advertised to search engines.
+        active_players = [
+            player for player in site_players
+            if any(context.has_player(player.id) for context in data.contexts)
+        ]
+        _sitemap_data = data
+        # Empty event pages are useful but thin; keep them out of the sitemap.
+        _atomic_write(
+            out / "sitemap.xml",
+            _sitemap(
+                _sitemap_data,
+                base,
+                active_players,
+                events=[event for event in data.events if contexts_by_event.get(event.id)],
+            ),
+        )
     _atomic_write(out / "robots.txt", _robots(base))
 
     files = sum(1 for path in out.rglob("*") if path.is_file())

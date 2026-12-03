@@ -61,12 +61,14 @@
         {% if next_match.match.table_no %}· Table {{ next_match.match.table_no }}{% endif %}
         {% if next_match.match.estimated %}· <span class="muted">time estimated</span>{% endif %}
       </p>
+      {% if stats.played %}
       <div class="actions">
         <a class="button" href="{{ root }}ics/{{ player.slug }}.ics">Download .ics</a>
         <a class="button ghost" href="{{ site.webcal_base }}/ics/{{ player.slug }}.ics">webcal://</a>
       </div>
+      {% endif %}
       {% else %}
-      <p class="empty">No upcoming match in this snapshot. Subscribe anyway — the feed will update when the next match is scheduled.</p>
+      <p class="empty">No upcoming match in this snapshot.{% if stats.played %} The feed will update when the next match is scheduled.{% else %} A calendar will appear once this player has a match in the snapshot.{% endif %}</p>
       {% endif %}
     </section>
 
@@ -187,11 +189,16 @@
   <aside class="side-column">
     <section class="card subscribe-card" aria-labelledby="subscribe-heading">
       <h2 id="subscribe-heading">Subscribe</h2>
+      {% if stats.played %}
       <p>Every {{ player.name }} match, with scores, times and table numbers, in your calendar.</p>
       <a class="button full" href="{{ root }}ics/{{ player.slug }}.ics">Download .ics</a>
       <a class="button ghost full" href="{{ site.webcal_base }}/ics/{{ player.slug }}.ics">Open webcal://</a>
       <p class="feed-url"><code>{{ feed_url }}</code></p>
       <p class="small">The feed uses stable UIDs and per-match SEQUENCE values. Times are UTC and localise in your calendar app. Data source: snooker.org.</p>
+      {% else %}
+      <p>No matches for {{ player.name }} in this snapshot, so there is no calendar to subscribe to yet.</p>
+      <p class="small">The next snapshot import will create the feed automatically.</p>
+      {% endif %}
     </section>
 
     <section class="card" aria-labelledby="h2h-heading">

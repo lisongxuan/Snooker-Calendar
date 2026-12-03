@@ -26,10 +26,14 @@
   </div>
   <aside class="event-subscribe">
     <p class="eyebrow">Event feed</p>
-    {% if match_count %}<p>Subscribe to the whole tournament. Every match keeps its stable UID, so the feed updates without duplicating events.</p>{% else %}<p>No matches are scheduled yet. The feed is ready and will fill after the next snapshot import.</p>{% endif %}
+    {% if match_count %}
+    <p>Subscribe to the whole tournament. Every match keeps its stable UID, so the feed updates without duplicating events.</p>
     <a class="button full" href="{{ root }}ics/event-{{ event.slug }}.ics">Download .ics</a>
     <a class="button ghost full" href="{{ site.webcal_base }}/ics/event-{{ event.slug }}.ics">Open webcal://</a>
     <p class="feed-url"><code>{{ feed_url }}</code></p>
+    {% else %}
+    <p>No matches are scheduled yet, so the event feed is not advertised. It will appear after the next snapshot import.</p>
+    {% endif %}
   </aside>
 </section>
 

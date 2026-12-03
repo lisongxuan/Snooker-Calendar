@@ -298,7 +298,8 @@ def test_real_empty_event_has_a_clear_empty_state(tmp_path, real_data):
     assert "No matches in this snapshot" in html
     assert "No matches have been scheduled for this event yet." in html
     assert "No players are attached to this event yet." in html
-    assert "No matches are scheduled yet. The feed is ready" in html
+    assert "No matches are scheduled yet" in html
+    assert "Download .ics" not in html
     payload = _json_ld(html)
     assert "competitor" not in payload
 

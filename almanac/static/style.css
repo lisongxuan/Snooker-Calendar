@@ -602,3 +602,8 @@ main { padding: 2.2rem 0 4rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Player directory filter (index) */
+.filter { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; margin:0 0 1rem; color:var(--muted, #666); font-size:.9rem; }
+.filter input { min-width:16rem; padding:.55rem .7rem; border:1px solid var(--line, #ddd); border-radius:.5rem; background:var(--card, #fff); color:inherit; }
+.player-card[hidden] { display:none !important; }
