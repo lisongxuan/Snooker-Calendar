@@ -65,3 +65,40 @@ curl -sS -o /dev/null -w '%{http_code}\n' 'https://snookerapis.arkady14.fun/api/
 
 Crawl result: 80 pages, 0 broken internal links, 48 HTML, 30 ICS, 1 CSS, 1 SVG;
 gzip index ~18.9 KB.
+
+
+## Server-side updater (installed)
+
+| Item | Path |
+| --- | --- |
+| App/venv/data | `/opt/snooker-almanac` (Python 3.11 venv) |
+| Updater | `/opt/snooker-almanac/deploy/server-update.sh` |
+| Releases | `/var/www/snooker-almanac-releases/<timestamp>` |
+| Current symlink | `/var/www/almanac` |
+| Cron | `/etc/cron.d/snooker-almanac` (23:30 CST daily) |
+| Log | `/var/log/snooker-almanac-update.log` (+ logrotate weekly/4) |
+
+The updater reads the **local production API only** (`http://127.0.0.1:20147`),
+refreshes every player ICS, skips player 18 (no matches; endpoint times out),
+rebuilds, then publishes a new release atomically. It makes **0 snooker.org
+calls**. If any step fails before the symlink swap, the previous release stays
+live. It keeps the latest 14 releases.
+
+Manual run:
+
+```bash
+/opt/snooker-almanac/deploy/server-update.sh
+```
+
+Logs:
+
+```bash
+tail -n 50 /var/log/snooker-almanac-update.log
+```
+
+Rollback a bad release: point `/var/www/almanac` back to the previous release:
+
+```bash
+ln -sfn /var/www/snooker-almanac-releases/<previous> /var/www/almanac.new
+mv -Tf /var/www/almanac.new /var/www/almanac
+```
