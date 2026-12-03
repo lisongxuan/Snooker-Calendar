@@ -12,7 +12,7 @@ BASE=${BASE:-https://snookerapis.arkady14.fun/almanac}
 cd "$ROOT"
 .venv/bin/python -m almanac.cli import-production \
   --base-url http://127.0.0.1:20147 \
-  --refresh --skip-player 18 \
+  --refresh \
   --ics-dir cache/ics \
   --out fixtures/production_snapshot.json \
   --db data/prod.db \
