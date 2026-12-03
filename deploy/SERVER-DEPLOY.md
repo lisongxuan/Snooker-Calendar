@@ -102,3 +102,12 @@ Rollback a bad release: point `/var/www/almanac` back to the previous release:
 ln -sfn /var/www/snooker-almanac-releases/<previous> /var/www/almanac.new
 mv -Tf /var/www/almanac.new /var/www/almanac
 ```
+
+
+## Live health / smoke test
+
+- Health: `https://snookerapis.arkady14.fun/almanac/health.json`
+- Smoke: `./deploy/verify-live.sh` (checks home, health, CSS, player, ICS, 404, API)
+- The updater uses `flock /var/lock/snooker-almanac-update.lock`; overlapping cron/manual runs exit 0.
+- Player 18 has a legal empty ICS fallback at `/opt/snooker-almanac/cache/ics/18.ics`;
+  the updater still refreshes it, so a future match is picked up automatically.
