@@ -8,6 +8,9 @@
   <span aria-current="page">{{ event.name }}</span>
 </nav>
 
+{% if event.data_conflict %}
+<div class="wrap"><p class="stale-banner" role="status"><span class="lang-en">Some matches in this event have conflicting source rows; only the later result is shown.</span><span class="lang-zh">本赛事存在冲突的源数据，当前仅保留较晚一轮的结果。</span></p></div>
+{% endif %}
 <section class="event-hero">
   <div class="event-main">
     <p class="eyebrow"><span class="lang-en">Event</span><span class="lang-zh">赛事</span> · {{ event.season }} · {{ event.type or "Snooker" }}</p>

@@ -194,3 +194,13 @@ def test_deleted_match_is_published_as_cancelled(site):
     assert str(event["STATUS"]) == "CANCELLED"
     assert "Cancelled" in str(event["X-SNOOKER-STATUS"])
     assert int(event["SEQUENCE"]) >= 1
+
+
+def test_cancelled_summary_is_labelled(site):
+    data = _site_data(site.conn)
+    player = next(player for player in data.players if player.slug == "ding-junhui")
+    context = _contexts_for(data, player.id)[0]
+    cancelled = replace(context, match=replace(context.match, is_deleted=True))
+    payload = ics.build_player_feed(player, [], cancelled=[cancelled])
+    event = _feed_map(payload)[cancelled.uid]
+    assert str(event["SUMMARY"]).startswith("[CANCELLED]")

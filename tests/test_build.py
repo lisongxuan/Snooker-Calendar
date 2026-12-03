@@ -203,3 +203,13 @@ def test_index_uses_auto_language_switch(site):
     assert '<html lang="en" class="lang-' not in html
     assert 'id="lang-toggle"' in html
     assert 'sa-lang' in html
+
+
+def test_no_result_is_not_a_finished_or_drawn_match():
+    from almanac.models import Match
+
+    match = Match(id=1, event_id=1, round=1, match_no=1, player1_id=1, player2_id=2, score1=0, score2=0, winner_id=0, status=3)
+    assert match.has_result is False
+    assert match.is_no_result is True
+    assert match.is_finished is False
+    assert match.status_text == "No result"

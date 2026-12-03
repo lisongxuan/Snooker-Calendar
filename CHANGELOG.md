@@ -1,3 +1,10 @@
+## 0.4.0 — 2026-12-04
+
+- **修复球员 ID/姓名错位**：旧 UID 的 `p<low>-p<high>` 是排序 ID，DESCRIPTION 是比赛顺序；按姓名映射到 API 球员，消除 40% 的幽灵配对/错位比分。
+- 修复后 225 球员 / 83 赛事 / 1,630 场；0 重名、0 自战、0 跨轮幽灵冲突。
+- no-result（0–0）不计 Finished/Drawn；cancelled tombstone 有 CANCELLED 状态/前缀。
+- 比分本人视角、Drawn、胜率口径、过期 Next、未来赛事排序、根 robots、移动端表格、并列排名 T126。
+- 事件缺失无结果行显示 No result；fixture 与线上同步。
 ## 0.3.4 — 2026-12-04
 
 - 恢复 in-progress 三态：部分比分且未完成、结束时间后 6h 内仍显示 In progress；首屏 Live 恢复。

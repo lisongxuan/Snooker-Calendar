@@ -240,6 +240,7 @@ def parse_ics(blob: bytes, source_player_id: int) -> list[dict[str, Any]]:
                 "score1": score1,
                 "score2": score2,
                 "winner_id": winner_id,
+                "winner_name": winner_name,
                 "status": status,
                 "scheduled_at": start_iso,
                 "started_at": start_iso,
@@ -359,17 +360,30 @@ def build_snapshot(
     for item in unique.values():
         raw_p1 = item["player1_id"]
         raw_p2 = item["player2_id"]
-        p1 = ensure_player(raw_p1, item.get("player1_name", ""))
-        p2 = ensure_player(raw_p2, item.get("player2_name", ""))
+        # The legacy UID stores p<low>-p<high> (sorted IDs), while DESCRIPTION
+        # keeps the actual Player 1/Player 2 order. Resolve by name where
+        # possible; otherwise fall back to the UID IDs.
+        name1 = _norm_name(item.get("player1_name", ""))
+        name2 = _norm_name(item.get("player2_name", ""))
+        p1 = name_to_id.get(name1) if name1 else None
+        p2 = name_to_id.get(name2) if name2 else None
+        if p1 is None:
+            p1 = ensure_player(raw_p1, item.get("player1_name", ""))
+        if p2 is None:
+            p2 = ensure_player(raw_p2, item.get("player2_name", ""))
         if p1 is None or p2 is None:
             continue
         item["player1_id"] = p1
         item["player2_id"] = p2
-        if item.get("winner_id") == raw_p1:
+        winner_name = _norm_name(str(item.get("winner_name", "")))
+        if winner_name and winner_name in name_to_id:
+            item["winner_id"] = name_to_id[winner_name]
+        elif item.get("winner_id") == raw_p1:
             item["winner_id"] = p1
         elif item.get("winner_id") == raw_p2:
             item["winner_id"] = p2
         elif item.get("winner_id") not in (0, None):
+            # Winner name did not map; do not invent it from a score.
             item["winner_id"] = 0
         if re.fullmatch(r"(?i)tbd|tba|unknown|bye|vacant", (item.get("player1_name") or "").strip()):
             continue

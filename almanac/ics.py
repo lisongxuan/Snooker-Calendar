@@ -203,7 +203,10 @@ def render_match_vevent(
     stamp = to_utc(dtstamp) or modified
     event.add("dtstamp", stamp)
     event.add("last-modified", modified)
-    event.add("summary", _summary(context))
+    summary = _summary(context)
+    if cancelled:
+        summary = f"[CANCELLED] {summary}"
+    event.add("summary", summary)
     event.add("description", _description(context) + ("\nCancelled: removed from the current snapshot." if cancelled else ""))
     event.add("status", "CANCELLED" if cancelled or context.is_cancelled else "CONFIRMED")
     event.add("dtstart", start)

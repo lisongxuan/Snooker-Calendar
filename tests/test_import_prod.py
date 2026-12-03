@@ -175,3 +175,30 @@ def test_partial_score_without_winner_is_not_finished() -> None:
     assert rows[0]["score1"] == 0 and rows[0]["score2"] == 1
     assert rows[0]["winner_id"] == 0
     assert rows[0]["status"] != 3
+
+
+def test_cross_round_pair_conflict_keeps_later_result() -> None:
+    players = [
+        {"player_id": 1, "firstname": "A", "lastname": "One", "position": 1},
+        {"player_id": 2, "firstname": "B", "lastname": "Two", "position": 2},
+    ]
+    def match(round_no: int, score: tuple[int, int], day: str) -> dict:
+        return {
+            "uid": f"u-r{round_no}", "event_id": 1, "round": round_no,
+            "round_name": f"Round {round_no}", "distance": 4,
+            "player1_id": 1, "player2_id": 2, "player1_name": "A One", "player2_name": "B Two",
+            "score1": score[0], "score2": score[1], "winner_id": 1 if score[0] > score[1] else 2,
+            "status": 3, "scheduled_at": day, "started_at": day, "ended_at": day,
+            "event_name": "Conflict Cup", "season": "2026", "venue": "V",
+            "city": "C", "country": "England", "location": "C, England",
+            "details_url": f"https://example.test/{round_no}", "live_url": "",
+        }
+    doc, stats = import_prod.build_snapshot(
+        players,
+        [match(1, (3, 4), "2026-12-01T10:00:00Z"), match(2, (4, 2), "2026-12-02T10:00:00Z")],
+        season=2026,
+    )
+    assert len(doc["matches"]) == 1
+    assert doc["matches"][0]["round"] == 2
+    assert stats["quarantined_matches"] == 1
+    assert doc["events"][0]["data_conflict"] is True
