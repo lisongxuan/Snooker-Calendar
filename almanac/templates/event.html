@@ -10,7 +10,7 @@
 
 <section class="event-hero">
   <div class="event-main">
-    <p class="eyebrow">Event · {{ event.season }} · {{ event.type or "Snooker" }}</p>
+    <p class="eyebrow"><span class="lang-en">Event</span><span class="lang-zh">赛事</span> · {{ event.season }} · {{ event.type or "Snooker" }}</p>
     <h1>{{ event.name }}{% if event.name_zh %} <span class="zh">{{ event.name_zh }}</span>{% endif %}</h1>
     <p class="event-dates">{{ event.date_range }}</p>
     <ul class="facts">
@@ -25,10 +25,10 @@
     </p>
   </div>
   <aside class="event-subscribe">
-    <p class="eyebrow">Event feed</p>
+    <p class="eyebrow"><span class="lang-en">Event feed</span><span class="lang-zh">赛事订阅</span></p>
     {% if match_count %}
     <p>Subscribe to the whole tournament. Every match keeps its stable UID, so the feed updates without duplicating events.</p>
-    <a class="button full" href="{{ root }}ics/event-{{ event.slug }}.ics">Download .ics</a>
+    <a class="button full" href="{{ root }}ics/event-{{ event.slug }}.ics"><span class="lang-en">Download .ics</span><span class="lang-zh">下载 .ics</span></a>
     <a class="button ghost full" href="{{ site.webcal_base }}/ics/event-{{ event.slug }}.ics">Open webcal://</a>
     <p class="feed-url"><code>{{ feed_url }}</code></p>
     {% else %}
@@ -81,14 +81,14 @@
   {% endfor %}
 </div>
 {% else %}
-<section class="card"><p class="empty">No matches have been scheduled for this event yet.</p></section>
+<section class="card"><p class="empty"><span class="lang-en">No matches have been scheduled for this event yet.</span><span class="lang-zh">这项赛事还没有安排比赛。</span></p></section>
 {% endif %}
 
 <section class="section" aria-labelledby="participants-heading">
   <div class="section-head">
     <div>
       <p class="eyebrow">In the draw</p>
-      <h2 id="participants-heading">Players</h2>
+      <h2 id="participants-heading"><span class="lang-en">Players</span><span class="lang-zh">球员</span></h2>
     </div>
     <p class="section-note">{{ participants|length }} players in this snapshot.</p>
   </div>
@@ -105,7 +105,7 @@
     {% endfor %}
   </div>
   {% else %}
-  <p class="empty">No players are attached to this event yet.</p>
+  <p class="empty"><span class="lang-en">No players are attached to this event yet.</span><span class="lang-zh">这项赛事还没有关联球员。</span></p>
   {% endif %}
 </section>
 

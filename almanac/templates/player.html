@@ -10,7 +10,7 @@
 
 <section class="profile-hero">
   <div class="profile-main">
-    <p class="eyebrow">Player · {{ player.country_code or player.nationality or "Snooker" }}</p>
+    <p class="eyebrow"><span class="lang-en">Player</span><span class="lang-zh">球员</span> · {{ player.country_code or player.nationality or "Snooker" }}</p>
     <h1>{{ player.name }}{% if player.name_zh %} <span class="zh">{{ player.name_zh }}</span>{% endif %}</h1>
     <ul class="facts">
       {% if player.born %}<li><span>Born</span> {{ player.born }}</li>{% endif %}
@@ -24,7 +24,7 @@
     {% endif %}
   </div>
   <aside class="ranking-card" aria-label="Current ranking">
-    <p class="eyebrow">World ranking</p>
+    <p class="eyebrow"><span class="lang-en">World ranking</span><span class="lang-zh">世界排名</span></p>
     {% if ranking and ranking.position %}
     <p class="ranking-number">#{{ ranking.position }}</p>
     {% if ranking.points is not none %}<p class="ranking-points">{{ ranking.points|points }} points</p>{% endif %}
@@ -63,7 +63,7 @@
       </p>
       {% if stats.played %}
       <div class="actions">
-        <a class="button" href="{{ root }}ics/{{ player.slug }}.ics">Download .ics</a>
+        <a class="button" href="{{ root }}ics/{{ player.slug }}.ics"><span class="lang-en">Download .ics</span><span class="lang-zh">下载 .ics</span></a>
         <a class="button ghost" href="{{ site.webcal_base }}/ics/{{ player.slug }}.ics">webcal://</a>
       </div>
       {% endif %}
@@ -76,7 +76,7 @@
       <div class="card-head">
         <div>
           <p class="eyebrow">{{ site.season_label }}</p>
-          <h2 id="record-heading">Season record</h2>
+          <h2 id="record-heading"><span class="lang-en">Season record</span><span class="lang-zh">赛季战绩</span></h2>
         </div>
         {% if stats.form %}
         <p class="form" aria-label="Recent form">
@@ -98,7 +98,7 @@
       <div class="card-head">
         <div>
           <p class="eyebrow">Results</p>
-          <h2 id="recent-heading">Recent matches</h2>
+          <h2 id="recent-heading"><span class="lang-en">Recent matches</span><span class="lang-zh">近期比赛</span></h2>
         </div>
       </div>
       {% if recent %}
@@ -132,7 +132,7 @@
         </table>
       </div>
       {% else %}
-      <p class="empty">No completed matches in this snapshot.</p>
+      <p class="empty"><span class="lang-en">No completed matches in this snapshot.</span><span class="lang-zh">当前快照没有已完成的比赛。</span></p>
       {% endif %}
     </section>
 
@@ -140,7 +140,7 @@
       <div class="card-head">
         <div>
           <p class="eyebrow">Full schedule</p>
-          <h2 id="schedule-heading">Matches by event</h2>
+          <h2 id="schedule-heading"><span class="lang-en">Matches by event</span><span class="lang-zh">按赛事查看比赛</span></h2>
         </div>
       </div>
       {% if schedule %}
@@ -181,17 +181,17 @@
         </div>
         {% endfor %}
       {% else %}
-      <p class="empty">No matches in this snapshot.</p>
+      <p class="empty"><span class="lang-en">No matches in this snapshot.</span><span class="lang-zh">当前快照没有比赛。</span></p>
       {% endif %}
     </section>
   </div>
 
   <aside class="side-column">
     <section class="card subscribe-card" aria-labelledby="subscribe-heading">
-      <h2 id="subscribe-heading">Subscribe</h2>
+      <h2 id="subscribe-heading"><span class="lang-en">Subscribe</span><span class="lang-zh">订阅</span></h2>
       {% if stats.played %}
       <p>Every {{ player.name }} match, with scores, times and table numbers, in your calendar.</p>
-      <a class="button full" href="{{ root }}ics/{{ player.slug }}.ics">Download .ics</a>
+      <a class="button full" href="{{ root }}ics/{{ player.slug }}.ics"><span class="lang-en">Download .ics</span><span class="lang-zh">下载 .ics</span></a>
       <a class="button ghost full" href="{{ site.webcal_base }}/ics/{{ player.slug }}.ics">Open webcal://</a>
       <p class="feed-url"><code>{{ feed_url }}</code></p>
       <p class="small">The feed uses stable UIDs and per-match SEQUENCE values. Times are UTC and localise in your calendar app. Data source: snooker.org.</p>
@@ -205,7 +205,7 @@
       <div class="card-head">
         <div>
           <p class="eyebrow">Head to head</p>
-          <h2 id="h2h-heading">Frequent opponents</h2>
+          <h2 id="h2h-heading"><span class="lang-en">Frequent opponents</span><span class="lang-zh">常遇对手</span></h2>
         </div>
       </div>
       {% if h2h %}
@@ -227,7 +227,7 @@
         </table>
       </div>
       {% else %}
-      <p class="empty">No completed matches yet.</p>
+      <p class="empty"><span class="lang-en">No completed matches yet.</span><span class="lang-zh">还没有已完成的比赛。</span></p>
       {% endif %}
     </section>
 
@@ -235,7 +235,7 @@
       <div class="card-head">
         <div>
           <p class="eyebrow">This season</p>
-          <h2 id="events-heading">Events</h2>
+          <h2 id="events-heading"><span class="lang-en">Events</span><span class="lang-zh">赛事</span></h2>
         </div>
       </div>
       {% if events %}
@@ -248,7 +248,7 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="empty">No events in this snapshot.</p>
+      <p class="empty"><span class="lang-en">No events in this snapshot.</span><span class="lang-zh">当前快照没有赛事。</span></p>
       {% endif %}
     </section>
   </aside>

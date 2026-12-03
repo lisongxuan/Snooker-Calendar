@@ -15,10 +15,10 @@
     </div>
   </div>
   <dl class="hero-stats" aria-label="Site statistics">
-    <div><dt>Players</dt><dd>{{ counts.players }}</dd></div>
-    <div><dt>Events</dt><dd>{{ counts.events }}</dd></div>
-    <div><dt>Matches</dt><dd>{{ counts.matches }}</dd></div>
-    {% if counts.ranked %}<div><dt>Ranked</dt><dd>{{ counts.ranked }}</dd></div>{% endif %}
+    <div><dt><span class="lang-en">Players</span><span class="lang-zh">球员</span></dt><dd>{{ counts.players }}</dd></div>
+    <div><dt><span class="lang-en">Events</span><span class="lang-zh">赛事</span></dt><dd>{{ counts.events }}</dd></div>
+    <div><dt><span class="lang-en">Matches</span><span class="lang-zh">比赛</span></dt><dd>{{ counts.matches }}</dd></div>
+    {% if counts.ranked %}<div><dt><span class="lang-en">Ranked</span><span class="lang-zh">排名</span></dt><dd>{{ counts.ranked }}</dd></div>{% endif %}
   </dl>
 </section>
 
@@ -35,12 +35,12 @@
     <table class="data-table">
       <thead>
         <tr>
-          <th scope="col">When</th>
-          <th scope="col">Match</th>
-          <th scope="col">Score</th>
-          <th scope="col">Event</th>
-          <th scope="col">Round</th>
-          <th scope="col">Status</th>
+          <th scope="col"><span class="lang-en">When</span><span class="lang-zh">时间</span></th>
+          <th scope="col"><span class="lang-en">Match</span><span class="lang-zh">比赛</span></th>
+          <th scope="col"><span class="lang-en">Score</span><span class="lang-zh">比分</span></th>
+          <th scope="col"><span class="lang-en">Event</span><span class="lang-zh">赛事</span></th>
+          <th scope="col"><span class="lang-en">Round</span><span class="lang-zh">轮次</span></th>
+          <th scope="col"><span class="lang-en">Status</span><span class="lang-zh">状态</span></th>
         </tr>
       </thead>
       <tbody>
@@ -62,7 +62,7 @@
     </table>
   </div>
   {% else %}
-  <p class="empty">No live or upcoming matches in this snapshot.</p>
+  <p class="empty"><span class="lang-en">No live or upcoming matches in this snapshot.</span><span class="lang-zh">当前快照没有进行中或即将开始的比赛。</span></p>
   {% endif %}
 </section>
 
@@ -144,7 +144,7 @@
   <div class="section-head">
     <div>
       <p class="eyebrow">Latest results</p>
-      <h2 id="recent-heading">Recent matches</h2>
+      <h2 id="recent-heading"><span class="lang-en">Recent matches</span><span class="lang-zh">近期比赛</span></h2>
     </div>
   </div>
   {% if recent %}
@@ -152,11 +152,11 @@
     <table class="data-table">
       <thead>
         <tr>
-          <th scope="col">When</th>
-          <th scope="col">Match</th>
-          <th scope="col">Score</th>
-          <th scope="col">Event</th>
-          <th scope="col">Round</th>
+          <th scope="col"><span class="lang-en">When</span><span class="lang-zh">时间</span></th>
+          <th scope="col"><span class="lang-en">Match</span><span class="lang-zh">比赛</span></th>
+          <th scope="col"><span class="lang-en">Score</span><span class="lang-zh">比分</span></th>
+          <th scope="col"><span class="lang-en">Event</span><span class="lang-zh">赛事</span></th>
+          <th scope="col"><span class="lang-en">Round</span><span class="lang-zh">轮次</span></th>
         </tr>
       </thead>
       <tbody>
@@ -185,7 +185,7 @@
   <div class="section-head">
     <div>
       <p class="eyebrow">Calendar feeds</p>
-      <h2 id="subscribe-heading">Put snooker in your calendar</h2>
+      <h2 id="subscribe-heading"><span class="lang-en">Put snooker in your calendar</span><span class="lang-zh">把斯诺克放进日历</span></h2>
     </div>
   </div>
   <div class="steps">
