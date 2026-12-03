@@ -162,3 +162,12 @@ def test_old_snapshot_shows_stale_warning(site):
     html = (site.dist / "index.html").read_text(encoding="utf-8")
     assert "stale-banner" in html
     assert "可能不是最新" in html
+
+
+
+def test_index_has_player_and_event_filters(site):
+    html = (site.dist / "index.html").read_text(encoding="utf-8")
+    assert 'id="player-filter"' in html
+    assert 'id="event-filter"' in html
+    assert 'id="player-empty"' in html
+    assert 'id="event-empty"' in html
