@@ -17,7 +17,7 @@
     <div><dt>Players</dt><dd>{{ counts.players }}</dd></div>
     <div><dt>Events</dt><dd>{{ counts.events }}</dd></div>
     <div><dt>Matches</dt><dd>{{ counts.matches }}</dd></div>
-    <div><dt>Ranked</dt><dd>{{ counts.ranked }}</dd></div>
+    {% if counts.ranked %}<div><dt>Ranked</dt><dd>{{ counts.ranked }}</dd></div>{% endif %}
   </dl>
 </section>
 
@@ -25,41 +25,43 @@
   <div class="section-head">
     <div>
       <p class="eyebrow">On the table</p>
-      <h2 id="upcoming-heading">Upcoming matches</h2>
+      <h2 id="upcoming-heading">Live &amp; upcoming</h2>
     </div>
     <p class="section-note">All times UTC. Subscribe below to get them in your calendar.</p>
   </div>
-  {% if upcoming %}
+  {% if on_table %}
   <div class="table-wrap">
     <table class="data-table">
       <thead>
         <tr>
           <th scope="col">When</th>
           <th scope="col">Match</th>
+          <th scope="col">Score</th>
           <th scope="col">Event</th>
           <th scope="col">Round</th>
-          <th scope="col">Table</th>
+          <th scope="col">Status</th>
         </tr>
       </thead>
       <tbody>
-      {% for ctx in upcoming %}
+      {% for ctx in on_table %}
         <tr>
-          <td class="nowrap">{{ ctx.start_dt|human_datetime }}</td>
+          <td class="nowrap"><time datetime="{{ ctx.start_at }}">{{ ctx.start_dt|human_datetime }}</time></td>
           <td>
-            {% if ctx.player1 %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
+            {% if ctx.player1 and not ctx.player1.is_placeholder %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
             <span class="vs">vs</span>
-            {% if ctx.player2 %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
+            {% if ctx.player2 and not ctx.player2.is_placeholder %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
           </td>
+          <td>{% if ctx.is_live or ctx.match.score1 or ctx.match.score2 %}<strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong>{% else %}—{% endif %}</td>
           <td><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.name }}</a></td>
           <td>{{ ctx.round_name }}</td>
-          <td>{% if ctx.match.table_no %}Table {{ ctx.match.table_no }}{% else %}TBC{% endif %}</td>
+          <td><span class="status-text">{{ ctx.match.status_text }}</span></td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <p class="empty">No upcoming matches in this snapshot.</p>
+  <p class="empty">No live or upcoming matches in this snapshot.</p>
   {% endif %}
 </section>
 
@@ -69,20 +71,20 @@
       <p class="eyebrow">Follow the players</p>
       <h2 id="players-heading">Player pages</h2>
     </div>
-    <p class="section-note">Rankings, form, head-to-head records and a personal ICS feed.</p>
+    <p class="section-note">{% if counts.ranked %}Rankings, form, head-to-head records and a personal ICS feed.{% else %}Form, head-to-head records and a personal ICS feed.{% endif %}</p>
   </div>
   <div class="card-grid player-grid">
     {% for item in players %}
     <article class="player-card">
       <div class="player-card-top">
-        <span class="rank-badge">{% if item.ranking and item.ranking.position %}#{{ item.ranking.position }}{% else %}—{% endif %}</span>
+        {% if item.ranking and item.ranking.position %}<span class="rank-badge">#{{ item.ranking.position }}</span>{% endif %}
         <span class="country">{{ item.player.country_code or item.player.nationality or "—" }}</span>
       </div>
       <h3><a href="{{ root }}players/{{ item.player.slug }}.html">{{ item.player.name }}</a></h3>
       {% if item.player.name_zh %}<p class="zh">{{ item.player.name_zh }}</p>{% endif %}
       {% if item.next_match %}
       <p class="card-next">
-        Next: {{ item.next_match.start_dt|human_datetime }}<br>
+        {% if item.next_match.is_live %}Live now{% else %}Next{% endif %}: {{ item.next_match.start_dt|human_datetime }}<br>
         vs {{ item.next_opponent.name if item.next_opponent else "TBD" }}
       </p>
       {% elif item.ranking and item.ranking.position %}
@@ -149,11 +151,11 @@
       <tbody>
       {% for ctx in recent %}
         <tr>
-          <td class="nowrap">{{ ctx.start_dt|human_datetime }}</td>
+          <td class="nowrap"><time datetime="{{ ctx.start_at }}">{{ ctx.start_dt|human_datetime }}</time></td>
           <td>
-            {% if ctx.player1 %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
+            {% if ctx.player1 and not ctx.player1.is_placeholder %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
             <span class="vs">vs</span>
-            {% if ctx.player2 %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
+            {% if ctx.player2 and not ctx.player2.is_placeholder %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
           </td>
           <td><strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong></td>
           <td><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.name }}</a></td>

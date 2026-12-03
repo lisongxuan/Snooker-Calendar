@@ -168,14 +168,14 @@
           "round": 9,
           "name": "Last 16",
           "main_event": 1,
-          "distance": 11,
+          "distance": 6,
           "num_matches": 2
         },
         {
           "round": 13,
           "name": "Quarter-final",
           "main_event": 1,
-          "distance": 11,
+          "distance": 6,
           "num_matches": 2
         }
       ]
@@ -208,14 +208,14 @@
           "round": 9,
           "name": "Last 16",
           "main_event": 1,
-          "distance": 11,
+          "distance": 6,
           "num_matches": 2
         },
         {
           "round": 13,
           "name": "Quarter-final",
           "main_event": 1,
-          "distance": 11,
+          "distance": 6,
           "num_matches": 2
         }
       ]

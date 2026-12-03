@@ -21,12 +21,12 @@
       {% if event.tour %}<li><span>Tour</span> {{ event.tour }}</li>{% endif %}
     </ul>
     <p class="status-line"><span class="pill {{ status_class }}">{{ status_label }}</span>
-      <span class="muted">{{ match_count }} matches · {{ finished_count }} completed · {{ upcoming_count }} upcoming</span>
+      {% if match_count %}<span class="muted">{{ match_count }} matches · {{ finished_count }} completed{% if live_count %} · {{ live_count }} in progress{% endif %} · {{ upcoming_count }} upcoming</span>{% else %}<span class="muted">No matches in this snapshot</span>{% endif %}
     </p>
   </div>
   <aside class="event-subscribe">
     <p class="eyebrow">Event feed</p>
-    <p>Subscribe to the whole tournament. Every match keeps its stable UID, so the feed updates without duplicating events.</p>
+    {% if match_count %}<p>Subscribe to the whole tournament. Every match keeps its stable UID, so the feed updates without duplicating events.</p>{% else %}<p>No matches are scheduled yet. The feed is ready and will fill after the next snapshot import.</p>{% endif %}
     <a class="button full" href="{{ root }}ics/event-{{ event.slug }}.ics">Download .ics</a>
     <a class="button ghost full" href="{{ site.webcal_base }}/ics/event-{{ event.slug }}.ics">Open webcal://</a>
     <p class="feed-url"><code>{{ feed_url }}</code></p>
@@ -58,11 +58,11 @@
         <tbody>
         {% for ctx in round.matches %}
           <tr>
-            <td class="nowrap">{{ ctx.start_dt|human_datetime }}</td>
+            <td class="nowrap"><time datetime="{{ ctx.start_at }}">{{ ctx.start_dt|human_datetime }}</time></td>
             <td>
-              {% if ctx.player1 %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
+              {% if ctx.player1 and not ctx.player1.is_placeholder %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
               <span class="vs">vs</span>
-              {% if ctx.player2 %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
+              {% if ctx.player2 and not ctx.player2.is_placeholder %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
               {% if ctx.match.estimated %}<span class="muted small">estimated time</span>{% endif %}
             </td>
             <td><strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong></td>
@@ -92,7 +92,7 @@
   <div class="participant-grid">
     {% for item in participants %}
     <a class="participant-card" href="{{ root }}players/{{ item.player.slug }}.html">
-      <span class="rank-badge">{% if item.ranking and item.ranking.position %}#{{ item.ranking.position }}{% else %}—{% endif %}</span>
+      {% if item.ranking and item.ranking.position %}<span class="rank-badge">#{{ item.ranking.position }}</span>{% endif %}
       <span>
         <strong>{{ item.player.name }}</strong>
         {% if item.player.name_zh %}<small>{{ item.player.name_zh }}</small>{% endif %}

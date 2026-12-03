@@ -30,8 +30,9 @@
     {% if ranking.points is not none %}<p class="ranking-points">{{ ranking.points|points }} points</p>{% endif %}
     {% if ranking.captured_on %}<p class="ranking-date">as of {{ ranking.captured_on }}</p>{% endif %}
     {% else %}
-    <p class="ranking-number muted">—</p>
-    <p class="ranking-points">Not ranked in this snapshot</p>
+    <p class="ranking-number muted" aria-hidden="true">—</p>
+    <p class="ranking-points">No ranking data in this snapshot</p>
+    <p class="ranking-date">Rankings are imported separately from match data.</p>
     {% endif %}
   </aside>
 </section>
@@ -41,18 +42,18 @@
     <section class="card next-match-card" aria-labelledby="next-heading">
       <div class="card-head">
         <div>
-          <p class="eyebrow">Next on the table</p>
-          <h2 id="next-heading">Next match</h2>
+          <p class="eyebrow">On the table</p>
+          <h2 id="next-heading">{{ "Live match" if next_match and next_match.is_live else "Next match" }}</h2>
         </div>
-        {% if next_match %}<span class="pill upcoming">Upcoming</span>{% endif %}
+        {% if next_match %}<span class="pill {{ 'live' if next_match.is_live else 'upcoming' }}">{{ "Live" if next_match.is_live else "Upcoming" }}</span>{% endif %}
       </div>
       {% if next_match %}
       {% set opponent = next_match.opponent_of(player.id) %}
-      <p class="next-time">{{ next_match.start_dt|human_datetime }}</p>
+      <p class="next-time"><time datetime="{{ next_match.start_at }}">{{ next_match.start_dt|human_datetime }}</time></p>
       <p class="next-matchup">
         <strong>{{ player.name }}</strong>
         <span class="vs">vs</span>
-        {% if opponent %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}
+        {% if opponent and not opponent.is_placeholder %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}
       </p>
       <p class="next-meta">
         <a href="{{ root }}events/{{ next_match.event.slug }}.html">{{ next_match.event.name }}</a>
@@ -114,9 +115,9 @@
           {% for ctx in recent %}
             {% set opponent = ctx.opponent_of(player.id) %}
             <tr>
-              <td class="nowrap">{{ ctx.start_dt|human_date }}</td>
+              <td class="nowrap"><time datetime="{{ ctx.start_at[:10] }}">{{ ctx.start_dt|human_date }}</time></td>
               <td><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.short_name or ctx.event.name }}</a></td>
-              <td>{% if opponent %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}</td>
+              <td>{% if opponent and not opponent.is_placeholder %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}</td>
               <td>
                 {% if ctx.match.winner_id == player.id %}<span class="result win">W</span>
                 {% elif ctx.match.winner_id %}<span class="result loss">L</span>
@@ -164,8 +165,8 @@
               {% for ctx in round.matches %}
                 {% set opponent = ctx.opponent_of(player.id) %}
                 <tr>
-                  <td class="nowrap">{{ ctx.start_dt|human_datetime }}</td>
-                  <td>{% if opponent %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}</td>
+                  <td class="nowrap"><time datetime="{{ ctx.start_at }}">{{ ctx.start_dt|human_datetime }}</time></td>
+                  <td>{% if opponent and not opponent.is_placeholder %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}</td>
                   <td>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</td>
                   <td><span class="status-text">{{ ctx.match.status_text }}</span></td>
                   <td>{% if ctx.match.table_no %}Table {{ ctx.match.table_no }}{% else %}—{% endif %}</td>
@@ -209,10 +210,10 @@
           <tbody>
           {% for row in h2h %}
             <tr>
-              <td><a href="{{ root }}players/{{ row.player.slug }}.html">{{ row.player.name }}</a></td>
+              <td>{% if not row.player.is_placeholder %}<a href="{{ root }}players/{{ row.player.slug }}.html">{{ row.player.name }}</a>{% else %}TBD{% endif %}</td>
               <td>{{ row.played }}</td>
               <td>{{ row.wins }}–{{ row.losses }}</td>
-              <td class="nowrap">{{ row.last|human_date }}</td>
+              <td class="nowrap"><time datetime="{{ row.last }}">{{ row.last|human_date }}</time></td>
             </tr>
           {% endfor %}
           </tbody>

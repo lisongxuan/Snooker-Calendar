@@ -336,7 +336,7 @@ def _event_summary(
         player.id: player
         for context in contexts
         for player in (context.player1, context.player2)
-        if player is not None
+        if player is not None and not player.is_placeholder
     }
     return {
         "event": event,
@@ -519,13 +519,15 @@ def _site_meta(data: db.SiteData, base_url: str) -> dict[str, Any]:
     }
 
 
-def _sitemap(data: db.SiteData, base_url: str) -> str:
+def _sitemap(data: db.SiteData, base_url: str, players: list[Player] | None = None) -> str:
     lastmod = (
         data.meta.get("as_of", "")
         or data.meta.get("last_ingest_at", "")[:10]
     )
+    if players is None:
+        players = [player for player in data.players if not player.is_placeholder]
     paths = [""]
-    paths.extend(f"players/{player.slug}.html" for player in data.players)
+    paths.extend(f"players/{player.slug}.html" for player in players)
     paths.extend(f"events/{event.slug}.html" for event in data.events)
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -575,6 +577,9 @@ def build_site(
     contexts_by_event: dict[int, list[MatchContext]] = {}
     for context in data.contexts:
         contexts_by_event.setdefault(context.event.id, []).append(context)
+    # Upstream's "TBD"/"Player 123" rows stay usable for match labels but do
+    # not get pages, feeds, counts or sitemap entries.
+    site_players = [player for player in data.players if not player.is_placeholder]
 
     pages = 0
     ics_files = 0
@@ -585,7 +590,7 @@ def build_site(
         for event in data.events
     ]
     player_summaries = []
-    for player in data.players:
+    for player in site_players:
         player_contexts = [
             context for context in data.contexts if context.has_player(player.id)
         ]
@@ -603,10 +608,15 @@ def build_site(
             item["player"].name,
         )
     )
+    live = sorted(
+        [context for context in data.contexts if context.is_live],
+        key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
+    )[:4]
     upcoming = sorted(
         [context for context in data.contexts if context.is_upcoming],
         key=lambda ctx: ctx.start_dt or datetime.max.replace(tzinfo=timezone.utc),
     )[:8]
+    on_table = live + upcoming
     recent = sorted(
         [context for context in data.contexts if context.is_finished],
         key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
@@ -629,21 +639,21 @@ def build_site(
             json_ld=_json_ld(_website_json_ld(data, base)),
             root="",
             counts={
-                "players": len(data.players),
+                "players": len(site_players),
                 "events": len(data.events),
                 "matches": len(data.contexts),
                 "ranked": len(data.rankings),
             },
             players=player_summaries,
             events=event_summaries,
-            upcoming=upcoming,
+            on_table=on_table,
             recent=recent,
         ),
     )
     pages += 1
 
     # ---- player pages + feeds -----------------------------------------
-    for player in data.players:
+    for player in site_players:
         player_contexts = [
             context for context in data.contexts if context.has_player(player.id)
         ]
@@ -660,6 +670,17 @@ def build_site(
             reverse=True,
         )[:6]
         schedule = _group_by_event(player_contexts, as_of)
+        # Event status must consider the whole event, not just this player's
+        # slice: a player knocked out of a still-running event must not see
+        # "Completed" next to it on their page.
+        for group in schedule:
+            group_label, group_class = event_status(
+                group["event"],
+                contexts_by_event.get(group["event"].id, []),
+                as_of,
+            )
+            group["status_label"] = group_label
+            group["status_class"] = group_class
         player_events = [
             _event_summary(group["event"], contexts_by_event.get(group["event"].id, []), as_of)
             for group in schedule
@@ -717,7 +738,7 @@ def build_site(
             player.id: player
             for context in event_contexts
             for player in (context.player1, context.player2)
-            if player is not None
+            if player is not None and not player.is_placeholder
         }
         participants = [
             {
@@ -755,6 +776,7 @@ def build_site(
                 participants=participants,
                 match_count=len(event_contexts),
                 finished_count=sum(1 for ctx in event_contexts if ctx.is_finished),
+                live_count=sum(1 for ctx in event_contexts if ctx.is_live),
                 upcoming_count=sum(1 for ctx in event_contexts if ctx.is_upcoming),
                 feed_url=_abs_url(base, ics.event_feed_path(event.slug)),
             ),
@@ -767,14 +789,14 @@ def build_site(
     # ---- static assets / sitemap / robots ------------------------------
     _copy_assets(out)
     if sitemap:
-        _atomic_write(out / "sitemap.xml", _sitemap(data, base))
+        _atomic_write(out / "sitemap.xml", _sitemap(data, base, site_players))
     _atomic_write(out / "robots.txt", _robots(base))
 
     files = sum(1 for path in out.rglob("*") if path.is_file())
     elapsed = time.perf_counter() - started
     return BuildResult(
         out_dir=out,
-        players=len(data.players),
+        players=len(site_players),
         events=len(data.events),
         matches=len(data.contexts),
         ics_files=ics_files,

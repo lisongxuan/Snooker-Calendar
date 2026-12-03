@@ -28,6 +28,13 @@ STATUS_LABELS = {
     3: "Finished",
 }
 
+# Upstream uses a small number of synthetic "players" for undecided slots.
+# They must never get a player page or a sitemap entry of their own.
+PLACEHOLDER_PLAYER_NAMES = frozenset(
+    {"tbd", "tbc", "tba", "bye", "n/a", "na", "unknown"}
+)
+_PLACEHOLDER_PLAYER_RE = re.compile(r"^player \d+$")
+
 
 # ---------------------------------------------------------------------------
 # Small conversion helpers
@@ -249,6 +256,20 @@ class Player:
     def all_names(self) -> str:
         return " / ".join(part for part in (self.name, self.name_zh) if part)
 
+    @property
+    def is_placeholder(self) -> bool:
+        """True for upstream's ``TBD``/``Player 123`` synthetic rows.
+
+        The live adapter creates ``Player {id}`` entries for players it has not
+        fetched yet, and the season player list contains ``TBD`` for undecided
+        slots.  They are valid for resolving match labels but are not people,
+        so the site does not publish a profile or feed for them.
+        """
+        text = " ".join(self.name.split()).strip().strip(".").casefold()
+        return text in PLACEHOLDER_PLAYER_NAMES or bool(
+            _PLACEHOLDER_PLAYER_RE.match(text)
+        )
+
 
 @dataclass(frozen=True)
 class Event:
@@ -355,9 +376,15 @@ class RoundInfo:
 
     @property
     def best_of(self) -> str:
-        if not self.distance:
+        """Display label for snooker.org's ``Distance`` field.
+
+        ``Distance`` is the number of frames needed to win, so a best-of-11
+        match has ``distance == 6``.  The old label rendered that as "Best of
+        6", which was simply wrong.
+        """
+        if not self.distance or self.distance < 1:
             return ""
-        return f"Best of {self.distance}"
+        return f"Best of {self.distance * 2 - 1}"
 
 
 @dataclass(frozen=True)
@@ -502,13 +529,20 @@ class MatchContext:
     def duration_hours(self) -> float:
         distance = self.round_info.distance if self.round_info else None
         if distance and distance > 0:
-            # ~20 minutes per frame, clamped to a sane calendar block.
-            return min(5.0, max(1.5, distance * 20 / 60))
+            # ``distance`` is frames to win; a best-of-N match has 2N-1 frames
+            # at most.  ~20 minutes per frame, clamped to a sane calendar block.
+            frames = distance * 2 - 1
+            return min(5.0, max(1.5, frames * 20 / 60))
         return 3.0
 
     @property
     def start_dt(self) -> datetime | None:
         return self.match.start_dt
+
+    @property
+    def start_at(self) -> str:
+        """Raw ISO start timestamp, used by templates for ``<time>``."""
+        return self.match.start_at
 
     @property
     def end_dt(self) -> datetime | None:
@@ -570,6 +604,7 @@ class MatchContext:
 __all__ = [
     "CANCELLED_RE",
     "Event",
+    "PLACEHOLDER_PLAYER_NAMES",
     "Match",
     "MatchContext",
     "Player",

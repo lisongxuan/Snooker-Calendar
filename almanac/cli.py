@@ -332,6 +332,8 @@ def _check_feeds(data: db.SiteData, doctor: _Doctor) -> None:
         event_contexts.setdefault(context.event.id, []).append(context)
 
     for player in data.players:
+        if player.is_placeholder:
+            continue
         contexts = player_contexts.get(player.id, [])
         expected = {context.uid: context.sequence for context in contexts}
         try:
@@ -363,7 +365,8 @@ def _check_feeds(data: db.SiteData, doctor: _Doctor) -> None:
             )
     doctor.ok(
         "feeds",
-        f"{len(data.players)} player feeds + {len(data.events)} event feeds "
+        f"{sum(1 for player in data.players if not player.is_placeholder)} "
+        f"player feeds + {len(data.events)} event feeds "
         "parse with unique UIDs and matching SEQUENCE",
     )
 

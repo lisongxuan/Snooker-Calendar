@@ -190,7 +190,7 @@ def test_live_placeholder_does_not_overwrite_existing_player(ingested, monkeypat
                 "name": "UK Championship",
                 "season": 2026,
                 "rounds": [
-                    {"round": 13, "name": "Quarter-final", "distance": 11}
+                    {"round": 13, "name": "Quarter-final", "distance": 6}
                 ],
             }
         ],

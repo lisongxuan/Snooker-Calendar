@@ -148,3 +148,10 @@ def test_build_does_not_call_live_adapter(tmp_path, ingested, monkeypatch):
     result = build.build_site(ingested.db_path, out)
     assert (out / "index.html").is_file()
     assert result.ics_files == 8
+
+
+def test_player_page_shows_ranking_when_present(site):
+    html = (site.dist / "players" / "ding-junhui.html").read_text(encoding="utf-8")
+    assert '<p class="ranking-number">#8</p>' in html
+    assert "412,500 points" in html
+    assert "No ranking data in this snapshot" not in html
