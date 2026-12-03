@@ -1,3 +1,9 @@
+## 0.3.4 — 2026-12-04
+
+- 恢复 in-progress 三态：部分比分且未完成、结束时间后 6h 内仍显示 In progress；首屏 Live 恢复。
+- 无国籍球员不再显示 `International` 段；移动端横滑提示只在小屏/中文显示。
+- 跨轮同 pair 冲突保留较晚结果并在事件页标 conflict；no_result_count 传入事件模板。
+- fixture 218/83/1636；新增 no-result/quarantine/cancelled 回归测试（75）。
 ## 0.3.3 — 2026-12-04
 
 - 取消 tombstone 的 VEVENT 增加 CANCELLED 状态/摘要；删除 self-match 取消项。
