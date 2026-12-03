@@ -89,3 +89,41 @@ def test_round_distance_and_best_of_metadata() -> None:
     distances = {info["distance"] for event in doc["events"] for info in event["rounds"]}
     assert 6 in distances
     assert all(info["num_matches"] >= 1 for event in doc["events"] for info in event["rounds"])
+
+
+
+def test_import_production_is_idempotent(tmp_path: Path) -> None:
+    import sqlite3
+
+    ics_dir = tmp_path / "ics"
+    ics_dir.mkdir()
+    for name in ("5.ics", "1.ics"):
+        (ics_dir / name).write_bytes((FIX / name).read_bytes())
+    out = tmp_path / "snapshot.json"
+    db_path = tmp_path / "site.db"
+    site = tmp_path / "dist"
+    kwargs = dict(
+        base_url="https://example.invalid",
+        ics_dir=ics_dir,
+        out=out,
+        db_path=db_path,
+        site_out=site,
+        site_base="https://snooker.example.test",
+        season=2026,
+        players_json=FIX / "players.json",
+        retry_missing=False,
+    )
+    import_prod.import_production(**kwargs)
+    with sqlite3.connect(db_path) as conn:
+        first = tuple(
+            conn.execute(f"select count(*) from {table}").fetchone()[0]
+            for table in ("players", "events", "matches")
+        )
+    import_prod.import_production(**kwargs)
+    with sqlite3.connect(db_path) as conn:
+        second = tuple(
+            conn.execute(f"select count(*) from {table}").fetchone()[0]
+            for table in ("players", "events", "matches")
+        )
+    assert first == second
+    assert first[2] > 0
