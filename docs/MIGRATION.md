@@ -15,7 +15,13 @@ almanac import-production → snapshot → static pages + NEW ICS
   旧站是 `snooker-e<EventID>-r<Round>-p<low>-p<high>@snooker-calendar`。
 - 直接把 `/static/{id}.ics` 切到新文件，会让客户端把旧事件当成删除、新事件当成新增。
 
-### 实测证据（2026-12-04）
+### 实测进度（2026-12-04 0.5.0）
+
+- 旧 feed 128/128 成功；旧 VEVENT 3,114，新派生 3,096，交集 3,096，覆盖率 **99.4%**。
+- `missing=18`（全部是 TBD：16 German Masters + 2 UK QF），`extra=0`。
+- 非 TBD missing = 0；110/128 feed 完全一致。
+- 因此数据/UID 层可进入 Phase 2 影子工程；但仍需 TBD 策略、内容/SEQUENCE diff、3 客户端 shadow、3 天 diff。
+
 
 | 球员 | 旧 feed VEVENT | 新快照可派生旧 UID | 交集 | 旧有但新缺 |
 |---|---|---|---|---|
