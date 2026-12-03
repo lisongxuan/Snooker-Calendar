@@ -10,9 +10,24 @@ SITE=${SITE:-/var/www/almanac}
 RELEASES=${RELEASES:-/var/www/snooker-almanac-releases}
 BASE=${BASE:-https://snookerapis.arkady14.fun/almanac}
 cd "$ROOT"
+PLAYERS_ARGS=()
+REFRESH_ARGS=(--refresh)
+# The legacy players API is occasionally slow/hung while /api/calendar still
+# works. In that case use the last successful players cache and cached feeds;
+# never let a hung API block the static site update.
+if ! curl -fsS --max-time 15 "http://127.0.0.1:20147/api/players?limit=1" >/dev/null 2>&1; then
+  REFRESH_ARGS=(--no-retry-missing)
+  if [ -f cache/players.json ]; then
+    PLAYERS_ARGS=(--players-json cache/players.json)
+  else
+    echo "players API unavailable and no cache/players.json" >&2
+    exit 1
+  fi
+fi
 .venv/bin/python -m almanac.cli import-production \
   --base-url http://127.0.0.1:20147 \
-  --refresh \
+  "${REFRESH_ARGS[@]}" \
+  "${PLAYERS_ARGS[@]}" \
   --ics-dir cache/ics \
   --out fixtures/production_snapshot.json \
   --db data/prod.db \
