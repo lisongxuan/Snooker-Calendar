@@ -34,7 +34,8 @@ UID_RE = re.compile(r"^snooker-e(?P<event>\d+)-r(?P<round>\d+)-p(?P<p1>\d+)-p(?P
 SUMMARY_RE = re.compile(
     r"^(?P<p1>.+?)\s+vs\s+(?P<p2>.+?)\s*\|\s*(?:(?P<s1>\d+)\s*-\s*(?P<s2>\d+)\s*\|\s*)?(?P<event>.+?)\s*\|\s*(?P<round>.+)$"
 )
-WINNER_RE = re.compile(r"Winner:\s*(.+)$", re.I)
+WINNER_RE = re.compile(r"Winner:\s*(.*?)(?:,\s*Walkover:|\n|$)", re.I)
+WALKOVER_RE = re.compile(r"Walkover:\s*(.*?)(?:\n|$)", re.I)
 
 
 def _unescape(value: str) -> str:
@@ -184,7 +185,11 @@ def parse_ics(blob: bytes, source_player_id: int) -> list[dict[str, Any]]:
         winner_name = ""
         winner_match = WINNER_RE.search(status_text)
         if winner_match:
-            winner_name = _unescape(winner_match.group(1))
+            winner_name = _unescape(winner_match.group(1)).strip()
+        walkover_name = ""
+        walkover_match = WALKOVER_RE.search(status_text)
+        if walkover_match:
+            walkover_name = _unescape(walkover_match.group(1)).strip()
         p1_id = int(match.group("p1"))
         p2_id = int(match.group("p2"))
         winner_id = 0
@@ -241,6 +246,7 @@ def parse_ics(blob: bytes, source_player_id: int) -> list[dict[str, Any]]:
                 "score2": score2,
                 "winner_id": winner_id,
                 "winner_name": winner_name,
+                "walkover_name": walkover_name,
                 "status": status,
                 "scheduled_at": start_iso,
                 "started_at": start_iso,
@@ -386,6 +392,11 @@ def build_snapshot(
             continue
         item["player1_id"] = p1
         item["player2_id"] = p2
+        walkover_name = _norm_name(str(item.get("walkover_name", "")))
+        if walkover_name and walkover_name == name1:
+            item["walkover1"] = True
+        if walkover_name and walkover_name == name2:
+            item["walkover2"] = True
         winner_name = _norm_name(str(item.get("winner_name", "")))
         if winner_name and winner_name in name_to_id:
             item["winner_id"] = name_to_id[winner_name]
@@ -538,8 +549,8 @@ def build_snapshot(
                     "winner_id": row["winner_id"],
                     "status": row["status"],
                     "table_no": 0,
-                    "walkover1": False,
-                    "walkover2": False,
+                    "walkover1": bool(row.get("walkover1", False)),
+                    "walkover2": bool(row.get("walkover2", False)),
                     "estimated": False,
                     "scheduled_at": row["scheduled_at"],
                     "started_at": row["started_at"],

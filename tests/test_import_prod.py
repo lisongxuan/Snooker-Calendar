@@ -227,3 +227,21 @@ def test_unknown_player_gets_other_uid_id_not_opponent() -> None:
     assert row["player1_id"] != row["player2_id"]
     assert row["player1_id"] == 109
     assert row["winner_id"] == 5
+
+
+def test_walkover_comma_name_sets_flags_and_winner() -> None:
+    players = [
+        {"player_id": 1, "firstname": "John", "lastname": "Higgins", "position": 1},
+        {"player_id": 2, "firstname": "Hongyu", "lastname": "Liu", "position": 2},
+    ]
+    rows = import_prod.parse_ics(
+        b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:snooker-e1-r1-p1-p2@x\r\nDTSTART:20261201T100000Z\r\nDTEND:20261201T120000Z\r\nSUMMARY:John Higgins vs Liu, Hongyu | 0 - 0 | Test | Round 1\r\nDESCRIPTION:Player 1: John Higgins\\nPlayer 2: Liu, Hongyu\\nEvent: Test\\nRound: Round 1\\nStatus: Winner: Liu, Hongyu, Walkover: Liu, Hongyu\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+        1,
+    )
+    assert rows[0]["winner_name"] == "Liu, Hongyu"
+    assert rows[0]["walkover_name"] == "Liu, Hongyu"
+    doc, _ = import_prod.build_snapshot(players, rows, season=2026)
+    match = doc["matches"][0]
+    assert match["winner_id"] == 2
+    assert match["walkover2"] is True
+    assert match["walkover1"] is False
