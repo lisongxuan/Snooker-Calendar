@@ -1,0 +1,91 @@
+"""Tests for the production ICS -> snapshot importer (offline fixtures)."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from icalendar import Calendar
+
+from almanac import import_prod
+
+
+FIX = Path(__file__).parent / "fixtures" / "prod"
+
+
+def _players() -> list[dict]:
+    return json.loads((FIX / "players.json").read_text(encoding="utf-8"))
+
+
+def test_parse_ics_extracts_real_fields() -> None:
+    blob = (FIX / "5.ics").read_bytes()
+    rows = import_prod.parse_ics(blob, 5)
+    assert rows
+    first = rows[0]
+    assert first["uid"].startswith("snooker-e")
+    assert first["event_name"] == "Shanghai Masters"
+    assert first["round"] == 7
+    assert first["round_name"] == "Round 1"
+    assert first["score1"] == 6 and first["score2"] == 1
+    assert first["distance"] == 6
+    assert first["status"] == 3
+    assert first["scheduled_at"].endswith("Z")
+    assert first["player1_id"] == 5
+
+
+def test_build_snapshot_dedupes_and_maps_players() -> None:
+    rows = []
+    for player_id in (5, 1):
+        rows.extend(import_prod.parse_ics((FIX / f"{player_id}.ics").read_bytes(), player_id))
+    doc, stats = import_prod.build_snapshot(_players(), rows, season=2026)
+    assert stats["matches"] > 0
+    assert stats["unique_uids"] == len({row["uid"] for row in rows})
+    assert len(doc["players"]) >= len(_players())
+    assert all(player["ranking"]["position"] > 0 for player in doc["players"] if "ranking" in player)
+    # Unknown qualifier players are materialised rather than dropping matches.
+    assert stats["dropped_unknown_players"] == 0
+
+
+def test_import_production_fixture_builds_site(tmp_path: Path) -> None:
+    ics_dir = tmp_path / "ics"
+    ics_dir.mkdir()
+    for name in ("5.ics", "1.ics"):
+        (ics_dir / name).write_bytes((FIX / name).read_bytes())
+    out = tmp_path / "snapshot.json"
+    db_path = tmp_path / "site.db"
+    site = tmp_path / "dist"
+    stats = import_prod.import_production(
+        base_url="https://example.invalid",
+        ics_dir=ics_dir,
+        out=out,
+        db_path=db_path,
+        site_out=site,
+        site_base="https://snooker.example.test",
+        season=2026,
+        players_json=FIX / "players.json",
+        retry_missing=False,
+    )
+    assert stats["players"] >= 5
+    assert stats["matches"] > 0
+    assert (site / "index.html").is_file()
+    assert list((site / "players").glob("*.html"))
+    assert list((site / "events").glob("*.html"))
+    assert list((site / "ics").glob("*.ics"))
+    snapshot = json.loads(out.read_text(encoding="utf-8"))
+    assert snapshot["source"].startswith("production")
+
+
+def test_placeholder_players_are_not_published() -> None:
+    rows = import_prod.parse_ics((FIX / "5.ics").read_bytes(), 5)
+    rows = rows[:1]
+    rows[0]["player2_name"] = "TBD"
+    doc, _ = import_prod.build_snapshot(_players(), rows, season=2026)
+    assert all("tbd" not in player["display_name"].lower() for player in doc["players"])
+
+
+def test_round_distance_and_best_of_metadata() -> None:
+    rows = import_prod.parse_ics((FIX / "5.ics").read_bytes(), 5)
+    doc, _ = import_prod.build_snapshot(_players(), rows, season=2026)
+    assert doc["events"]
+    distances = {info["distance"] for event in doc["events"] for info in event["rounds"]}
+    assert 6 in distances
+    assert all(info["num_matches"] >= 1 for event in doc["events"] for info in event["rounds"])

@@ -5,6 +5,7 @@ __pycache__/
 data/
 dist/
 dist-real/
+dist-prod/
 .pytest_cache/
 .coverage
 htmlcov/

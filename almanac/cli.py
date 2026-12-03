@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import __version__, build, db, ics, snapshot
+from . import __version__, build, db, ics, import_prod, snapshot
 from .models import human_datetime, utc_now, utc_now_iso
 
 DEFAULT_DB = "data/dev.db"
@@ -511,6 +511,22 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import_production(args: argparse.Namespace) -> int:
+    stats = import_prod.import_production(
+        base_url=args.base_url,
+        ics_dir=Path(args.ics_dir),
+        out=Path(args.out),
+        db_path=Path(args.db),
+        site_out=Path(args.site_out) if args.site_out else None,
+        site_base=args.site_base,
+        season=args.season,
+        players_json=Path(args.players_json) if args.players_json else None,
+        retry_missing=not args.no_retry_missing,
+    )
+    print(json.dumps(stats, ensure_ascii=False, indent=2, default=str))
+    return 0
+
+
 # ---------------------------------------------------------------------------
 # Parser
 # ---------------------------------------------------------------------------
@@ -551,6 +567,21 @@ def build_parser() -> argparse.ArgumentParser:
     snapshot_parser.set_defaults(func=lambda args: (_ for _ in ()).throw(
         CliError("choose an action: `snapshot import`")
     ))
+
+    prod = subparsers.add_parser(
+        "import-production",
+        help="build a snapshot from the existing production players API + ICS feeds (never calls snooker.org)",
+    )
+    prod.add_argument("--base-url", default="https://snookerapis.arkady14.fun")
+    prod.add_argument("--ics-dir", default="/tmp/prod-ics", metavar="DIR")
+    prod.add_argument("--players-json", default=None, metavar="PATH")
+    prod.add_argument("--out", default="fixtures/production_snapshot.json", metavar="PATH")
+    prod.add_argument("--db", default="data/prod.db", metavar="PATH")
+    prod.add_argument("--site-out", default=None, metavar="DIR")
+    prod.add_argument("--site-base", default="https://snookeralmanac.arkady14.site")
+    prod.add_argument("--season", type=int, default=2026)
+    prod.add_argument("--no-retry-missing", action="store_true")
+    prod.set_defaults(func=cmd_import_production)
 
     build_parser = subparsers.add_parser("build", help="render the static site and ICS feeds")
     build_parser.add_argument("--db", default=DEFAULT_DB, metavar="PATH")
@@ -598,6 +629,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         sqlite3.Error,
         ValueError,
         OSError,
+        RuntimeError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
