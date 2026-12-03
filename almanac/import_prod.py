@@ -202,7 +202,7 @@ def parse_ics(blob: bytes, source_player_id: int) -> list[dict[str, Any]]:
             # score during a live match must not become a "finished" result.
             status = 3
         elif unfinished:
-            status = 1
+            status = 1 if end_dt is None or end_dt >= now else 0
         elif score1 + score2 > 0 and (end_dt is None or end_dt < now):
             # A finished draw (e.g. 2-2 in Championship League) has no Winner
             # line but is past its scheduled end.
