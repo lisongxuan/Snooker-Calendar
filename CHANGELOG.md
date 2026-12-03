@@ -1,3 +1,8 @@
+## 0.3.2 — 2026-12-04
+
+- 无结果 0–0 不再算 Finished/平局：`has_result/is_no_result`、No result 文案、战绩排除、事件计数。
+- 跨轮同 pair 冲突 quarantine（UK Women's / Australian Women's），不再发布不可能的重复对阵。
+- 更新 production fixture 到 218/83/1634。
 ## 0.3.0 — 2026-12-04
 
 - **P0 中文白屏**：语言切换类从 `<html>` 改为 `data-lang`，避免 `.lang-zh{display:none}` 隐藏根元素；中文/英文/切换/持久化实测通过。
