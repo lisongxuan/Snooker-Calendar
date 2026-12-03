@@ -46,3 +46,27 @@ def test_event_hero_has_subscribe_entry_and_card(site):
     assert html.index("hero-actions") < html.index('id="event-subscribe"')
 
 
+
+
+def test_home_subscription_section_is_above_the_long_lists(site):
+    html = (site.dist / "index.html").read_text(encoding="utf-8")
+    assert html.index('id="subscribe"') < html.index('id="players"')
+    assert html.index('id="subscribe"') < html.index('id="events"')
+    assert html.index('id="subscribe"') < html.index("Live &amp; upcoming")
+    # Nav and hero both land on the early section, never on a page-bottom block.
+    assert 'href="index.html#subscribe"' in html
+
+
+def test_home_subscription_copy_is_chinese_and_jargon_free(site):
+    html = (site.dist / "index.html").read_text(encoding="utf-8")
+    start = html.index('id="subscribe"')
+    end = html.index("Live &amp; upcoming")
+    section = html[start:end]
+    for text in ("选择球员或赛事", "自动更新，不会重复", "无需注册账号", "通过网址添加订阅"):
+        assert text in section, text
+    for jargon in ("UID", "SEQUENCE", "webcal", "离线快照"):
+        assert jargon not in section, jargon
+    hero = html[: html.index('id="subscribe"')]
+    for benefit in ("免费", "无需账号", "全中文", "自动更新"):
+        assert benefit in hero, benefit
+    assert "offline snapshot" not in hero

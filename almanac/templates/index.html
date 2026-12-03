@@ -5,13 +5,20 @@
     <p class="eyebrow"><span class="lang-en">{{ site.season_label }} · Snooker calendar</span><span class="lang-zh">{{ site.season_label }} · 斯诺克年鉴</span></p>
     <h1><span class="lang-en">Every match.<br><span>One almanac.</span></span><span class="lang-zh">每一场比赛<br><span>一本年鉴</span></span></h1>
     <p class="lede lang-en">
-      Player pages, event draws, and subscribable calendars — built from an
-      offline snapshot, never from your browser.
+      Every player, every event and every result — free to browse. Subscribe
+      once and the matches update in your calendar automatically. No account
+      needed.
     </p>
-    <p class="lede lang-zh">每一场比赛，一本年鉴。球员页、赛事签表、可订阅日历，全部来自离线快照。</p>
+    <p class="lede lang-zh">每位球员、每项赛事、每场比分都免费查看；订阅一次，赛程变化会自动更新到你的日历，无需注册账号。</p>
+    <ul class="hero-benefits" aria-label="Why use this site">
+      <li><span class="lang-en">Free</span><span class="lang-zh">免费</span></li>
+      <li><span class="lang-en">No account</span><span class="lang-zh">无需账号</span></li>
+      <li><span class="lang-en">Chinese interface</span><span class="lang-zh">全中文</span></li>
+      <li><span class="lang-en">Automatic updates</span><span class="lang-zh">自动更新</span></li>
+    </ul>
     <div class="actions">
       <a class="button" href="#players"><span class="lang-en">Browse players</span><span class="lang-zh">浏览球员</span></a>
-      <a class="button ghost" href="#subscribe"><span class="lang-en">How subscriptions work</span><span class="lang-zh">订阅说明</span></a>
+      <a class="button ghost" href="#subscribe"><span class="lang-en">Subscribe in your calendar</span><span class="lang-zh">订阅到日历</span></a>
     </div>
   </div>
   <dl class="hero-stats" aria-label="Site statistics">
@@ -22,13 +29,48 @@
   </dl>
 </section>
 
+<section class="section subscribe-section" id="subscribe" aria-labelledby="subscribe-heading">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow"><span class="lang-en">Calendar subscriptions</span><span class="lang-zh">日历订阅</span></p>
+      <h2 id="subscribe-heading"><span class="lang-en">Put snooker in your calendar</span><span class="lang-zh">把斯诺克放进日历</span></h2>
+    </div>
+    <p class="section-note"><span class="lang-en">Free · no account · updates automatically.</span><span class="lang-zh">免费 · 无需账号 · 自动更新。</span></p>
+  </div>
+  <div class="steps">
+    <article class="step">
+      <span class="step-number">01</span>
+      <h3><span class="lang-en">Choose a player or event</span><span class="lang-zh">选择球员或赛事</span></h3>
+      <p><span class="lang-en">Open any player page or event page. Each one has its own calendar for exactly that schedule.</span><span class="lang-zh">打开任意球员页或赛事页，每个页面都有自己的日历，只包含你关心的赛程。</span></p>
+    </article>
+    <article class="step">
+      <span class="step-number">02</span>
+      <h3><span class="lang-en">Subscribe with your calendar app</span><span class="lang-zh">用你常用的日历订阅</span></h3>
+      <p><span class="lang-en">Tap “Add to Google Calendar” or “Apple Calendar”. In another app, paste the subscription link into its “add calendar from URL” screen.</span><span class="lang-zh">点“添加到 Google 日历”或“Apple 日历”；其他日历应用里，把订阅链接粘贴到“通过网址添加订阅”即可。</span></p>
+    </article>
+    <article class="step">
+      <span class="step-number">03</span>
+      <h3><span class="lang-en">Updates automatically, without duplicates</span><span class="lang-zh">自动更新，不会重复</span></h3>
+      <p><span class="lang-en">When a match time, score or table changes, the calendar updates too. You never get the same match twice.</span><span class="lang-zh">比赛时间、比分或球桌号变化后，日历会自动更新，不会重复添加同一场比赛。</span></p>
+    </article>
+  </div>
+  <div class="actions subscribe-actions">
+    <a class="button" href="#players"><span class="lang-en">Find a player</span><span class="lang-zh">找球员订阅</span></a>
+    <a class="button ghost" href="#events"><span class="lang-en">Find an event</span><span class="lang-zh">找赛事订阅</span></a>
+  </div>
+  <p class="callout">
+    <span class="lang-en">Free to use, no account needed. Data is sourced from snooker.org and attributed here; all pages and calendars are generated from that data.</span>
+    <span class="lang-zh">免费使用，无需注册账号。数据来自 snooker.org，并在此注明来源；所有页面与日历均由这些数据生成。</span>
+  </p>
+</section>
+
 <section class="section" aria-labelledby="upcoming-heading">
   <div class="section-head">
     <div>
       <p class="eyebrow">On the table</p>
       <h2 id="upcoming-heading"><span class="lang-en">Live &amp; upcoming</span><span class="lang-zh">正在进行 / 即将开始</span></h2>
     </div>
-    <p class="section-note">All times UTC. Subscribe below to get them in your calendar.</p>
+    <p class="section-note"><span class="lang-en">All times UTC. Subscribe on any player or event page to get automatic updates.</span><span class="lang-zh">时间均为 UTC；在球员页或赛事页订阅后会自动更新。</span></p>
   </div>
   {% if on_table %}
   <div class="table-wrap">
@@ -181,36 +223,6 @@
   {% endif %}
 </section>
 
-<section class="section subscribe-section" id="subscribe" aria-labelledby="subscribe-heading">
-  <div class="section-head">
-    <div>
-      <p class="eyebrow">Calendar feeds</p>
-      <h2 id="subscribe-heading"><span class="lang-en">Put snooker in your calendar</span><span class="lang-zh">把斯诺克放进日历</span></h2>
-    </div>
-  </div>
-  <div class="steps">
-    <article class="step">
-      <span class="step-number">01</span>
-      <h3>Pick a player or event</h3>
-      <p>Every player page and every event page has its own <code>.ics</code> feed. Choose the slice you care about.</p>
-    </article>
-    <article class="step">
-      <span class="step-number">02</span>
-      <h3>Subscribe to the feed</h3>
-      <p>Use the <code>webcal://</code> button on Apple Calendar, or paste the <code>https://</code> URL into Google Calendar, Outlook, or any app that supports ICS subscriptions.</p>
-    </article>
-    <article class="step">
-      <span class="step-number">03</span>
-      <h3>Stay up to date</h3>
-      <p>Match times, scores and table numbers update when the site is rebuilt. Each match has a stable UID and its own <code>SEQUENCE</code>, so only changed matches refresh.</p>
-    </article>
-  </div>
-  <p class="callout">
-    This is a non-commercial project. Data is sourced from snooker.org and
-    attributed here. Please do not scrape upstream from this site; all pages
-    and feeds are generated from an offline snapshot.
-  </p>
-</section>
 <script>
 (() => {
   const input = document.getElementById('player-filter');
