@@ -367,11 +367,22 @@ def build_snapshot(
         name2 = _norm_name(item.get("player2_name", ""))
         p1 = name_to_id.get(name1) if name1 else None
         p2 = name_to_id.get(name2) if name2 else None
-        if p1 is None:
-            p1 = ensure_player(raw_p1, item.get("player1_name", ""))
-        if p2 is None:
-            p2 = ensure_player(raw_p2, item.get("player2_name", ""))
+        if p1 is None and p2 is not None:
+            # Pick the UID ID on the other side so an unknown qualifier cannot
+            # collapse onto the already-resolved opponent (p1 == p2).
+            candidate = raw_p1 if raw_p1 != p2 else raw_p2
+            p1 = ensure_player(candidate, item.get("player1_name", ""))
+        elif p2 is None and p1 is not None:
+            candidate = raw_p2 if raw_p2 != p1 else raw_p1
+            p2 = ensure_player(candidate, item.get("player2_name", ""))
+        else:
+            if p1 is None:
+                p1 = ensure_player(raw_p1, item.get("player1_name", ""))
+            if p2 is None:
+                p2 = ensure_player(raw_p2, item.get("player2_name", ""))
         if p1 is None or p2 is None:
+            continue
+        if p1 == p2:
             continue
         item["player1_id"] = p1
         item["player2_id"] = p2

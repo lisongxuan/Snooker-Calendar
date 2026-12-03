@@ -202,3 +202,27 @@ def test_cross_round_pair_conflict_keeps_later_result() -> None:
     assert doc["matches"][0]["round"] == 2
     assert stats["quarantined_matches"] == 1
     assert doc["events"][0]["data_conflict"] is True
+
+
+def test_unknown_player_gets_other_uid_id_not_opponent() -> None:
+    players = [
+        {"player_id": 5, "firstname": "Ronnie", "lastname": "O'Sullivan", "position": 1},
+        {"player_id": 109, "firstname": "Sam", "lastname": "Craigie", "position": 2},
+    ]
+    # UID is sorted p5-p109, but DESCRIPTION has the unknown first.
+    match = {
+        "uid": "u", "event_id": 1, "round": 1, "round_name": "Round 1", "distance": 3,
+        "player1_id": 5, "player2_id": 109,
+        "player1_name": "Ken Doherty", "player2_name": "Ronnie O'Sullivan",
+        "score1": 0, "score2": 4, "winner_id": 109, "winner_name": "Ronnie O'Sullivan",
+        "status": 3, "scheduled_at": "2026-12-01T10:00:00Z",
+        "started_at": "2026-12-01T10:00:00Z", "ended_at": "2026-12-01T11:00:00Z",
+        "event_name": "Test", "season": "2026", "venue": "V", "city": "C",
+        "country": "England", "location": "C, England", "details_url": "", "live_url": "",
+    }
+    doc, _ = import_prod.build_snapshot(players, [match], season=2026)
+    assert len(doc["matches"]) == 1
+    row = doc["matches"][0]
+    assert row["player1_id"] != row["player2_id"]
+    assert row["player1_id"] == 109
+    assert row["winner_id"] == 109
