@@ -208,6 +208,7 @@ class Player:
     full_name: str = ""
     display_name: str = ""
     name_zh: str = ""
+    search_aliases: tuple[str, ...] = ()
     nationality: str = ""
     country_code: str = ""
     born: str = ""
@@ -257,6 +258,15 @@ class Player:
         return " / ".join(part for part in (self.name, self.name_zh) if part)
 
     @property
+    def search_text(self) -> str:
+        """English + Chinese + curated aliases for the client-side filter."""
+        return " ".join(
+            part
+            for part in (self.name, self.full_name, self.name_zh, *self.search_aliases)
+            if part
+        )
+
+    @property
     def is_placeholder(self) -> bool:
         """True for upstream's ``TBD``/``Player 123`` synthetic rows.
 
@@ -278,6 +288,7 @@ class Event:
     name: str
     short_name: str = ""
     name_zh: str = ""
+    search_aliases: tuple[str, ...] = ()
     season: int = 0
     start_date: str = ""
     end_date: str = ""
@@ -328,6 +339,20 @@ class Event:
     @property
     def label(self) -> str:
         return self.short_name or self.name
+
+    @property
+    def search_text(self) -> str:
+        """English + Chinese + curated aliases for the client-side filter."""
+        return " ".join(
+            part
+            for part in (
+                self.name,
+                self.short_name,
+                self.name_zh,
+                *self.search_aliases,
+            )
+            if part
+        )
 
     @property
     def date_range(self) -> str:

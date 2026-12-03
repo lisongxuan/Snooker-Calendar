@@ -10,7 +10,7 @@ import os
 import shutil
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -20,7 +20,7 @@ from xml.sax.saxutils import escape as xml_escape
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-from . import db, ics
+from . import db, ics, name_zh as zh_names
 from .labels import (
     best_of_zh,
     country_zh,
@@ -445,6 +445,11 @@ def _rankings_json_ld(
                     "url": _abs_url(
                         base_url, f"players/{row['player'].slug}.html"
                     ),
+                    **(
+                        {"alternateName": row["player"].name_zh}
+                        if row["player"].name_zh
+                        else {}
+                    ),
                 },
             }
             for index, row in enumerate(rows, start=1)
@@ -576,6 +581,8 @@ def _sports_event_json_ld(
         payload["startDate"] = event.start_date
     if event.end_date:
         payload["endDate"] = event.end_date
+    if event.name_zh:
+        payload["alternateName"] = event.name_zh
     location: dict[str, Any] = {"@type": "Place"}
     if event.venue:
         location["name"] = event.venue
@@ -595,6 +602,11 @@ def _sports_event_json_ld(
                 "name": item["player"].name,
                 "url": _abs_url(
                     base_url, f"players/{item['player'].slug}.html"
+                ),
+                **(
+                    {"alternateName": item["player"].name_zh}
+                    if item["player"].name_zh
+                    else {}
                 ),
             }
             for item in participants
@@ -627,6 +639,108 @@ def _website_json_ld(data: db.SiteData, base_url: str) -> dict[str, Any]:
             "url": f"{base_url}/",
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# Chinese display names (in-memory overlay only)
+# ---------------------------------------------------------------------------
+def _compact_cjk(value: str) -> tuple[str, ...]:
+    """``罗尼·奥沙利文`` -> also index ``罗尼奥沙利文``.
+
+    Mobile users rarely type the interpunct.  The compact variant is appended
+    to the haystack; the displayed name keeps the conventional punctuation.
+    """
+    compact = value.replace("·", "").replace("・", "").replace(" ", "")
+    return (compact,) if compact and compact != value else ()
+
+
+def _merge_aliases(*groups: Iterable[str]) -> tuple[str, ...]:
+    seen: set[str] = set()
+    merged: list[str] = []
+    for group in groups:
+        for item in group:
+            text = str(item or "").strip()
+            if text and text not in seen:
+                seen.add(text)
+                merged.append(text)
+    return tuple(merged)
+
+
+def _localise_player(player: Player) -> Player:
+    entry = zh_names.player_entry(player.name)
+    stored = (player.name_zh or "").strip()
+    # Curated data is the display authority; an explicit snapshot name remains
+    # searchable and is used whenever the curated table has no entry.
+    name_zh = entry.name_zh if entry is not None else stored
+    aliases: list[str] = []
+    if entry is not None:
+        aliases.extend(entry.aliases)
+    if stored and stored != name_zh:
+        aliases.append(stored)
+    aliases.extend(_compact_cjk(name_zh))
+    for alias in tuple(aliases):
+        aliases.extend(_compact_cjk(alias))
+    return replace(
+        player,
+        name_zh=name_zh,
+        search_aliases=_merge_aliases(aliases),
+    )
+
+
+def _localise_event(event: Event) -> Event:
+    entry = zh_names.event_entry(event.name)
+    stored = (event.name_zh or "").strip()
+    name_zh = entry.name_zh if entry is not None else stored
+    aliases: list[str] = []
+    if entry is not None:
+        aliases.extend(entry.aliases)
+    if stored and stored != name_zh:
+        aliases.append(stored)
+    aliases.extend(_compact_cjk(name_zh))
+    for alias in tuple(aliases):
+        aliases.extend(_compact_cjk(alias))
+    return replace(
+        event,
+        name_zh=name_zh,
+        search_aliases=_merge_aliases(aliases),
+    )
+
+
+def _localise_site_data(data: db.SiteData) -> db.SiteData:
+    """Copy curated Chinese names/aliases onto in-memory model objects.
+
+    SQLite, slugs, ICS titles and all English text stay untouched.  Contexts are
+    rebuilt so the same localised Player/Event object is seen by the index,
+    player pages, event pages and JSON-LD.
+    """
+    players = {player.id: _localise_player(player) for player in data.players}
+    events = {event.id: _localise_event(event) for event in data.events}
+
+    def localise_context(context: MatchContext) -> MatchContext:
+        return replace(
+            context,
+            event=events.get(context.event.id, context.event),
+            player1=(
+                players.get(context.player1.id, context.player1)
+                if context.player1 is not None
+                else None
+            ),
+            player2=(
+                players.get(context.player2.id, context.player2)
+                if context.player2 is not None
+                else None
+            ),
+        )
+
+    return replace(
+        data,
+        players=list(players.values()),
+        events=list(events.values()),
+        contexts=[localise_context(context) for context in data.contexts],
+        cancelled_contexts=[
+            localise_context(context) for context in data.cancelled_contexts
+        ],
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -726,6 +840,10 @@ def build_site(
         data = db.load_site_data(conn)
     finally:
         conn.close()
+
+    # Display/search overlay only: no database write and no change to English
+    # page titles, slugs, UIDs or ICS text.
+    data = _localise_site_data(data)
 
     out = Path(out_dir)
     _prepare_out_dir(out)
@@ -985,6 +1103,11 @@ def build_site(
                     if ranking and ranking.position
                     else ""
                 )
+                + (
+                    f" 中文名：{player.name_zh}。"
+                    if player.name_zh
+                    else ""
+                )
             ),
             "canonical": canonical,
             "og_type": "profile",
@@ -1057,6 +1180,7 @@ def build_site(
                 f"{event.name} snooker draw, results and ICS calendar. "
                 f"{event.date_range}"
                 + (f" at {event.location}." if event.location else ".")
+                + (f" 中文名：{event.name_zh}。" if event.name_zh else "")
             ),
             "canonical": canonical,
             "og_type": "website",
