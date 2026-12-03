@@ -80,7 +80,7 @@
         </div>
         {% if stats.form %}
         <p class="form" aria-label="Recent form">
-          {% for result in stats.form %}<span class="form-dot {{ 'win' if result == 'W' else 'loss' }}">{{ result }}</span>{% endfor %}
+          {% for result in stats.form %}<span class="form-dot {{ 'win' if result == 'W' else ('draw' if result == 'D' else 'loss') }}">{{ result }}</span>{% endfor %}
         </p>
         {% endif %}
       </div>
@@ -88,6 +88,7 @@
         <div><dt>Played</dt><dd>{{ stats.played }}</dd></div>
         <div><dt>Won</dt><dd>{{ stats.wins }}</dd></div>
         <div><dt>Lost</dt><dd>{{ stats.losses }}</dd></div>
+        {% if stats.draws %}<div><dt>Drawn</dt><dd>{{ stats.draws }}</dd></div>{% endif %}
         <div><dt>Win rate</dt><dd>{{ stats.win_rate }}%</dd></div>
         <div><dt>Frames won</dt><dd>{{ stats.frames_won }}</dd></div>
         <div><dt>Frames lost</dt><dd>{{ stats.frames_lost }}</dd></div>
@@ -125,7 +126,7 @@
                 {% elif ctx.match.winner_id %}<span class="result loss">L</span>
                 {% else %}<span class="result">—</span>{% endif %}
               </td>
-              <td><strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong></td>
+              <td><strong>{% if ctx.match.player1_id == player.id %}{{ ctx.match.score1 }}–{{ ctx.match.score2 }}{% else %}{{ ctx.match.score2 }}–{{ ctx.match.score1 }}{% endif %}</strong></td>
             </tr>
           {% endfor %}
           </tbody>
@@ -169,8 +170,8 @@
                 <tr>
                   <td class="nowrap"><time datetime="{{ ctx.start_at }}">{{ ctx.start_dt|human_datetime }}</time></td>
                   <td>{% if opponent and not opponent.is_placeholder %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}</td>
-                  <td>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</td>
-                  <td><span class="status-text">{{ ctx.match.status_text }}</span></td>
+                  <td>{% if ctx.match.player1_id == player.id %}{{ ctx.match.score1 }}–{{ ctx.match.score2 }}{% else %}{{ ctx.match.score2 }}–{{ ctx.match.score1 }}{% endif %}</td>
+                  <td><span class="status-text">{% if status_label is defined and status_label == "Completed" and ctx.is_upcoming %}No result{% else %}{{ ctx.match.status_text }}{% endif %}</span></td>
                   <td>{% if ctx.match.table_no %}Table {{ ctx.match.table_no }}{% else %}—{% endif %}</td>
                 </tr>
               {% endfor %}

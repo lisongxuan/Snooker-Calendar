@@ -180,7 +180,7 @@ def _copy_assets(out_dir: Path) -> int:
 # Derived view models
 # ---------------------------------------------------------------------------
 def player_stats(contexts: Iterable[MatchContext], player_id: int) -> dict[str, Any]:
-    played = wins = losses = frames_won = frames_lost = 0
+    played = wins = losses = draws = frames_won = frames_lost = 0
     results: list[dict[str, Any]] = []
     for context in contexts:
         match = context.match
@@ -192,13 +192,15 @@ def player_stats(contexts: Iterable[MatchContext], player_id: int) -> dict[str, 
             wins += 1
         elif match.winner_id:
             losses += 1
+        else:
+            draws += 1
         if match.player1_id == player_id:
             frames_won += match.score1
             frames_lost += match.score2
         else:
             frames_won += match.score2
             frames_lost += match.score1
-        results.append({"won": won, "context": context})
+        results.append({"won": won, "draw": not won and not match.winner_id, "context": context})
     results.sort(
         key=lambda item: item["context"].start_dt or datetime.min.replace(tzinfo=timezone.utc),
         reverse=True,
@@ -207,10 +209,11 @@ def player_stats(contexts: Iterable[MatchContext], player_id: int) -> dict[str, 
         "played": played,
         "wins": wins,
         "losses": losses,
+        "draws": draws,
         "frames_won": frames_won,
         "frames_lost": frames_lost,
-        "win_rate": round(100 * wins / played) if played else 0,
-        "form": ["W" if item["won"] else "L" for item in results[:5]],
+        "win_rate": round(100 * wins / (wins + losses)) if wins + losses else 0,
+        "form": ["W" if item["won"] else ("D" if item.get("draw") else "L") for item in results[:5]],
     }
 
 
@@ -341,13 +344,14 @@ def _event_summary(
         for player in (context.player1, context.player2)
         if player is not None and not player.is_placeholder
     }
+    completed = label == "Completed"
     return {
         "event": event,
         "status_label": label,
         "status_class": css_class,
         "match_count": len(contexts),
         "finished_count": sum(1 for ctx in contexts if ctx.is_finished),
-        "upcoming_count": sum(1 for ctx in contexts if ctx.is_upcoming),
+        "upcoming_count": 0 if completed else sum(1 for ctx in contexts if ctx.is_upcoming),
         "participants": len(players),
     }
 
@@ -359,8 +363,31 @@ def _player_public(
     *,
     as_of: str,
 ) -> dict[str, Any]:
+    cutoff = None
+    if as_of:
+        try:
+            cutoff = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+            if cutoff.tzinfo is None:
+                cutoff = cutoff.replace(tzinfo=timezone.utc)
+        except ValueError:
+            cutoff = None
     upcoming = sorted(
-        [context for context in contexts if context.is_upcoming or context.is_live],
+        [
+            context for context in contexts
+            if (context.is_upcoming or context.is_live)
+            and (
+                cutoff is None
+                or context.start_dt is None
+                or (
+                    context.is_live
+                    and context.start_dt >= cutoff - timedelta(days=1)
+                )
+                or (
+                    context.is_upcoming
+                    and context.start_dt >= cutoff
+                )
+            )
+        ],
         key=lambda ctx: ctx.start_dt
         or datetime.max.replace(tzinfo=timezone.utc),
     )
@@ -655,7 +682,7 @@ def build_site(
     future_events.sort(
         key=lambda item: (item["event"].start_date, item["event"].name)
     )
-    event_summaries = current_events + past_events + future_events
+    event_summaries = current_events + future_events + past_events
     player_summaries = []
     for player in site_players:
         player_contexts = [
@@ -769,8 +796,31 @@ def build_site(
             context for context in data.contexts if context.has_player(player.id)
         ]
         ranking = data.rankings.get(player.id)
+        player_cutoff = None
+        if as_of:
+            try:
+                player_cutoff = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+                if player_cutoff.tzinfo is None:
+                    player_cutoff = player_cutoff.replace(tzinfo=timezone.utc)
+            except ValueError:
+                player_cutoff = None
         upcoming_matches = sorted(
-            [ctx for ctx in player_contexts if ctx.is_upcoming or ctx.is_live],
+            [
+                ctx for ctx in player_contexts
+                if (ctx.is_upcoming or ctx.is_live)
+                and (
+                    player_cutoff is None
+                    or ctx.start_dt is None
+                    or (
+                        ctx.is_live
+                        and ctx.start_dt >= player_cutoff - timedelta(days=1)
+                    )
+                    or (
+                        ctx.is_upcoming
+                        and ctx.start_dt >= player_cutoff
+                    )
+                )
+            ],
             key=lambda ctx: ctx.start_dt
             or datetime.max.replace(tzinfo=timezone.utc),
         )

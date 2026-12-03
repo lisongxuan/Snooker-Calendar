@@ -191,17 +191,14 @@ def parse_ics(blob: bytes, source_player_id: int) -> list[dict[str, Any]]:
         if winner_name:
             p1_name = desc.get("Player 1", "")
             p2_name = desc.get("Player 2", "")
-            if winner_name == p1_name:
+            if _norm_name(winner_name) == _norm_name(p1_name):
                 winner_id = p1_id
-            elif winner_name == p2_name:
-                winner_id = p2_id
-        if winner_id == 0:
-            if score1 > score2:
-                winner_id = p1_id
-            elif score2 > score1:
+            elif _norm_name(winner_name) == _norm_name(p2_name):
                 winner_id = p2_id
         now = datetime.now(timezone.utc)
-        if winner_id or score1 + score2 > 0:
+        if winner_name:
+            # Only an explicit Winner line is authoritative. A partial 0-1
+            # score during a live match must not become a "finished" result.
             status = 3
         elif start_dt is not None and end_dt is not None and start_dt <= now <= end_dt:
             status = 1
@@ -272,7 +269,7 @@ def build_snapshot(
             "country_code": "",
             "born": str(player.get("born") or ""),
             "turned_pro": 0,
-            "highest_rank": position,
+            "highest_rank": 0,
             "num_ranking_titles": int(player.get("num_ranking_titles") or 0),
             "num_maximums": 0,
             "wikipedia_url": "",
@@ -342,6 +339,7 @@ def build_snapshot(
         return player_id
 
     grouped: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    canonical_matches: dict[tuple[int, int, int, int], dict[str, Any]] = {}
     for item in unique.values():
         raw_p1 = item["player1_id"]
         raw_p2 = item["player2_id"]
@@ -365,6 +363,22 @@ def build_snapshot(
             continue
         if not item.get("scheduled_at"):
             continue
+        # Different source feeds can expose the same real match under different
+        # raw UIDs after a player-ID alias merge. Collapse by event/round/pair.
+        key = (item["event_id"], item["round"], min(p1, p2), max(p1, p2))
+        current = canonical_matches.get(key)
+        if current is None:
+            canonical_matches[key] = item
+        else:
+            # Prefer the copy that has an explicit result; otherwise keep the
+            # richer naming/details copy.
+            if item.get("winner_id") and not current.get("winner_id"):
+                canonical_matches[key] = item
+            else:
+                for field in ("player1_name", "player2_name", "details_url", "live_url"):
+                    if not current.get(field) and item.get(field):
+                        current[field] = item[field]
+    for item in canonical_matches.values():
         grouped[item["event_id"]].append(item)
     events: list[dict[str, Any]] = []
     event_meta: dict[int, dict[str, Any]] = {}
@@ -457,7 +471,7 @@ def build_snapshot(
         "source": "production calendar ICS + players API (no snooker.org call)",
         "season": season,
         "season_label": f"{season}/{str(season + 1)[-2:]}",
-        "as_of": date.today().isoformat(),
+        "as_of": datetime.now(timezone.utc).date().isoformat(),
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "players": list(player_rows.values()),
         "events": sorted(events, key=lambda event: (event["start_date"], event["name"])),
