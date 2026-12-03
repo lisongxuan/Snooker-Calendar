@@ -8,9 +8,9 @@ existing production calendar
   ├─ GET /api/players?limit=200          (128 ranked players + positions)
   └─ GET /api/calendar/{player_id}       (127 player ICS feeds)
         ↓  dedupe by UID, parse SUMMARY/DESCRIPTION
-  fixtures/production_snapshot.json      (247 players, 83 events, 1673 matches)
+  fixtures/production_snapshot.json      (247 snapshot players (246 published), 83 events, 1673 matches)
         ↓  almanac.cli import-production (SQLite, no network)
-  dist-prod/                              (static pages + 330 ICS feeds)
+  dist-prod/                              (static pages + 328 ICS feeds)
 ```
 
 ## Commands
