@@ -1,3 +1,9 @@
+## 0.3.3 — 2026-12-04
+
+- 取消 tombstone 的 VEVENT 增加 CANCELLED 状态/摘要；删除 self-match 取消项。
+- Shoot Out 按 15 分钟场次生成，不再重叠 3 小时。
+- 排名并列显示 T126；根 robots/sitemap、No result、移动端 grid 修复。
+- 详情页关键表头/按钮中文；fixture 218/83/1634。
 ## 0.3.2 — 2026-12-04
 
 - 无结果 0–0 不再算 Finished/平局：`has_result/is_no_result`、No result 文案、战绩排除、事件计数。
