@@ -866,6 +866,21 @@ def build_site(
         )
     _atomic_write(out / "robots.txt", _robots(base))
 
+    health = {
+        "ok": True,
+        "site": "snooker-almanac",
+        "version": SITE_VERSION,
+        "base_url": base,
+        "as_of": data.meta.get("as_of", ""),
+        "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "players": len(site_players),
+        "events": len(data.events),
+        "matches": len(data.contexts),
+        "ics": ics_files,
+        "pages": pages,
+    }
+    _atomic_write(out / "health.json", json.dumps(health, ensure_ascii=False, indent=2) + "\n")
+
     files = sum(1 for path in out.rglob("*") if path.is_file())
     elapsed = time.perf_counter() - started
     return BuildResult(

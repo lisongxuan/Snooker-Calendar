@@ -180,3 +180,14 @@ def test_custom_404_page(site):
     html = path.read_text(encoding="utf-8")
     assert "That page isn’t here" in html
     assert 'name="robots" content="noindex,follow"' in html
+
+
+
+def test_build_writes_health(site):
+    import json
+
+    payload = json.loads((site.dist / "health.json").read_text(encoding="utf-8"))
+    assert payload["ok"] is True
+    assert payload["players"] >= 1
+    assert payload["matches"] >= 1
+    assert payload["ics"] >= 1

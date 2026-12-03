@@ -2,6 +2,9 @@
 # Server-side production rebuild (runs on the existing server).
 # Reads the LOCAL production API only; never calls snooker.org.
 set -euo pipefail
+# Never let a manual run and the cron run publish concurrently.
+exec 9>/var/lock/snooker-almanac-update.lock
+flock -n 9 || { echo "another update is running"; exit 0; }
 ROOT=${ROOT:-/opt/snooker-almanac}
 SITE=${SITE:-/var/www/almanac}
 RELEASES=${RELEASES:-/var/www/snooker-almanac-releases}
