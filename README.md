@@ -15,8 +15,9 @@ database server, no JavaScript framework.
 ## What you get
 
 - `dist/index.html` — season overview, upcoming matches, players and events.
-- `dist/players/{slug}.html` — ranking, season record, form, head-to-head,
-  recent results, full schedule, cross-links to events.
+- `dist/players/{slug}.html` — ranking (or an explicit "no ranking data in
+  this snapshot" state), season record, form, head-to-head, recent results,
+  full schedule, cross-links to events.
 - `dist/events/{slug}.html` — dates, venue, status, rounds, results, draw
   participants, cross-links to players.
 - `dist/ics/{player_slug}.ics` — one player's season feed.
@@ -137,11 +138,15 @@ SQLite, schema `v1`, created by `db.migrate()`:
 | --- | --- | --- |
 | `players` | `id`, unique `slug` | Profile + display names. Rankings are separate. |
 | `events` | `id`, unique `slug` | Season, dates, venue, defending champion. |
-| `rounds` | `(event_id, round)` | Round name, best-of distance, prize metadata. |
+| `rounds` | `(event_id, round)` | Round name, frames-to-win `distance`, prize metadata. |
 | `matches` | `(event_id, round, match_no)` unique | **Single source of truth.** `uid`, `content_hash`, `sequence`, `last_modified`, tombstone flag. |
 | `rankings_history` | `(player_id, captured_on, ranking_type)` | Used by pages only; never by ICS. |
 | `sync_runs` | `id` | Import/API accounting. |
 | `meta` | `key` | `last_ingest_at`, `season`, `season_label`, `as_of`, `source`. |
+
+`distance` follows snooker.org's `Distance`: it is the number of frames a
+player needs to win, so `6` means **best of 11** (`2 × distance - 1`). The
+older code rendered `6` as "Best of 6"; that label is now derived correctly.
 
 `matches` is upserted; a match missing from a fully-ingested event is marked
 `is_deleted = 1` (tombstone) rather than physically deleted. Reads for pages and
@@ -190,7 +195,7 @@ See `fixtures/sample_season.json` for a complete example. Top-level:
   "events": [
     {"id": 2797, "slug": "2026-uk-championship", "name": "UK Championship",
      "season": 2026, "start_date": "2026-11-28", "end_date": "2026-12-06",
-     "rounds": [{"round": 9, "name": "Last 16", "distance": 11}]}
+     "rounds": [{"round": 9, "name": "Last 16", "distance": 6}]}
   ],
   "matches": [
     {"event_id": 2797, "round": 9, "match_no": 1,
@@ -223,6 +228,33 @@ rows are created with a `Round N` fallback.
 
 Details, emergency runbook and failure modes: [docs/RATE-LIMIT.md](docs/RATE-LIMIT.md).
 
+## Real-data QA snapshot
+
+`fixtures/real_uk_2026.json` is a trimmed snapshot taken from real snooker.org
+API responses (season events `t=5`, UK matches `t=6`, players `t=9`, rounds
+`t=12`). It keeps real ids, slugs/names, scores, round names, venue and match
+times, but is deliberately small:
+
+- 12 players, one event (UK Championship, id `2561`), eight matches;
+- seven finished matches and one live match at the 2026-12-03 snapshot time;
+- no ranking rows, by design, so the ranking-missing UI is exercised;
+- round metadata uses the real `Distance` values (`6` → best of 11).
+
+The file is only a test fixture. `tests/test_real_snapshot.py` ingests it into a
+temporary SQLite database, rebuilds the site and asserts real names/scores in
+HTML, parseable ICS with identical player/event VEVENTs, JSON-LD, sitemap,
+empty-event behaviour, and the placeholder-player filter. No test calls
+snooker.org.
+
+```bash
+# Same path without touching the network
+.venv/bin/python -m almanac ingest \
+  --fixture fixtures/real_uk_2026.json --db /tmp/real-qa.db
+.venv/bin/python -m almanac build \
+  --db /tmp/real-qa.db --out /tmp/real-qa-dist \
+  --base-url https://snookeralmanac.arkady14.site
+```
+
 ## Testing
 
 ```bash
@@ -232,19 +264,25 @@ Details, emergency runbook and failure modes: [docs/RATE-LIMIT.md](docs/RATE-LIM
 The suite covers ingest idempotency, hash/sequence semantics, ranking-only
 changes, UID stability/collisions, event-vs-player VEVENT equality, cancelled
 matches, page content, JSON-LD, sitemap/robots, CLI smoke tests, live guard
-rails, and the rate limiter with an injected clock (no real sleeps or network).
+rails, the trimmed real UK snapshot, and the rate limiter with an injected clock
+(no real sleeps or network).
 
 ## Limitations (v0.1)
 
 - Single snapshot / mostly single season at a time. Multi-season archives can be
   added later by ingesting more events; the pages already group by event.
 - No Chinese UI. `name_zh` data is displayed, but templates are English.
-- No live scores, frame-by-frame data, betting odds, ticketing or accounts.
+- No live frame-by-frame scores, betting odds, ticketing or accounts.
 - No player photos or event logos (copyright unclear). Initials/flags only.
 - Qualification rounds and multi-session scheduling are represented as ordinary
   matches; no session-level calendar split.
-- `rankings_history` supports daily snapshots, but the bundled fixture ships one
-  snapshot. The page shows the latest captured value.
+- `rankings_history` supports daily snapshots. The sample fixture ships one
+  ranking snapshot; the trimmed real UK fixture ships none, so the
+  missing-ranking state is covered by tests. Player pages then say "No ranking
+  data in this snapshot" rather than implying the player is unranked. When a
+  ranking is imported, the latest captured value is shown.
+- Upstream placeholder rows (`TBD`, `Player 123`) stay in SQLite so match labels
+  resolve, but they are excluded from pages, feeds, counts and the sitemap.
 - The static build is full-site; incremental builds are out of scope.
 
 ## Repository layout
@@ -254,7 +292,7 @@ almanac/               application package
   db.py  models.py  snapshot.py  ics.py  build.py  cli.py
   templates/           Jinja2 templates
   static/              style.css, favicon.svg
-fixtures/              offline snapshots used by ingest
+fixtures/              offline snapshots (sample + trimmed real UK fixture)
 tests/                 pytest suite (network-blocked)
 docs/                  PLAN.md, ADR, rate-limit notes
 backend/ frontend/     reference copies from Snooker Calendar (not used)

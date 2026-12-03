@@ -87,10 +87,21 @@
    - [x] 49 个 pytest 用例（含 CLI smoke、JSON-LD、sitemap、限流器单测）
    - [x] `doctor` 检查 UID/哈希/序列/feed 一致性
    - [x] 实际运行 ingest → build → serve 抽查
+5. **M5 — 真实数据 QA / fixture 固化** ✅
+   - [x] 用 2026 UK Championship 真实快照（t=5/6/9/12）构建 `dist-real` 并抽查
+     UK 页 22 场、ICS、球员页、sitemap/JSON-LD、4 个空赛事页
+   - [x] 裁剪 `fixtures/real_uk_2026.json`：12 球员 / 1 赛事 / 8 场，
+     保留真实 ID、名字、比分、轮次与时间；无 ranking
+   - [x] `tests/test_real_snapshot.py`：ingest 幂等、真实比分进 HTML、
+     ICS 可解析且球员/赛事 VEVENT 一致、无排名页、空态、占位球员过滤
+   - [x] 修复：rankings 缺失文案、`Distance` 语义（6 → Best of 11）、
+     球员页赛事状态、TBD 占位页、live 计数与 live/upcoming 列表、
+     `<time>` 语义
+   - [x] 58 个 pytest 用例全绿
 
 ## 验收（已实际运行）
 
-- [x] `.venv/bin/python -m pytest -q` 全绿（49 passed）。
+- [x] `.venv/bin/python -m pytest -q` 全绿（58 passed，含真实快照测试）。
 - [x] `python -m almanac ingest --fixture fixtures/sample_season.json --db data/dev.db`
       产出 6 players / 2 events / 4 rounds / 8 matches；重复执行 8 unchanged。
 - [x] `python -m almanac build --db data/dev.db --out dist`
@@ -100,6 +111,9 @@
 - [x] 事件 ICS 与球员 ICS 中同一场比赛 UID/SEQUENCE 一致（测试逐字节比较 VEVENT）。
 - [x] 页面含 JSON-LD、sitemap、署名；构建路径不触发上游。
 - [x] `git log --oneline` ≥3 个提交；`git status` 干净；dist/data/.venv 已忽略。
+- [x] 真实快照抽查：UK 页 22 场真实比分/轮次/球员链接；事件 ICS 22 个
+      VEVENT、UID/SEQUENCE 唯一且与球员 ICS 逐字节一致；无 ranking 球员页
+      显示明确的“本快照无排名数据”；4 个空赛事页空态合理。
 
 ## 验收命令（可复现）
 
@@ -112,6 +126,13 @@
   --base-url https://snookeralmanac.arkady14.site
 .venv/bin/python -m almanac serve --dir dist --port 8091
 .venv/bin/python -m almanac doctor
+
+# 真实快照（12 球员 / 1 赛事 / 8 场，无网络）
+.venv/bin/python -m almanac ingest \
+  --fixture fixtures/real_uk_2026.json --db data/real-qa.db
+.venv/bin/python -m almanac build \
+  --db data/real-qa.db --out dist-real \
+  --base-url https://snookeralmanac.arkady14.site
 ```
 
 ## 限流策略（live，2026-12-03 修订）
@@ -137,6 +158,8 @@
 - 多赛季归档、中文 UI、排名历史曲线、签表 SVG、OG 图均未实现。
 - SQLite 单写者；并发 ingest 需由运维串行化。
 - live 适配器只更新单个赛事，不补球员档案/轮次元数据。
+- `dist-real` 由本地真实快照生成，未纳入版本库；可重复性由
+  `fixtures/real_uk_2026.json` 与对应测试保证。
 - 生产 canonical/sitemap/webcal 必须显式传 `--base-url`；默认
   `http://127.0.0.1:8091` 仅用于本地预览。
 
