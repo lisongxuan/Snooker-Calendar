@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="lang-en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,6 +13,21 @@
   <meta property="og:url" content="{{ page.canonical }}">
   <meta property="og:site_name" content="{{ site.name }}">
   <meta name="twitter:card" content="summary">
+  <script>
+  (() => {
+    try {
+      const saved = localStorage.getItem('sa-lang');
+      const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+      const lang = saved || (/^zh/i.test(nav) ? 'zh' : 'en');
+      const el = document.documentElement;
+      el.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      el.classList.remove('lang-en', 'lang-zh');
+      el.classList.add('lang-' + lang);
+    } catch (_) {
+      document.documentElement.classList.add('lang-en');
+    }
+  })();
+  </script>
   <link rel="icon" href="{{ root }}assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{{ root }}assets/style.css">
   {% if json_ld %}<script type="application/ld+json">{{ json_ld }}</script>{% endif %}
@@ -26,10 +41,11 @@
         <span class="brand-text">Snooker <em>Almanac</em></span>
       </a>
       <nav class="site-nav" aria-label="Main navigation">
-        <a href="{{ root }}index.html#players">Players <span class="nav-zh">球员</span></a>
-        <a href="{{ root }}index.html#events">Events <span class="nav-zh">赛事</span></a>
-        <a href="{{ root }}index.html#subscribe">Subscribe <span class="nav-zh">订阅</span></a>
+        <a href="{{ root }}index.html#players"><span class="lang-en">Players</span><span class="lang-zh">球员</span></a>
+        <a href="{{ root }}index.html#events"><span class="lang-en">Events</span><span class="lang-zh">赛事</span></a>
+        <a href="{{ root }}index.html#subscribe"><span class="lang-en">Subscribe</span><span class="lang-zh">订阅</span></a>
       </nav>
+      <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">中 / EN</button>
     </div>
   </header>
 
@@ -52,5 +68,25 @@
       <p class="build-info">{{ site.name }} v{{ site.version }} · Data updated {{ site.data_updated_human }}</p>
     </div>
   </footer>
+  <script>
+  (() => {
+    const btn = document.getElementById('lang-toggle');
+    if (!btn) return;
+    const root = document.documentElement;
+    const current = () => root.classList.contains('lang-zh') ? 'zh' : 'en';
+    const apply = (lang, persist) => {
+      root.classList.remove('lang-en', 'lang-zh');
+      root.classList.add('lang-' + lang);
+      root.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      btn.textContent = lang === 'zh' ? 'EN' : '中文';
+      document.querySelectorAll('[data-placeholder-zh]').forEach((el) => {
+        el.placeholder = lang === 'zh' ? el.dataset.placeholderZh : el.dataset.placeholderEn;
+      });
+      if (persist) try { localStorage.setItem('sa-lang', lang); } catch (_) {}
+    };
+    apply(current(), false);
+    btn.addEventListener('click', () => apply(current() === 'zh' ? 'en' : 'zh', true));
+  })();
+  </script>
 </body>
 </html>

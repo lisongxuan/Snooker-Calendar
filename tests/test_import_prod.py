@@ -127,3 +127,42 @@ def test_import_production_is_idempotent(tmp_path: Path) -> None:
         )
     assert first == second
     assert first[2] > 0
+
+
+
+def test_duplicate_player_names_are_merged() -> None:
+    players = [
+        {"player_id": 1, "firstname": "Mark", "lastname": "Allen", "position": 1},
+        {"player_id": 2, "firstname": "Judd", "lastname": "Trump", "position": 2},
+    ]
+    match = {
+        "uid": "snooker-e1-r1-p99-p2@test",
+        "event_id": 1,
+        "round": 1,
+        "round_name": "Round 1",
+        "distance": 6,
+        "player1_id": 99,
+        "player2_id": 2,
+        "player1_name": "Mark Allen",
+        "player2_name": "Judd Trump",
+        "score1": 4,
+        "score2": 2,
+        "winner_id": 99,
+        "status": 3,
+        "scheduled_at": "2026-12-01T10:00:00Z",
+        "started_at": "2026-12-01T10:00:00Z",
+        "ended_at": "2026-12-01T11:00:00Z",
+        "event_name": "Test Event",
+        "season": "2026",
+        "venue": "Test",
+        "city": "Test",
+        "country": "England",
+        "location": "Test, England",
+        "details_url": "",
+        "live_url": "",
+    }
+    doc, _ = import_prod.build_snapshot(players, [match], season=2026)
+    assert len(doc["players"]) == 2
+    assert len(doc["matches"]) == 1
+    assert doc["matches"][0]["player1_id"] == 1
+    assert doc["matches"][0]["winner_id"] == 1

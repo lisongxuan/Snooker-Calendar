@@ -128,6 +128,14 @@ def _slug(name: str) -> str:
     return value or "player"
 
 
+def _norm_name(name: str) -> str:
+    import unicodedata
+
+    value = unicodedata.normalize("NFKD", name or "").casefold()
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "", value)
+
+
 def _parse_description(event: Any) -> dict[str, str]:
     raw = event.get("DESCRIPTION")
     text = str(raw or "")
@@ -241,10 +249,17 @@ def build_snapshot(
     players: Iterable[dict[str, Any]], matches: Iterable[dict[str, Any]], *, season: int
 ) -> tuple[dict[str, Any], dict[str, int]]:
     player_rows: dict[int, dict[str, Any]] = {}
-    aliases: dict[str, int] = {}
+    name_to_id: dict[str, int] = {}
+    id_alias: dict[int, int] = {}
     for player in players:
         pid = int(player["player_id"])
         name = _player_full_name(player)
+        key = _norm_name(name)
+        # The production API occasionally overlaps with qualifier-only rows from
+        # the ICS feed; keep one canonical row per normalized name.
+        if key and key in name_to_id:
+            id_alias[pid] = name_to_id[key]
+            continue
         position = int(player.get("position") or 0)
         row = {
             "id": pid,
@@ -269,9 +284,9 @@ def build_snapshot(
             },
         }
         player_rows[pid] = row
-        for alias in {name, f"{row['first_name']} {row['last_name']}".strip()}:
-            if alias:
-                aliases[alias] = pid
+        id_alias[pid] = pid
+        if key:
+            name_to_id[key] = pid
     # De-duplicate by UID; merge names across feeds.
     unique: dict[str, dict[str, Any]] = {}
     for item in matches:
@@ -287,11 +302,17 @@ def build_snapshot(
     # Keep their matches by materialising a minimal player row from the ICS
     # description, instead of silently dropping the match.
     taken_slugs = {row["slug"] for row in player_rows.values()}
-    def ensure_player(player_id: int, name: str) -> None:
-        if player_id in player_rows or not name.strip():
-            return
+    def ensure_player(player_id: int, name: str) -> int | None:
+        if player_id in id_alias:
+            return id_alias[player_id]
+        if not name.strip():
+            return None
         if re.fullmatch(r"(?i)tbd|tba|unknown|bye|vacant", name.strip()):
-            return
+            return None
+        key = _norm_name(name)
+        if key and key in name_to_id:
+            id_alias[player_id] = name_to_id[key]
+            return name_to_id[key]
         base_slug = _slug(name)
         slug = base_slug
         suffix = 2
@@ -315,18 +336,32 @@ def build_snapshot(
             "num_maximums": 0,
             "wikipedia_url": "",
         }
+        id_alias[player_id] = player_id
+        if key:
+            name_to_id[key] = player_id
+        return player_id
 
     grouped: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for item in unique.values():
-        ensure_player(item["player1_id"], item.get("player1_name", ""))
-        ensure_player(item["player2_id"], item.get("player2_name", ""))
-        if item["player1_id"] not in player_rows or item["player2_id"] not in player_rows:
+        raw_p1 = item["player1_id"]
+        raw_p2 = item["player2_id"]
+        p1 = ensure_player(raw_p1, item.get("player1_name", ""))
+        p2 = ensure_player(raw_p2, item.get("player2_name", ""))
+        if p1 is None or p2 is None:
             continue
+        item["player1_id"] = p1
+        item["player2_id"] = p2
+        if item.get("winner_id") == raw_p1:
+            item["winner_id"] = p1
+        elif item.get("winner_id") == raw_p2:
+            item["winner_id"] = p2
+        elif item.get("winner_id") not in (0, None):
+            item["winner_id"] = 0
         if re.fullmatch(r"(?i)tbd|tba|unknown|bye|vacant", (item.get("player1_name") or "").strip()):
             continue
         if re.fullmatch(r"(?i)tbd|tba|unknown|bye|vacant", (item.get("player2_name") or "").strip()):
             continue
-        if item["player1_id"] == item["player2_id"]:
+        if p1 == p2:
             continue
         if not item.get("scheduled_at"):
             continue

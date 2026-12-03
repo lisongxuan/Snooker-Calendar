@@ -2,16 +2,16 @@
 {% block content %}
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow">{{ site.season_label }} · Snooker calendar · 斯诺克年鉴</p>
-    <h1>Every match.<br><span>One almanac.</span></h1>
-    <p class="lede">
+    <p class="eyebrow"><span class="lang-en">{{ site.season_label }} · Snooker calendar</span><span class="lang-zh">{{ site.season_label }} · 斯诺克年鉴</span></p>
+    <h1><span class="lang-en">Every match.<br><span>One almanac.</span></span><span class="lang-zh">每一场比赛<br><span>一本年鉴</span></span></h1>
+    <p class="lede lang-en">
       Player pages, event draws, and subscribable calendars — built from an
       offline snapshot, never from your browser.
     </p>
-    <p class="lede zh">每一场比赛，一本年鉴。球员页、赛事签表、可订阅日历，全部来自离线快照。</p>
+    <p class="lede lang-zh">每一场比赛，一本年鉴。球员页、赛事签表、可订阅日历，全部来自离线快照。</p>
     <div class="actions">
-      <a class="button" href="#players">Browse players</a>
-      <a class="button ghost" href="#subscribe">How subscriptions work</a>
+      <a class="button" href="#players"><span class="lang-en">Browse players</span><span class="lang-zh">浏览球员</span></a>
+      <a class="button ghost" href="#subscribe"><span class="lang-en">How subscriptions work</span><span class="lang-zh">订阅说明</span></a>
     </div>
   </div>
   <dl class="hero-stats" aria-label="Site statistics">
@@ -26,7 +26,7 @@
   <div class="section-head">
     <div>
       <p class="eyebrow">On the table</p>
-      <h2 id="upcoming-heading">Live &amp; upcoming <span class="zh-inline">正在进行 / 即将开始</span></h2>
+      <h2 id="upcoming-heading"><span class="lang-en">Live &amp; upcoming</span><span class="lang-zh">正在进行 / 即将开始</span></h2>
     </div>
     <p class="section-note">All times UTC. Subscribe below to get them in your calendar.</p>
   </div>
@@ -70,13 +70,13 @@
   <div class="section-head">
     <div>
       <p class="eyebrow">Follow the players</p>
-      <h2 id="players-heading">Player pages <span class="zh-inline">球员</span></h2>
+      <h2 id="players-heading"><span class="lang-en">Player pages</span><span class="lang-zh">球员</span></h2>
     </div>
     <p class="section-note">{% if counts.ranked %}Rankings, form, head-to-head records and a personal ICS feed.{% else %}Form, head-to-head records and a personal ICS feed.{% endif %}</p>
   </div>
   <label class="filter">
-    <span>Filter players</span>
-    <input id="player-filter" type="search" placeholder="Type a name…" autocomplete="off" spellcheck="false">
+    <span><span class="lang-en">Filter players</span><span class="lang-zh">筛选球员</span></span>
+    <input id="player-filter" type="search" placeholder="Type a name…" data-placeholder-en="Type a name…" data-placeholder-zh="输入球员名…" autocomplete="off" spellcheck="false">
   </label>
   <div class="card-grid player-grid">
     {% for item in players %}
@@ -111,13 +111,13 @@
   <div class="section-head">
     <div>
       <p class="eyebrow">The calendar</p>
-      <h2 id="events-heading">Events <span class="zh-inline">赛事</span></h2>
+      <h2 id="events-heading"><span class="lang-en">Events</span><span class="lang-zh">赛事</span></h2>
     </div>
     <p class="section-note">Draws, results and a feed for the whole tournament.</p>
   </div>
   <label class="filter">
-    <span>Filter events</span>
-    <input id="event-filter" type="search" placeholder="Type an event…" autocomplete="off" spellcheck="false">
+    <span><span class="lang-en">Filter events</span><span class="lang-zh">筛选赛事</span></span>
+    <input id="event-filter" type="search" placeholder="Type an event…" data-placeholder-en="Type an event…" data-placeholder-zh="输入赛事名…" autocomplete="off" spellcheck="false">
   </label>
   <div class="card-grid event-grid">
     {% for item in events %}

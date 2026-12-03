@@ -191,3 +191,12 @@ def test_build_writes_health(site):
     assert payload["players"] >= 1
     assert payload["matches"] >= 1
     assert payload["ics"] >= 1
+
+
+
+def test_index_uses_auto_language_switch(site):
+    html = (site.dist / "index.html").read_text(encoding="utf-8")
+    assert 'class="lang-en"' in html
+    assert 'class="lang-zh"' in html
+    assert 'id="lang-toggle"' in html
+    assert 'sa-lang' in html

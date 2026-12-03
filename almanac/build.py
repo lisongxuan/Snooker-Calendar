@@ -252,6 +252,13 @@ def head_to_head(
 def event_status(
     event: Event, contexts: list[MatchContext], as_of: str = ""
 ) -> tuple[str, str]:
+    # The calendar date is authoritative. A stale/unplayed match row in an event
+    # that ended yesterday must not make the whole event look live.
+    if as_of:
+        if event.end_date and event.end_date < as_of:
+            return "Completed", "completed"
+        if event.start_date and event.start_date > as_of:
+            return "Upcoming", "upcoming"
     if any(context.is_live for context in contexts):
         return "Live", "live"
     has_upcoming = any(context.is_upcoming for context in contexts)
@@ -265,10 +272,6 @@ def event_status(
     ):
         return "Completed", "completed"
     if as_of:
-        if event.end_date and event.end_date < as_of:
-            return "Completed", "completed"
-        if event.start_date and event.start_date > as_of:
-            return "Upcoming", "upcoming"
         if event.start_date and event.end_date and event.start_date <= as_of <= event.end_date:
             return "In progress", "live"
     return "Upcoming", "upcoming"
@@ -624,6 +627,35 @@ def build_site(
         _event_summary(event, contexts_by_event.get(event.id, []), as_of)
         for event in data.events
     ]
+    # Relevance order: currently-running events, then recently finished
+    # (newest first), then future events (soonest first). This keeps December's
+    # UK Championship above June qualifiers without putting a future event first.
+    current_events: list[dict[str, Any]] = []
+    past_events: list[dict[str, Any]] = []
+    future_events: list[dict[str, Any]] = []
+    for item in event_summaries:
+        event = item["event"]
+        start = event.start_date or ""
+        end = event.end_date or start
+        if as_of and start and end and start <= as_of <= end:
+            current_events.append(item)
+        elif as_of and end and end < as_of:
+            past_events.append(item)
+        else:
+            future_events.append(item)
+    current_events.sort(key=lambda item: (item["event"].start_date, item["event"].name))
+    past_events.sort(
+        key=lambda item: (
+            item["event"].end_date or item["event"].start_date,
+            item["event"].start_date,
+            item["event"].name,
+        ),
+        reverse=True,
+    )
+    future_events.sort(
+        key=lambda item: (item["event"].start_date, item["event"].name)
+    )
+    event_summaries = current_events + past_events + future_events
     player_summaries = []
     for player in site_players:
         player_contexts = [
@@ -651,7 +683,15 @@ def build_site(
         [context for context in data.contexts if context.is_upcoming],
         key=lambda ctx: ctx.start_dt or datetime.max.replace(tzinfo=timezone.utc),
     )[:8]
-    on_table = live + upcoming
+    current_event_ids = {
+        event.id
+        for event in data.events
+        if not (as_of and event.end_date and event.end_date < as_of)
+    }
+    on_table = [
+        context for context in (live + upcoming)
+        if context.event.id in current_event_ids
+    ]
     recent = sorted(
         [context for context in data.contexts if context.is_finished],
         key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
