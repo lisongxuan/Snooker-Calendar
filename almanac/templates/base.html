@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="lang-en">
+<html lang="en" data-lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,10 +21,9 @@
       const lang = saved || (/^zh/i.test(nav) ? 'zh' : 'en');
       const el = document.documentElement;
       el.lang = lang === 'zh' ? 'zh-CN' : 'en';
-      el.classList.remove('lang-en', 'lang-zh');
-      el.classList.add('lang-' + lang);
+      el.dataset.lang = lang;
     } catch (_) {
-      document.documentElement.classList.add('lang-en');
+      document.documentElement.dataset.lang = 'en';
     }
   })();
   </script>
@@ -73,10 +72,9 @@
     const btn = document.getElementById('lang-toggle');
     if (!btn) return;
     const root = document.documentElement;
-    const current = () => root.classList.contains('lang-zh') ? 'zh' : 'en';
+    const current = () => root.dataset.lang === 'zh' ? 'zh' : 'en';
     const apply = (lang, persist) => {
-      root.classList.remove('lang-en', 'lang-zh');
-      root.classList.add('lang-' + lang);
+      root.dataset.lang = lang;
       root.lang = lang === 'zh' ? 'zh-CN' : 'en';
       btn.textContent = lang === 'zh' ? 'EN' : '中文';
       document.querySelectorAll('[data-placeholder-zh]').forEach((el) => {

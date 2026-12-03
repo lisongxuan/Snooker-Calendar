@@ -196,7 +196,10 @@ def test_build_writes_health(site):
 
 def test_index_uses_auto_language_switch(site):
     html = (site.dist / "index.html").read_text(encoding="utf-8")
+    assert 'data-lang="en"' in html
     assert 'class="lang-en"' in html
     assert 'class="lang-zh"' in html
+    # Never put lang-zh on <html>: .lang-zh{display:none} would hide the document.
+    assert '<html lang="en" class="lang-' not in html
     assert 'id="lang-toggle"' in html
     assert 'sa-lang' in html

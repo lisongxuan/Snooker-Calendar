@@ -624,9 +624,9 @@ main { padding: 2.2rem 0 4rem; }
 .lang-en, .lang-zh { display: inline; }
 p.lang-en, h1.lang-en, h2.lang-en { display: block; }
 .lang-zh { display: none !important; }
-html.lang-zh .lang-en { display: none !important; }
-html.lang-zh .lang-zh { display: inline !important; }
-html.lang-zh p.lang-zh, html.lang-zh h1.lang-zh, html.lang-zh h2.lang-zh { display: block !important; }
+html[data-lang="zh"] .lang-en { display: none !important; }
+html[data-lang="zh"] .lang-zh { display: inline !important; }
+html[data-lang="zh"] p.lang-zh, html[data-lang="zh"] h1.lang-zh, html[data-lang="zh"] h2.lang-zh { display: block !important; }
 .lang-toggle { border: 1px solid rgba(255,255,255,.35); background: transparent; color: inherit; border-radius: .4rem; padding: .25rem .5rem; font: inherit; font-size: .8rem; cursor: pointer; }
 .lang-toggle:hover { background: rgba(255,255,255,.12); }
 .lede.lang-zh { margin-top: .55rem; font-size: .95rem; color: var(--muted); }
