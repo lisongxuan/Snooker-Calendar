@@ -503,6 +503,19 @@ def _site_meta(data: db.SiteData, base_url: str) -> dict[str, Any]:
             (context.match.last_modified for context in data.contexts),
             default="",
         )
+    snapshot_date = data.meta.get("as_of", "")
+    stale = False
+    age_hours = 0.0
+    reference = snapshot_date or last
+    if reference:
+        try:
+            parsed = datetime.fromisoformat(reference.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            age_hours = max(0.0, (datetime.now(timezone.utc) - parsed).total_seconds() / 3600)
+            stale = age_hours > 36
+        except ValueError:
+            stale = False
     return {
         "name": SITE_NAME,
         "version": SITE_VERSION,
@@ -512,6 +525,8 @@ def _site_meta(data: db.SiteData, base_url: str) -> dict[str, Any]:
         "season_label": data.season_label,
         "data_updated": last,
         "data_updated_human": human_datetime(last) if last else "never",
+        "data_stale": stale,
+        "data_age_hours": int(age_hours),
         "description": (
             "A static snooker almanac: player pages, event pages and "
             "subscribable ICS calendars."

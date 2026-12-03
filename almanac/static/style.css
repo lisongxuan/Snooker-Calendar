@@ -612,3 +612,7 @@ main { padding: 2.2rem 0 4rem; }
 .nav-zh { color: var(--muted); font-size: 0.78em; margin-left: 0.15rem; }
 .zh-inline { color: var(--muted); font-weight: 500; font-size: 0.62em; letter-spacing: 0.02em; margin-left: 0.35rem; }
 .lede.zh { margin-top: 0.55rem; font-size: 0.95rem; color: var(--muted); }
+
+/* Stale snapshot warning */
+.stale-banner { margin: .75rem 0 0; padding: .55rem .8rem; border: 1px solid #d9a441; border-radius: .5rem; background: #fff7e6; color: #6b4a00; font-size: .88rem; }
+@media (prefers-color-scheme: dark) { .stale-banner { background: #3a2a08; color: #ffe1a0; border-color: #8a6a20; } }
