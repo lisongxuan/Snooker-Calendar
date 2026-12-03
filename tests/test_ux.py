@@ -102,3 +102,42 @@ def test_rankings_css_keeps_points_visible_at_390px(site):
     assert ".rankings-table th:nth-child(4)" in css
     assert ".rankings-table .country" in css
     assert "white-space: normal" in css
+
+
+def test_player_tables_reflow_into_static_mobile_rows(site):
+    html = (site.dist / "players" / "ding-junhui.html").read_text(encoding="utf-8")
+    assert "table-wrap player-table-wrap player-schedule-wrap" in html
+    assert "table-wrap player-table-wrap player-recent-wrap" in html
+    # Scores are in the static HTML, not injected by JavaScript.
+    assert '<td class="cell-score">' in html
+    assert '<td class="cell-status">' in html
+    css = (site.dist / "assets" / "style.css").read_text(encoding="utf-8")
+    assert ".player-schedule-table tr" in css
+    assert ".player-recent-table tr" in css
+    assert "grid-template-areas:" in css
+    assert ".player-table-wrap .data-table" in css
+    assert "min-width: 0" in css
+    # The repeated per-table swipe strips are gone on player pages.
+    assert ".player-table-wrap::before" in css
+    assert "content: none" in css
+
+
+def test_mobile_player_search_is_sticky_and_has_top_link(site):
+    html = (site.dist / "index.html").read_text(encoding="utf-8")
+    assert 'href="#main"' in html
+    assert "回到顶部" in html
+    assert "Back to top" in html
+    # The existing 12+12 collapse control is preserved.
+    assert 'id="player-controls"' in html
+    assert 'aria-controls="player-grid"' in html
+    css = (site.dist / "assets" / "style.css").read_text(encoding="utf-8")
+    assert ".find-bar {\n    position: sticky;" in css
+    assert "grid-template-columns: minmax(0, 1fr) auto;" in css
+    assert ".grid-controls-backtop" in css
+
+
+def test_rankings_hint_is_off_when_the_table_fits(site):
+    css = (site.dist / "assets" / "style.css").read_text(encoding="utf-8")
+    assert ".rankings-table-wrap::before { display: none !important; }" in css
+    html = (site.dist / "rankings.html").read_text(encoding="utf-8")
+    assert "rankings-table-wrap" in html
