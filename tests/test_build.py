@@ -171,3 +171,12 @@ def test_index_has_player_and_event_filters(site):
     assert 'id="event-filter"' in html
     assert 'id="player-empty"' in html
     assert 'id="event-empty"' in html
+
+
+
+def test_custom_404_page(site):
+    path = site.dist / "404.html"
+    assert path.is_file()
+    html = path.read_text(encoding="utf-8")
+    assert "That page isn’t here" in html
+    assert 'name="robots" content="noindex,follow"' in html
