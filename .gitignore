@@ -4,6 +4,7 @@ __pycache__/
 *.pyo
 data/
 dist/
+dist-real/
 .pytest_cache/
 .coverage
 htmlcov/
