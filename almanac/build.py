@@ -34,7 +34,7 @@ from .models import (
 )
 
 SITE_NAME = "Snooker Almanac"
-SITE_VERSION = "0.4.1"
+SITE_VERSION = "0.4.2"
 DEFAULT_BASE_URL = "http://127.0.0.1:8091"
 SOURCE_URL = "https://www.snooker.org/"
 BUILD_MARKER = ".almanac-build"

@@ -1,3 +1,6 @@
+## 0.4.2 — 2026-12-04
+
+- RANKED 只统计有 position 的已发布球员；Shoot Out 日历事件固定 15 分钟；Round-Robin 标 Best of 4。
 ## 0.4.1 — 2026-12-04
 
 - in-progress 比赛不再计入 Played/Drawn；RANKED 改为实际发布排名数；sitemap 纳入有排名的无比赛球员。
