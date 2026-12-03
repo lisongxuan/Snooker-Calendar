@@ -46,7 +46,7 @@
   <section class="card" aria-labelledby="round-{{ round.round }}-heading">
     <div class="card-head">
       <div>
-        <p class="eyebrow">{{ round.info.best_of if round.info and round.info.best_of else "Round" }}</p>
+        <p class="eyebrow">{% if round.info and round.info.best_of %}{% if "women" in event.name|lower and ("group" in round.name|lower or "round-robin" in round.name|lower) %}Best of 3{% else %}{{ round.info.best_of }}{% endif %}{% else %}Round{% endif %}</p>
         <h2 id="round-{{ round.round }}-heading">{{ round.name }}</h2>
       </div>
       <span class="pill">{{ round.matches|length }} match{{ "" if round.matches|length == 1 else "es" }}</span>
