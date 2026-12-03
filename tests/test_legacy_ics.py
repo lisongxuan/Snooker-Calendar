@@ -124,16 +124,21 @@ def _events(blob: bytes) -> dict[str, Event]:
 # ---------------------------------------------------------------------------
 # UID + TBD + sequence
 # ---------------------------------------------------------------------------
-def test_shadow_keeps_uid_and_sequence_baseline():
+def test_unchanged_event_reuses_old_content_exactly_and_keeps_sequence():
     old_uid = "snooker-e100-r1-p1-p2@snooker-calendar"
     old = _old_component(
         old_uid,
         start="2026-01-01T10:00:00Z",
         end="2026-01-01T12:00:00Z",
-        summary="Old Alpha vs Beta | 2 - 1 | Test Event | Round 1",
-        description="old body",
+        summary="Alpha vs Beta | 2 - 1 | Test Event | Round 1",
+        description=(
+            "Player 1: Alpha\nPlayer 2: Beta\nEvent: Test Event\n"
+            "Round: Round 1\nStatus: Winner: Alpha\nData source: snooker.org"
+        ),
         sequence=5,
     )
+    old.add("location", "Table 1")
+    old.add("url", "https://example.test/match")
     body, stats = legacy_ics.build_player_shadow(
         _snapshot(),
         _old_feed(old),
@@ -144,13 +149,53 @@ def test_shadow_keeps_uid_and_sequence_baseline():
     assert stats["old"] == 1
     assert stats["generated"] == 1
     assert stats["intersection"] == 1
+    assert stats["unchanged"] == 1
+    assert stats["changed"] == 0
     assert stats["missing"] == []
     assert stats["extra"] == []
     assert stats["tbd_synthesized"] == []
     assert stats["sequence_mismatches"] == []
+    assert stats["sequence_bumped"] == []
+    assert stats["changed_events"] == []
+    assert stats["content_changed"] == []
+    assert stats["unchanged_content_diffs"] == []
     assert str(events[old_uid].get("SEQUENCE")) == "5"
-    assert stats["content_changed"] == [old_uid]
-    assert "DESCRIPTION" in stats["content_diff_properties"]
+    assert str(events[old_uid].get("SUMMARY")) == str(old.get("SUMMARY"))
+    assert str(events[old_uid].get("DESCRIPTION")) == str(old.get("DESCRIPTION"))
+    assert str(events[old_uid].get("DTEND")) == str(old.get("DTEND"))
+    assert str(events[old_uid].get("LOCATION")) == "Table 1"
+    assert str(events[old_uid].get("URL")) == "https://example.test/match"
+
+
+def test_score_change_rerenders_and_bumps_only_changed_event():
+    uid = "snooker-e100-r1-p1-p2@snooker-calendar"
+    old = _old_component(
+        uid,
+        start="2026-01-01T10:00:00Z",
+        end="2026-01-01T12:00:00Z",
+        summary="Alpha vs Beta | 2 - 0 | Test Event | Round 1",
+        description=(
+            "Player 1: Alpha\nPlayer 2: Beta\nEvent: Test Event\n"
+            "Round: Round 1\nStatus: Winner: Alpha\nData source: snooker.org"
+        ),
+        sequence=4,
+    )
+    body, stats = legacy_ics.build_player_shadow(
+        _snapshot(),
+        _old_feed(old),
+        1,
+        now=datetime(2026, 1, 2, tzinfo=timezone.utc),
+    )
+    events = _events(body)
+    assert stats["unchanged"] == 0
+    assert stats["changed"] == 1
+    assert stats["changed_by_reason"] == {"score": 1}
+    assert stats["sequence_bumped"] == [uid]
+    assert stats["content_changed"] == [uid]
+    assert stats["changed_events"][0]["reasons"] == ["score"]
+    assert "2 - 1" in str(events[uid].get("SUMMARY"))
+    assert str(events[uid].get("SEQUENCE")) == "5"
+    assert stats["unchanged_content_diffs"] == []
 
 
 def test_tbd_is_copied_with_old_uid_dtstart_summary_description():
@@ -216,27 +261,66 @@ def test_new_event_sequence_starts_at_one_and_is_reported_as_extra():
     assert stats["sequence_mismatches"] == []
 
 
-def test_bump_changed_increments_but_never_decreases():
+def test_format_only_difference_does_not_bump_or_change_content():
     uid = "snooker-e100-r1-p1-p2@snooker-calendar"
     old = _old_component(
         uid,
         start="2026-01-01T10:00:00Z",
         end="2026-01-01T12:00:00Z",
-        summary="old summary",
-        description="old body",
-        sequence=5,
+        summary="Alpha vs Beta | 2 - 1 | Test Event | Round 1",
+        description=(
+            "Player 1: Alpha\nPlayer 2: Beta\nEvent: Test Event\n"
+            "Round: Round 1\nStatus: Winner: Alpha\n"
+            "Some old-only formatting line\nData source: snooker.org"
+        ),
+        sequence=9,
     )
     body, stats = legacy_ics.build_player_shadow(
         _snapshot(),
         _old_feed(old),
         1,
         now=datetime(2026, 1, 2, tzinfo=timezone.utc),
-        bump_changed=True,
     )
     events = _events(body)
-    assert str(events[uid].get("SEQUENCE")) == "6"
-    assert stats["sequence_bumped"] == [uid]
-    assert stats["sequence_mismatches"] == []
+    assert stats["unchanged"] == 1
+    assert stats["changed"] == 0
+    assert stats["sequence_bumped"] == []
+    assert str(events[uid].get("SEQUENCE")) == "9"
+    assert str(events[uid].get("DESCRIPTION")) == str(old.get("DESCRIPTION"))
+
+
+def test_walkover_data_loss_preserves_old_event_without_bump():
+    uid = "snooker-e100-r1-p1-p2@snooker-calendar"
+    old = _old_component(
+        uid,
+        start="2026-01-01T10:00:00Z",
+        end="2026-01-01T12:00:00Z",
+        summary="Alpha vs Beta | 0 - 0 | Test Event | Round 1",
+        description=(
+            "Player 1: Alpha\nPlayer 2: Beta\nEvent: Test Event\n"
+            "Round: Round 1\nStatus: Winner: Alpha, Walkover: Alpha\n"
+            "Data source: snooker.org"
+        ),
+        sequence=2,
+    )
+    snapshot = _snapshot()
+    snapshot["matches"][0].update(
+        {"score1": 0, "score2": 0, "winner_id": 0, "walkover1": False, "walkover2": False}
+    )
+    body, stats = legacy_ics.build_player_shadow(
+        snapshot,
+        _old_feed(old),
+        1,
+        now=datetime(2026, 1, 2, tzinfo=timezone.utc),
+    )
+    events = _events(body)
+    assert stats["unchanged"] == 1
+    assert stats["changed"] == 0
+    assert stats["walkover_preserved"] == [uid]
+    assert stats["sequence_bumped"] == []
+    assert str(events[uid].get("SEQUENCE")) == "2"
+    assert str(events[uid].get("DESCRIPTION")) == str(old.get("DESCRIPTION"))
+    assert stats["unchanged_content_diffs"] == []
 
 
 def test_non_tbd_missing_is_not_synthesized():

@@ -10,10 +10,12 @@ current snapshot, while preserving the old Snooker Calendar contract:
 * SEQUENCE starts from the old feed's value for the same UID.  Events that do
   not exist in the old feed start at 1.  Nothing is allowed to decrease.
 
-Content changes are reported, not silently accepted.  By default the old
-SEQUENCE baseline is preserved even when the new renderer differs; pass
-``--bump-changed`` to increment changed events by one.  The production build,
-``almanac.ics`` and ``almanac.build`` are deliberately not imported here.
+Content is aligned conservatively: an old VEVENT is copied verbatim when its
+semantics are unchanged, and only a real semantic change is re-rendered with
+``SEQUENCE = old + 1``.  A snapshot that loses a walkover result preserves the
+old event and reports ``walkover_preserved`` instead of publishing a winner
+removal.  The production build, ``almanac.ics`` and ``almanac.build`` are
+deliberately not imported here.
 """
 from __future__ import annotations
 
@@ -39,12 +41,13 @@ LEGACY_REFRESH_HOURS = 3
 DEFAULT_SHADOW_DIR = "/tmp/legacy-shadow"
 DEFAULT_SHADOW_REPORT = "/tmp/legacy-shadow-report.json"
 VOLATILE_EVENT_PROPS = {b"DTSTAMP", b"LAST-MODIFIED", b"SEQUENCE"}
-CONTENT_PROPS = ("SUMMARY", "DESCRIPTION", "DTSTART", "DTEND", "STATUS", "LOCATION")
+CONTENT_PROPS = ("SUMMARY", "DESCRIPTION", "DTSTART", "DTEND", "STATUS", "LOCATION", "URL")
 CANCELLED_RE = re.compile(
     r"\b(?:cancel(?:led|ed|lation)?|void(?:ed)?|abandon(?:ed)?|scratched)\b",
     re.IGNORECASE,
 )
 TBD_RE = re.compile(r"\b(?:TBD|TBC|TBA)\b", re.IGNORECASE)
+SCORE_RE = re.compile(r"\|\s*(\d+)\s*-\s*(\d+)\s*\|")
 
 
 class LegacyShadowError(RuntimeError):
@@ -360,6 +363,7 @@ def _old_event_metadata(component: Event) -> dict[str, Any]:
         "end": end,
         "summary": str(component.get("SUMMARY") or ""),
         "description": str(component.get("DESCRIPTION") or ""),
+        "status": str(component.get("STATUS") or ""),
         "fingerprint": _vevent_fingerprint(component),
     }
 
@@ -367,6 +371,122 @@ def _old_event_metadata(component: Event) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # One-player shadow
 # ---------------------------------------------------------------------------
+def _norm_name(value: str) -> str:
+    import unicodedata
+
+    text = unicodedata.normalize("NFKD", str(value or "")).casefold()
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9]+", "", text)
+
+
+def _old_semantics(meta: Mapping[str, Any]) -> dict[str, Any]:
+    summary = str(meta.get("summary") or "")
+    description = str(meta.get("description") or "")
+    parsed = compat.parse_legacy_uid(str(meta.get("uid") or ""))
+    score_match = SCORE_RE.search(summary)
+    winner_match = re.search(r"Winner:\s*(.+?)(?:\n|$)", description)
+    winner_name = winner_match.group(1).strip() if winner_match else ""
+    # Legacy descriptions put ", Walkover: <name>" after the winner, and also
+    # use "Last, First" for surname-first players.  Only strip the walkover
+    # suffix; keep the name comma.
+    winner_name = re.split(r",\s*Walkover:", winner_name, maxsplit=1)[0].strip()
+    return {
+        "parsed": parsed,
+        "score": [int(score_match.group(1)), int(score_match.group(2))] if score_match else None,
+        "winner": winner_name,
+        "walkover": "Walkover:" in description,
+        "cancelled": "CANCELLED" in str(meta.get("status") or "").upper()
+        or "[CANCELLED]" in summary,
+        "unfinished": "Match Unfinished" in description,
+        "start": meta.get("start"),
+        "end": meta.get("end"),
+    }
+
+
+def _semantic_changes(
+    match: Mapping[str, Any],
+    meta: Mapping[str, Any],
+    players: Mapping[int, Mapping[str, Any]],
+) -> tuple[list[str], dict[str, Any]]:
+    """Return (reasons, detail) only for real semantic changes.
+
+    Formatting differences (surname order, description layout, URL wording) are
+    deliberately *not* changes: the old VEVENT is reused for those.
+    """
+    old = _old_semantics(meta)
+    parsed = old["parsed"] or {}
+    reasons: list[str] = []
+    detail: dict[str, Any] = {}
+
+    old_pair = list(parsed.get("player_ids") or [])
+    new_pair = sorted(
+        [_as_int(match.get("player1_id")) or 0, _as_int(match.get("player2_id")) or 0]
+    )
+    if old_pair and old_pair != new_pair:
+        reasons.append("players")
+        detail["players"] = {"old": old_pair, "new": new_pair}
+
+    if parsed.get("round") is not None and parsed.get("round") != _as_int(match.get("round")):
+        reasons.append("round")
+        detail["round"] = {"old": parsed.get("round"), "new": _as_int(match.get("round"))}
+
+    if old["score"] is not None:
+        new_score = [_as_int(match.get("score1")) or 0, _as_int(match.get("score2")) or 0]
+        if old["score"] != new_score:
+            reasons.append("score")
+            detail["score"] = {"old": old["score"], "new": new_score}
+
+    old_winner = _norm_name(old["winner"])
+    new_winner_name = _winner_name(match, players)
+    new_winner = _norm_name(new_winner_name)
+    if (old_winner or new_winner) and old_winner != new_winner:
+        reasons.append("winner")
+        detail["winner"] = {"old": old["winner"], "new": new_winner_name}
+
+    old_walkover = bool(old["walkover"])
+    new_walkover = bool(match.get("walkover1") or match.get("walkover2"))
+    if old_walkover != new_walkover:
+        reasons.append("walkover")
+        detail["walkover"] = {"old": old_walkover, "new": new_walkover}
+
+    old_cancelled = bool(old["cancelled"])
+    new_cancelled = _match_cancelled(match)
+    if old_cancelled != new_cancelled:
+        reasons.append("status")
+        detail["status"] = {"old_cancelled": old_cancelled, "new_cancelled": new_cancelled}
+
+    old_unfinished = bool(old["unfinished"])
+    new_status = _as_int(match.get("status")) or 0
+    new_unfinished = new_status in (1, 2)
+    if old_unfinished != new_unfinished:
+        reasons.append("status")
+        detail.setdefault("status", {}).update(
+            {"old_unfinished": old_unfinished, "new_status": new_status}
+        )
+
+    old_start = old["start"]
+    new_start = _match_start(match)
+    if old_start != new_start:
+        reasons.append("time")
+        detail.setdefault("time", {})["start"] = {
+            "old": _iso_utc(old_start),
+            "new": _iso_utc(new_start),
+        }
+
+    old_end = old["end"]
+    new_end = _parse_iso(match.get("ended_at"))
+    if old_end != new_end:
+        reasons.append("time")
+        detail.setdefault("time", {})["end"] = {
+            "old": _iso_utc(old_end),
+            "new": _iso_utc(new_end),
+        }
+
+    # Keep a stable, readable reason order even when several fields changed.
+    order = ["players", "round", "score", "winner", "walkover", "status", "time", "new"]
+    return sorted(set(reasons), key=order.index), detail
+
+
 @dataclass
 class ShadowPlayerResult:
     player_id: int
@@ -374,13 +494,20 @@ class ShadowPlayerResult:
     old: int
     generated: int
     intersection: int
+    unchanged: int = 0
+    changed: int = 0
+    new: int = 0
+    walkover_preserved: list[str] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
     extra: list[str] = field(default_factory=list)
     tbd_synthesized: list[str] = field(default_factory=list)
     sequence_bumped: list[str] = field(default_factory=list)
     sequence_mismatches: list[dict[str, Any]] = field(default_factory=list)
     content_changed: list[str] = field(default_factory=list)
+    changed_events: list[dict[str, Any]] = field(default_factory=list)
+    changed_by_reason: Counter[str] = field(default_factory=Counter)
     content_diff_properties: Counter[str] = field(default_factory=Counter)
+    unchanged_content_diffs: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -396,13 +523,20 @@ class ShadowPlayerResult:
             "old": self.old,
             "generated": self.generated,
             "intersection": self.intersection,
+            "unchanged": self.unchanged,
+            "changed": self.changed,
+            "new": self.new,
+            "walkover_preserved": sorted(self.walkover_preserved),
             "missing": sorted(self.missing),
             "extra": sorted(self.extra),
             "tbd_synthesized": sorted(self.tbd_synthesized),
             "sequence_bumped": sorted(self.sequence_bumped),
             "sequence_mismatches": self.sequence_mismatches,
             "content_changed": sorted(self.content_changed),
+            "changed_events": self.changed_events,
+            "changed_by_reason": dict(sorted(self.changed_by_reason.items())),
             "content_diff_properties": dict(sorted(self.content_diff_properties.items())),
+            "unchanged_content_diffs": sorted(self.unchanged_content_diffs),
             "warnings": list(self.warnings),
         }
 
@@ -413,12 +547,16 @@ def build_player_shadow(
     player_id: int,
     *,
     now: datetime | None = None,
-    bump_changed: bool = False,
 ) -> tuple[bytes, dict[str, Any]]:
     """Render one legacy player's shadow ICS and compare it with the old feed.
 
-    Returns ``(ics_bytes, stats)``.  TBD-only old events are copied verbatim
-    from the old feed so their UID/DTSTART/SUMMARY/DESCRIPTION cannot drift.
+    The rule is deliberately conservative: an old VEVENT is copied verbatim
+    whenever its *semantics* are unchanged.  Only a real score/winner/status/
+    player/round/time change is re-rendered and sequence-bumped.  Formatting
+    differences must never create a calendar update.
+
+    TBD-only old events are always copied verbatim.  Non-TBD old-only events
+    are reported as missing and are not fabricated.
     """
     pid = _as_int(player_id)
     if pid is None:
@@ -452,48 +590,86 @@ def build_player_shadow(
         uid = _match_uid(match)
         if uid in generated:
             raise LegacyShadowError(f"duplicate generated UID {uid} for player {pid}")
-        old = old_meta.get(uid)
-        old_sequence = old["sequence"] if old else 0
-        sequence = old_sequence if old else 1
-        if old is None:
-            sequence = max(1, sequence)
+        old_component = old_components.get(uid)
+        if old_component is None:
+            event = _render_match_vevent(
+                match, players=players, events=events, sequence=1, now=stamp
+            )
+            generated[uid] = event
+            result.new += 1
+            result.changed_by_reason["new"] += 1
+            continue
+
+        meta = old_meta[uid]
+        reasons, detail = _semantic_changes(match, meta, players)
+        # The snapshot importer currently drops walkover flags (and therefore
+        # the winner).  That is a representation/data-quality regression, not a
+        # real match change: preserve the old VEVENT instead of publishing a
+        # "winner removed" update.  Score/time/player changes still win.
+        walkover_preserved = (
+            "walkover" in reasons
+            and bool((detail.get("walkover") or {}).get("old"))
+            and not bool((detail.get("walkover") or {}).get("new"))
+            and not str((detail.get("winner") or {}).get("new") or "").strip()
+        )
+        if walkover_preserved:
+            reasons = [reason for reason in reasons if reason not in {"winner", "walkover"}]
+            if not reasons:
+                generated[uid] = copy.deepcopy(old_component)
+                result.unchanged += 1
+                result.walkover_preserved.append(uid)
+                continue
+        if not reasons:
+            # Unchanged semantics: reuse the old VEVENT byte-for-byte, including
+            # SUMMARY/DESCRIPTION/DTEND/LOCATION/URL/DTSTAMP/SEQUENCE.
+            generated[uid] = copy.deepcopy(old_component)
+            result.unchanged += 1
+            differing = [
+                prop
+                for prop in CONTENT_PROPS
+                if _property_bytes(generated[uid], prop) != _property_bytes(old_component, prop)
+            ]
+            if differing:
+                result.unchanged_content_diffs.append(uid)
+            continue
+
+        old_sequence = int(meta["sequence"])
+        new_sequence = old_sequence + 1
         event = _render_match_vevent(
-            match,
-            players=players,
-            events=events,
-            sequence=sequence,
-            now=stamp,
+            match, players=players, events=events, sequence=new_sequence, now=stamp
         )
         generated[uid] = event
-        if old is not None:
-            if _vevent_fingerprint(event) != old["fingerprint"]:
-                result.content_changed.append(uid)
-                old_component = old_components[uid]
-                for prop in CONTENT_PROPS:
-                    if _property_bytes(event, prop) != _property_bytes(old_component, prop):
-                        result.content_diff_properties[prop] += 1
-                if bump_changed:
-                    event["SEQUENCE"] = old_sequence + 1
-                    sequence = old_sequence + 1
-                    result.sequence_bumped.append(uid)
-            if sequence < old_sequence:
-                result.sequence_mismatches.append(
-                    {"uid": uid, "old": old_sequence, "new": sequence, "reason": "decrease"}
-                )
-        elif sequence < 1:
-            result.sequence_mismatches.append(
-                {"uid": uid, "old": None, "new": sequence, "reason": "new-below-one"}
-            )
+        result.changed += 1
+        result.changed_by_reason.update(reasons)
+        result.sequence_bumped.append(uid)
+        result.content_changed.append(uid)
+        property_diffs = [
+            prop
+            for prop in CONTENT_PROPS
+            if _property_bytes(event, prop) != _property_bytes(old_component, prop)
+        ]
+        for prop in property_diffs:
+            result.content_diff_properties[prop] += 1
+        result.changed_events.append(
+            {
+                "uid": uid,
+                "reasons": reasons,
+                "detail": detail,
+                "old_sequence": old_sequence,
+                "new_sequence": new_sequence,
+                "content_diff_properties": property_diffs,
+            }
+        )
 
     # TBD rows are the one part of the old contract the snapshot cannot derive.
     # Copy the complete old VEVENT so UID/DTSTART/SUMMARY/DESCRIPTION stay exact.
     for uid in sorted(set(old_components) - set(generated)):
-        old = old_meta[uid]
-        is_tbd = bool(TBD_RE.search(old["summary"]) or TBD_RE.search(old["description"]))
+        meta = old_meta[uid]
+        is_tbd = bool(TBD_RE.search(meta["summary"]) or TBD_RE.search(meta["description"]))
         if not is_tbd:
             result.missing.append(uid)
             continue
-        if old["start"] is None:
+        if meta["start"] is None:
             result.missing.append(uid)
             result.warnings.append(f"TBD UID {uid} has no DTSTART; copied component is unsafe")
             continue
@@ -549,7 +725,6 @@ def generate_shadow(
     out_dir: str | Path,
     *,
     now: datetime | None = None,
-    bump_changed: bool = False,
     unavailable: Mapping[int, str] | None = None,
 ) -> dict[str, Any]:
     document = compat.load_snapshot(snapshot)
@@ -567,9 +742,7 @@ def generate_shadow(
         if pid in failures:
             continue
         try:
-            body, stats = build_player_shadow(
-                document, feeds[pid], pid, now=stamp, bump_changed=bump_changed
-            )
+            body, stats = build_player_shadow(document, feeds[pid], pid, now=stamp)
         except (LegacyShadowError, compat.CompatError) as exc:
             failures[pid] = str(exc)
             continue
@@ -579,12 +752,29 @@ def generate_shadow(
     old_total = sum(int(item["old"]) for item in audits)
     generated_total = sum(int(item["generated"]) for item in audits)
     intersection_total = sum(int(item["intersection"]) for item in audits)
+    unchanged_total = sum(int(item["unchanged"]) for item in audits)
+    changed_total = sum(int(item["changed"]) for item in audits)
+    new_total = sum(int(item["new"]) for item in audits)
+    walkover_preserved = [
+        dict(player_id=player["player_id"], uid=uid)
+        for player in audits
+        for uid in player["walkover_preserved"]
+    ]
+    walkover_preserved_unique = len({item["uid"] for item in walkover_preserved})
     missing = sorted({uid for item in audits for uid in item["missing"]})
     extra = sorted({uid for item in audits for uid in item["extra"]})
     sequence_mismatches = [
         dict(item, player_id=player["player_id"])
         for player in audits
         for item in player["sequence_mismatches"]
+    ]
+    changed_by_reason: Counter[str] = Counter()
+    for item in audits:
+        changed_by_reason.update(item.get("changed_by_reason") or {})
+    changed_events = [
+        dict(event, player_id=player["player_id"], player_name=player["player_name"])
+        for player in audits
+        for event in player["changed_events"]
     ]
     content_changed = [
         dict(player_id=player["player_id"], uid=uid)
@@ -593,10 +783,19 @@ def generate_shadow(
     ]
     tbd_total = sum(len(item["tbd_synthesized"]) for item in audits)
     uid_clean = sum(1 for item in audits if not item["missing"] and not item["extra"])
-    content_clean = sum(1 for item in audits if not item["content_changed"])
+    content_clean = sum(
+        1
+        for item in audits
+        if not item["changed"] and not item["new"] and not item["unchanged_content_diffs"]
+    )
     property_totals: Counter[str] = Counter()
     for item in audits:
         property_totals.update(item.get("content_diff_properties") or {})
+    unchanged_content_diffs = [
+        dict(player_id=player["player_id"], uid=uid)
+        for player in audits
+        for uid in player["unchanged_content_diffs"]
+    ]
 
     return {
         "schema_version": 1,
@@ -611,7 +810,11 @@ def generate_shadow(
                 1
                 for player in document.get("players", []) or []
                 if isinstance(player, Mapping)
-                and _as_int((player.get("ranking") or {}).get("position") if isinstance(player.get("ranking"), Mapping) else None)
+                and _as_int(
+                    (player.get("ranking") or {}).get("position")
+                    if isinstance(player.get("ranking"), Mapping)
+                    else None
+                )
             ),
             "events": len(document.get("events", []) or []),
             "matches": len(document.get("matches", []) or []),
@@ -628,10 +831,18 @@ def generate_shadow(
             "missing": len(missing),
             "extra": len(extra),
             "coverage": (intersection_total / old_total) if old_total else 1.0,
+            "unchanged": unchanged_total,
+            "changed": changed_total,
+            "new": new_total,
+            "walkover_preserved": len(walkover_preserved),
+            "walkover_preserved_unique": walkover_preserved_unique,
             "tbd_synthesized": tbd_total,
+            "sequence_bumped": changed_total,
             "sequence_mismatches": len(sequence_mismatches),
-            "content_changed": len(content_changed),
+            "content_changed": changed_total,
+            "changed_by_reason": dict(sorted(changed_by_reason.items())),
             "content_diff_properties": dict(sorted(property_totals.items())),
+            "unchanged_content_diffs": len(unchanged_content_diffs),
             "uid_clean_feeds": uid_clean,
             "feeds_with_uid_diffs": len(audits) - uid_clean,
             "content_clean_feeds": content_clean,
@@ -640,9 +851,10 @@ def generate_shadow(
         "missing": missing,
         "extra": extra,
         "sequence_mismatches": sequence_mismatches,
-        # Full list can be huge; keep a representative sample in the JSON and
-        # put the exact count in totals for the report.
         "content_changed_sample": content_changed[:50],
+        "changed_events_sample": changed_events[:50],
+        "walkover_preserved_sample": walkover_preserved[:50],
+        "unchanged_content_diffs": unchanged_content_diffs,
         "players": audits,
     }
 
@@ -658,18 +870,27 @@ def render_summary(report: Mapping[str, Any]) -> str:
         f"intersection: {totals.get('intersection', 0)}",
         f"  missing: {totals.get('missing', 0)}  extra: {totals.get('extra', 0)}  "
         f"coverage: {totals.get('coverage', 0):.1%}",
+        f"  unchanged: {totals.get('unchanged', 0)}  changed: {totals.get('changed', 0)}  "
+        f"new: {totals.get('new', 0)}  walkover preserved: "
+        f"{totals.get('walkover_preserved', 0)}",
         f"  TBD synthesized: {totals.get('tbd_synthesized', 0)}  "
-        f"sequence mismatches: {totals.get('sequence_mismatches', 0)}  "
-        f"content changed: {totals.get('content_changed', 0)}",
+        f"sequence bumped: {totals.get('sequence_bumped', 0)}  "
+        f"sequence mismatches: {totals.get('sequence_mismatches', 0)}",
+        f"  changed by reason: "
+        + ", ".join(
+            f"{key}={value}"
+            for key, value in (totals.get("changed_by_reason") or {}).items()
+        ),
+        f"  content property diffs: "
+        + ", ".join(
+            f"{key}={value}"
+            for key, value in (totals.get("content_diff_properties") or {}).items()
+        ),
+        f"  unchanged content diffs: {totals.get('unchanged_content_diffs', 0)}",
         f"  UID-clean feeds: {totals.get('uid_clean_feeds', 0)}  "
         f"feeds with UID diffs: {totals.get('feeds_with_uid_diffs', 0)}",
         f"  content-clean feeds: {totals.get('content_clean_feeds', 0)}  "
         f"feeds with content changes: {totals.get('feeds_with_content_changes', 0)}",
-        f"  content property diffs: "
-        + ", ".join(
-            f"{key}={value}"
-            for key, value in (totals.get('content_diff_properties') or {}).items()
-        ),
     ]
     failures = report.get("failures") or []
     if failures:
@@ -699,11 +920,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=15.0)
     parser.add_argument("--retries", type=int, default=2)
     parser.add_argument("--delay", type=float, default=0.15)
-    parser.add_argument(
-        "--bump-changed",
-        action="store_true",
-        help="increment SEQUENCE for UIDs whose rendered content differs from the old feed",
-    )
     parser.add_argument("--json", action="store_true", help="print the full JSON report to stdout")
     args = parser.parse_args(argv)
 
@@ -744,7 +960,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             snapshot,
             feeds,
             args.out,
-            bump_changed=args.bump_changed,
             unavailable=errors,
         )
     except (compat.CompatError, LegacyShadowError) as exc:
