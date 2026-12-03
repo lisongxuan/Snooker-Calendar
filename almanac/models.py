@@ -384,6 +384,11 @@ class RoundInfo:
         """
         if not self.distance or self.distance < 1:
             return ""
+        name = self.display_name.casefold()
+        # Championship League / group-stage round-robin matches are best of 4
+        # even though the source "Distance" is 3 (2-2 draws are valid).
+        if "round-robin" in name or "group" in name:
+            return "Best of 4"
         return f"Best of {self.distance * 2 - 1}"
 
 
