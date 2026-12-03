@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }}</title>
+  <meta name="description" content="{{ page.description }}">
+  <link rel="canonical" href="{{ page.canonical }}">
+  <meta property="og:type" content="{{ page.og_type|default('website') }}">
+  <meta property="og:title" content="{{ page.title }}">
+  <meta property="og:description" content="{{ page.description }}">
+  <meta property="og:url" content="{{ page.canonical }}">
+  <meta property="og:site_name" content="{{ site.name }}">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="{{ root }}assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ root }}assets/style.css">
+  {% if json_ld %}<script type="application/ld+json">{{ json_ld }}</script>{% endif %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="{{ root }}index.html">
+        <span class="brand-ball" aria-hidden="true"></span>
+        <span class="brand-text">Snooker <em>Almanac</em></span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="{{ root }}index.html#players">Players</a>
+        <a href="{{ root }}index.html#events">Events</a>
+        <a href="{{ root }}index.html#subscribe">Subscribe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-copy">
+        <p class="source">Data source: snooker.org <a href="{{ site.source_url }}" rel="noopener">(snooker.org)</a></p>
+        <p>Non-commercial use with attribution. Snooker data © snooker.org. Times are UTC; rankings and match data may be delayed.</p>
+      </div>
+      <p class="build-info">{{ site.name }} v{{ site.version }} · Data updated {{ site.data_updated_human }}</p>
+    </div>
+  </footer>
+</body>
+</html>

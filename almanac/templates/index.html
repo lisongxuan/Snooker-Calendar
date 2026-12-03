@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">{{ site.season_label }} · Snooker calendar</p>
+    <h1>Every match.<br><span>One almanac.</span></h1>
+    <p class="lede">
+      Player pages, event draws, and subscribable calendars — built from an
+      offline snapshot, never from your browser.
+    </p>
+    <div class="actions">
+      <a class="button" href="#players">Browse players</a>
+      <a class="button ghost" href="#subscribe">How subscriptions work</a>
+    </div>
+  </div>
+  <dl class="hero-stats" aria-label="Site statistics">
+    <div><dt>Players</dt><dd>{{ counts.players }}</dd></div>
+    <div><dt>Events</dt><dd>{{ counts.events }}</dd></div>
+    <div><dt>Matches</dt><dd>{{ counts.matches }}</dd></div>
+    <div><dt>Ranked</dt><dd>{{ counts.ranked }}</dd></div>
+  </dl>
+</section>
+
+<section class="section" aria-labelledby="upcoming-heading">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">On the table</p>
+      <h2 id="upcoming-heading">Upcoming matches</h2>
+    </div>
+    <p class="section-note">All times UTC. Subscribe below to get them in your calendar.</p>
+  </div>
+  {% if upcoming %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <th scope="col">Match</th>
+          <th scope="col">Event</th>
+          <th scope="col">Round</th>
+          <th scope="col">Table</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for ctx in upcoming %}
+        <tr>
+          <td class="nowrap">{{ ctx.start_dt|human_datetime }}</td>
+          <td>
+            {% if ctx.player1 %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
+            <span class="vs">vs</span>
+            {% if ctx.player2 %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
+          </td>
+          <td><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.name }}</a></td>
+          <td>{{ ctx.round_name }}</td>
+          <td>{% if ctx.match.table_no %}Table {{ ctx.match.table_no }}{% else %}TBC{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No upcoming matches in this snapshot.</p>
+  {% endif %}
+</section>
+
+<section class="section" id="players" aria-labelledby="players-heading">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Follow the players</p>
+      <h2 id="players-heading">Player pages</h2>
+    </div>
+    <p class="section-note">Rankings, form, head-to-head records and a personal ICS feed.</p>
+  </div>
+  <div class="card-grid player-grid">
+    {% for item in players %}
+    <article class="player-card">
+      <div class="player-card-top">
+        <span class="rank-badge">{% if item.ranking and item.ranking.position %}#{{ item.ranking.position }}{% else %}—{% endif %}</span>
+        <span class="country">{{ item.player.country_code or item.player.nationality or "—" }}</span>
+      </div>
+      <h3><a href="{{ root }}players/{{ item.player.slug }}.html">{{ item.player.name }}</a></h3>
+      {% if item.player.name_zh %}<p class="zh">{{ item.player.name_zh }}</p>{% endif %}
+      {% if item.next_match %}
+      <p class="card-next">
+        Next: {{ item.next_match.start_dt|human_datetime }}<br>
+        vs {{ item.next_opponent.name if item.next_opponent else "TBD" }}
+      </p>
+      {% elif item.ranking and item.ranking.position %}
+      <p class="card-next">World ranking #{{ item.ranking.position }}</p>
+      {% else %}
+      <p class="card-next">No matches in this snapshot</p>
+      {% endif %}
+      <div class="card-actions player-card-actions">
+        <a class="text-link" href="{{ root }}players/{{ item.player.slug }}.html">View profile →</a>
+        <a class="text-link" href="{{ root }}ics/{{ item.player.slug }}.ics">.ics</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section" id="events" aria-labelledby="events-heading">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">The calendar</p>
+      <h2 id="events-heading">Events</h2>
+    </div>
+    <p class="section-note">Draws, results and a feed for the whole tournament.</p>
+  </div>
+  <div class="card-grid event-grid">
+    {% for item in events %}
+    <article class="event-card">
+      <div class="event-card-top">
+        <span class="pill {{ item.status_class }}">{{ item.status_label }}</span>
+        <span class="country">{{ item.event.country }}</span>
+      </div>
+      <h3><a href="{{ root }}events/{{ item.event.slug }}.html">{{ item.event.name }}</a></h3>
+      <p class="event-dates">{{ item.event.date_range }}</p>
+      {% if item.event.location %}<p class="event-venue">{{ item.event.location }}</p>{% endif %}
+      <p class="event-meta">{{ item.match_count }} matches · {{ item.participants }} players</p>
+      <div class="card-actions">
+        <a class="text-link" href="{{ root }}events/{{ item.event.slug }}.html">Draw &amp; results →</a>
+        <a class="text-link" href="{{ root }}ics/event-{{ item.event.slug }}.ics">.ics</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section" aria-labelledby="recent-heading">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Latest results</p>
+      <h2 id="recent-heading">Recent matches</h2>
+    </div>
+  </div>
+  {% if recent %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <th scope="col">Match</th>
+          <th scope="col">Score</th>
+          <th scope="col">Event</th>
+          <th scope="col">Round</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for ctx in recent %}
+        <tr>
+          <td class="nowrap">{{ ctx.start_dt|human_datetime }}</td>
+          <td>
+            {% if ctx.player1 %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
+            <span class="vs">vs</span>
+            {% if ctx.player2 %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
+          </td>
+          <td><strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong></td>
+          <td><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.name }}</a></td>
+          <td>{{ ctx.round_name }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No completed matches in this snapshot.</p>
+  {% endif %}
+</section>
+
+<section class="section subscribe-section" id="subscribe" aria-labelledby="subscribe-heading">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Calendar feeds</p>
+      <h2 id="subscribe-heading">Put snooker in your calendar</h2>
+    </div>
+  </div>
+  <div class="steps">
+    <article class="step">
+      <span class="step-number">01</span>
+      <h3>Pick a player or event</h3>
+      <p>Every player page and every event page has its own <code>.ics</code> feed. Choose the slice you care about.</p>
+    </article>
+    <article class="step">
+      <span class="step-number">02</span>
+      <h3>Subscribe to the feed</h3>
+      <p>Use the <code>webcal://</code> button on Apple Calendar, or paste the <code>https://</code> URL into Google Calendar, Outlook, or any app that supports ICS subscriptions.</p>
+    </article>
+    <article class="step">
+      <span class="step-number">03</span>
+      <h3>Stay up to date</h3>
+      <p>Match times, scores and table numbers update when the site is rebuilt. Each match has a stable UID and its own <code>SEQUENCE</code>, so only changed matches refresh.</p>
+    </article>
+  </div>
+  <p class="callout">
+    This is a non-commercial project. Data is sourced from snooker.org and
+    attributed here. Please do not scrape upstream from this site; all pages
+    and feeds are generated from an offline snapshot.
+  </p>
+</section>
+{% endblock %}
