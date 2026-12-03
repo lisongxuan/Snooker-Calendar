@@ -537,6 +537,10 @@ class MatchContext:
 
     @property
     def duration_hours(self) -> float:
+        # Shoot Out is a 15-minute clock format; the source DTEND is a session
+        # block (3h), which would make 58 calendars overlap.
+        if "shoot out" in (self.event.short_name or self.event.name).casefold():
+            return 0.25
         distance = self.round_info.distance if self.round_info else None
         if distance and distance > 0:
             # ``distance`` is frames to win; a best-of-N match has 2N-1 frames
