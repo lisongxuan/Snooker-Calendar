@@ -255,7 +255,7 @@ def test_real_player_page_without_rankings_is_clear(real_build):
     assert "Season record" in html
     assert "<dd>2</dd>" in html  # two finished matches
     # The event is still live; a player's schedule pill must not say Completed.
-    assert '<span class="pill live">Live</span>' in html
+    assert '<span class="pill live"><span class="lang-en">Live</span>' in html
     assert '<span class="pill completed">' not in html
 
     payload = _json_ld(html)

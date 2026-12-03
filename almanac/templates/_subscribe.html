@@ -1,0 +1,42 @@
+{% macro feed_box(feed_url, feed_path, feed_webcal, google_calendar_url, root) %}
+<div class="feed-box">
+  <div class="feed-actions">
+    <a class="button full" href="{{ root }}{{ feed_path }}"><span class="lang-en">Download .ics</span><span class="lang-zh">下载 .ics</span></a>
+    <a class="button full google-calendar" href="{{ google_calendar_url }}" target="_blank" rel="noopener"><span class="lang-en">Add to Google Calendar</span><span class="lang-zh">添加到 Google 日历</span></a>
+    <a class="button ghost full" href="{{ feed_webcal }}"><span class="lang-en">Open webcal:// (Apple Calendar)</span><span class="lang-zh">打开 webcal://（Apple 日历）</span></a>
+  </div>
+
+  <div class="copy-feed">
+    <input class="feed-url-input" type="text" value="{{ feed_url }}" readonly aria-label="Calendar feed URL" data-feed-url>
+    <button class="button ghost copy-feed-button" type="button" data-copy-feed>
+      <span class="lang-en">Copy feed URL</span><span class="lang-zh">复制订阅链接</span>
+    </button>
+  </div>
+  <div class="copy-status-wrap">
+    <p class="copy-status" data-copy-status="ok" role="status" aria-live="polite" hidden><span class="lang-en">Feed URL copied to clipboard.</span><span class="lang-zh">订阅链接已复制。</span></p>
+    <p class="copy-status" data-copy-status="manual" role="status" aria-live="polite" hidden><span class="lang-en">The URL is selected — press Ctrl/Cmd+C to copy.</span><span class="lang-zh">链接已选中，请按 Ctrl/Cmd+C 复制。</span></p>
+  </div>
+
+  <div class="subscribe-help">
+    <p class="eyebrow"><span class="lang-en">How to subscribe</span><span class="lang-zh">订阅说明</span></p>
+    <ul class="subscribe-help-list">
+      <li>
+        <strong>Apple Calendar</strong>
+        <span class="lang-en">Tap “Open webcal://”, or choose File → New Calendar Subscription and paste the URL.</span>
+        <span class="lang-zh">点“打开 webcal://”，或在“文件 → 新建日历订阅”中粘贴链接。</span>
+      </li>
+      <li>
+        <strong>Google Calendar</strong>
+        <span class="lang-en">Use “Add to Google Calendar”, or Other calendars → From URL and paste the https link.</span>
+        <span class="lang-zh">点“添加到 Google 日历”，或在“其他日历 → 通过网址添加”中粘贴 https 链接。</span>
+      </li>
+      <li>
+        <strong>Outlook</strong>
+        <span class="lang-en">Add calendar → Subscribe from web, then paste the https link.</span>
+        <span class="lang-zh">“添加日历 → 从 Web 订阅”，然后粘贴 https 链接。</span>
+      </li>
+    </ul>
+    <p class="small"><span class="lang-en">Each match has a stable UID and its own SEQUENCE, so your calendar updates changed matches without creating duplicates. Times are UTC and localise in your calendar app.</span><span class="lang-zh">每场比赛都有稳定的 UID 和独立的 SEQUENCE，日历只会更新有变化的比赛，不会重复创建。时间为 UTC，日历应用会按本地时区显示。</span></p>
+  </div>
+</div>
+{% endmacro %}

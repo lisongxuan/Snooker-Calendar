@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "_subscribe.html" import feed_box %}
 {% block content %}
 <nav class="breadcrumbs" aria-label="Breadcrumb">
-  <a href="{{ root }}index.html">Home</a>
+  <a href="{{ root }}index.html"><span class="lang-en">Home</span><span class="lang-zh">首页</span></a>
   <span aria-hidden="true">/</span>
-  <a href="{{ root }}index.html#events">Events</a>
+  <a href="{{ root }}index.html#events"><span class="lang-en">Events</span><span class="lang-zh">赛事</span></a>
   <span aria-hidden="true">/</span>
   <span aria-current="page">{{ event.name }}</span>
 </nav>
@@ -17,25 +18,26 @@
     <h1>{{ event.name }}{% if event.name_zh %} <span class="zh">{{ event.name_zh }}</span>{% endif %}</h1>
     <p class="event-dates">{{ event.date_range }}</p>
     <ul class="facts">
-      {% if event.venue %}<li><span>Venue</span> {{ event.venue }}</li>{% endif %}
-      {% if event.city or event.country %}<li><span>Location</span> {{ event.location }}</li>{% endif %}
+      {% if event.venue %}<li><span><span class="lang-en">Venue</span><span class="lang-zh">场馆</span></span> {{ event.venue }}</li>{% endif %}
+      {% if event.city or event.country %}<li><span><span class="lang-en">Location</span><span class="lang-zh">地点</span></span> {{ event.location }}</li>{% endif %}
       {% if event.defending_champion and event.defending_champion|string != "0" %}<li><span><span class="lang-en">Defending champion</span><span class="lang-zh">卫冕冠军</span></span> {{ event.defending_champion }}</li>{% endif %}
-      {% if event.num_competitors %}<li><span>Competitors</span> {{ event.num_competitors }}</li>{% endif %}
-      {% if event.tour %}<li><span>Tour</span> {{ event.tour }}</li>{% endif %}
+      {% if event.num_competitors %}<li><span><span class="lang-en">Competitors</span><span class="lang-zh">参赛人数</span></span> {{ event.num_competitors }}</li>{% endif %}
+      {% if event.tour %}<li><span><span class="lang-en">Tour</span><span class="lang-zh">巡回赛</span></span> {{ event.tour }}</li>{% endif %}
     </ul>
-    <p class="status-line"><span class="pill {{ status_class }}">{{ status_label }}</span>
-      {% if match_count %}<span class="muted">{{ match_count }} match{{ "" if match_count == 1 else "es" }} · {{ finished_count }} completed{% if no_result_count %} · {{ no_result_count }} no result{% endif %}{% if live_count %} · {{ live_count }} in progress{% endif %} · {{ upcoming_count }} upcoming</span>{% else %}<span class="muted">No matches in this snapshot</span>{% endif %}
+    <p class="status-line"><span class="pill {{ status_class }}"><span class="lang-en">{{ status_label }}</span><span class="lang-zh">{{ status_label|status_zh }}</span></span>
+      {% if match_count %}<span class="muted">
+        <span class="lang-en">{{ match_count }} match{{ "" if match_count == 1 else "es" }} · {{ finished_count }} completed{% if no_result_count %} · {{ no_result_count }} no result{% endif %}{% if live_count %} · {{ live_count }} in progress{% endif %} · {{ upcoming_count }} upcoming</span>
+        <span class="lang-zh">{{ match_count }} 场 · {{ finished_count }} 场已结束{% if no_result_count %} · {{ no_result_count }} 场无结果{% endif %}{% if live_count %} · {{ live_count }} 场进行中{% endif %} · {{ upcoming_count }} 场即将开始</span>
+      </span>{% else %}<span class="muted"><span class="lang-en">No matches in this snapshot</span><span class="lang-zh">当前快照没有比赛</span></span>{% endif %}
     </p>
   </div>
   <aside class="event-subscribe">
     <p class="eyebrow"><span class="lang-en">Event feed</span><span class="lang-zh">赛事订阅</span></p>
     {% if match_count %}
-    <p>Subscribe to the whole tournament. Every match keeps its stable UID, so the feed updates without duplicating events.</p>
-    <a class="button full" href="{{ root }}ics/event-{{ event.slug }}.ics"><span class="lang-en">Download .ics</span><span class="lang-zh">下载 .ics</span></a>
-    <a class="button ghost full" href="{{ site.webcal_base }}/ics/event-{{ event.slug }}.ics">Open webcal://</a>
-    <p class="feed-url"><code>{{ feed_url }}</code></p>
+    <p><span class="lang-en">Subscribe to the whole tournament. Every match keeps its stable UID, so the feed updates without duplicating events.</span><span class="lang-zh">订阅整项赛事。每场比赛都有稳定的 UID，更新时不会重复创建日历事件。</span></p>
+    {{ feed_box(feed_url, feed_path, feed_webcal, google_calendar_url, root) }}
     {% else %}
-    <p>No matches are scheduled yet, so the event feed is not advertised. It will appear after the next snapshot import.</p>
+    <p><span class="lang-en">No matches are scheduled yet, so the event feed is not advertised. It will appear after the next snapshot import.</span><span class="lang-zh">还没有安排比赛，因此暂不提供赛事订阅；下一次快照导入后会出现。</span></p>
     {% endif %}
   </aside>
 </section>
@@ -43,13 +45,20 @@
 {% if rounds %}
 <div class="round-stack">
   {% for round in rounds %}
+  {% set round_best_of = round.info.best_of if round.info and round.info.best_of else "" %}
+  {% if round_best_of and "women" in event.name|lower and ("group" in round.name|lower or "round-robin" in round.name|lower) %}
+    {% set round_best_of = "Best of 3" %}
+  {% endif %}
   <section class="card" aria-labelledby="round-{{ round.round }}-heading">
     <div class="card-head">
       <div>
-        <p class="eyebrow">{% if round.info and round.info.best_of %}{% if "women" in event.name|lower and ("group" in round.name|lower or "round-robin" in round.name|lower) %}Best of 3{% else %}{{ round.info.best_of }}{% endif %}{% else %}Round{% endif %}</p>
-        <h2 id="round-{{ round.round }}-heading">{{ round.name }}</h2>
+        <p class="eyebrow">
+          <span class="lang-en">{% if round_best_of %}{{ round_best_of }}{% else %}Round {{ round.round }}{% endif %}</span>
+          <span class="lang-zh">{% if round_best_of %}{{ round_best_of|best_of_zh }}{% else %}第 {{ round.round }} 轮{% endif %}</span>
+        </p>
+        <h2 id="round-{{ round.round }}-heading"><span class="lang-en">{{ round.name }}</span><span class="lang-zh">{{ round.name|round_name_zh }}</span></h2>
       </div>
-      <span class="pill">{{ round.matches|length }} match{{ "" if round.matches|length == 1 else "es" }}</span>
+      <span class="pill"><span class="lang-en">{{ round.matches|length }} match{{ "" if round.matches|length == 1 else "es" }}</span><span class="lang-zh">{{ round.matches|length }} 场</span></span>
     </div>
     <div class="table-wrap">
       <table class="data-table">
@@ -63,16 +72,17 @@
         </thead>
         <tbody>
         {% for ctx in round.matches %}
+          {% set row_status = "No result" if (status_label is defined and status_label == "Completed" and ctx.is_upcoming) else ctx.match.status_text %}
           <tr>
             <td class="nowrap"><time datetime="{{ ctx.start_at }}">{{ ctx.start_dt|human_datetime }}</time></td>
             <td>
               {% if ctx.player1 and not ctx.player1.is_placeholder %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
               <span class="vs">vs</span>
               {% if ctx.player2 and not ctx.player2.is_placeholder %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
-              {% if ctx.match.estimated %}<span class="muted small">estimated time</span>{% endif %}
+              {% if ctx.match.estimated %}<span class="muted small"><span class="lang-en">estimated time</span><span class="lang-zh">时间待定</span></span>{% endif %}
             </td>
             <td><strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong></td>
-            <td><span class="status-text">{% if status_label is defined and status_label == "Completed" and ctx.is_upcoming %}No result{% else %}{{ ctx.match.status_text }}{% endif %}</span></td>
+            <td><span class="status-text"><span class="lang-en">{{ row_status }}</span><span class="lang-zh">{{ row_status|status_zh }}</span></span></td>
           </tr>
         {% endfor %}
         </tbody>
@@ -88,10 +98,10 @@
 <section class="section" aria-labelledby="participants-heading">
   <div class="section-head">
     <div>
-      <p class="eyebrow">In the draw</p>
+      <p class="eyebrow"><span class="lang-en">In the draw</span><span class="lang-zh">签表</span></p>
       <h2 id="participants-heading"><span class="lang-en">Players</span><span class="lang-zh">球员</span></h2>
     </div>
-    <p class="section-note">{{ participants|length }} player{{ "" if participants|length == 1 else "s" }} in this snapshot.</p>
+    <p class="section-note"><span class="lang-en">{{ participants|length }} player{{ "" if participants|length == 1 else "s" }} in this snapshot.</span><span class="lang-zh">当前快照共 {{ participants|length }} 名球员。</span></p>
   </div>
   {% if participants %}
   <div class="participant-grid">
@@ -110,5 +120,5 @@
   {% endif %}
 </section>
 
-<p class="back-link"><a class="text-link" href="{{ root }}index.html#events">← All events</a></p>
+<p class="back-link"><a class="text-link" href="{{ root }}index.html#events"><span class="lang-en">← All events</span><span class="lang-zh">← 全部赛事</span></a></p>
 {% endblock %}
