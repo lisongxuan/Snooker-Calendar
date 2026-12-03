@@ -773,7 +773,10 @@ def build_site(
                 "players": len(site_players),
                 "events": len(data.events),
                 "matches": len(data.contexts),
-                "ranked": sum(1 for player in site_players if data.rankings.get(player.id)),
+                "ranked": sum(
+                    1 for player in site_players
+                    if data.rankings.get(player.id) and data.rankings[player.id].position
+                ),
             },
             players=player_summaries,
             active_players=[item for item in player_summaries if item["match_count"] > 0],
