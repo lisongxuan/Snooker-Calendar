@@ -1,4 +1,4 @@
-# 兼容层复跑报告：0.5.0 后只剩 TBD 缺口
+# 兼容层复跑报告：walkover parser 修复后仍只剩 TBD 缺口
 
 > 状态：**非 TBD missing = 0，extra = 0；只剩 18 个 TBD 占位。**
 >
@@ -6,15 +6,15 @@
 > 范围：只读旧 API / 旧 ICS；未部署、未改服务器、未改 `build.py`、未改 ICS 生成器、未改 fixture。
 > 本轮只更新本报告；`almanac/compat.py` 与 `tests/test_compat.py` 沿用已提交版本。
 
-## 0. 可复现性（pin 到 0.5.0 fixture）
+## 0. 可复现性（pin 到 walkover parser 修复后的 fixture）
 
 | 项 | 值 |
 |---|---|
-| 提交 | `2ca4abf`（0.5.0，retain matches with one unknown side） |
+| 提交 | `89991f4`（fix walkover names/flags；fixture 246/1,673） |
 | 文件 | `fixtures/production_snapshot.json` |
-| SHA-256 | `ea7901eba2a41e3cdbe6e90efc54d45694a127445ff640b82e62c6789495f499` |
+| SHA-256 | `fab066ed3f4ff377e4b4e697fed2c2b787db46a2b928fd1d65863bea98c79446` |
 | 规模 | 246 players / 128 ranked / 83 events / **1,673 matches** |
-| `generated_at` | `2026-12-03T17:48:59Z` |
+| `generated_at` | `2026-12-03T19:09:28Z` |
 | 旧 feed | **128 请求，128 成功**（player 18 现在返回空 ICS，0 VEVENT） |
 | 旧 feed 抓取 | 其余 127 个于 2026-12-04 01:00–01:03 +08 串行抓取；player 18 于本轮补抓（空 ICS） |
 
@@ -24,10 +24,12 @@
   --players all \
   --ics-dir /tmp/legacy-ics \
   --timeout 15 --retries 2 \
-  --out /tmp/compat-050.json
+  --out /tmp/compat-walkover.json
 ```
 
 报告数字只对这个 blob 可复现；fixture 再变时先核对 SHA-256。
+
+walkover parser 修复（`89991f4`）只改变 VEVENT 内容，不改变 UID 集合；与 `2ca4abf` 相比，本报告的 UID 数字完全一致：`3,114 / 3,096 / 18 / 0`（old/new/missing/extra），128/128 feed、110 clean、18 个 TBD gap。
 
 ## 1. 结论先行
 
@@ -262,7 +264,7 @@
 
 本轮 18 个 missing 全部是 TBD；**没有一场是“双方都非 Top128”**，也没有“Top128 球员的真实比赛缺失”。
 
-旧 feed 都属于 128 个 rankings 球员，所以旧 feed 内每场至少一端是 Top128；0.5.0 已能把非 Top128 对手 materialize 出来。Top128 覆盖的真实限制只剩前瞻性的新比赛（双方都非 Top128），不影响现有订阅兼容。
+旧 feed 都属于 128 个 rankings 球员，所以旧 feed 内每场至少一端是 Top128；0.5.0/0.6.x 已能把非 Top128 对手 materialize 出来。Top128 覆盖的真实限制只剩前瞻性的新比赛（双方都非 Top128），不影响现有订阅兼容。
 
 ## 6. 能否进入 Phase 2
 
@@ -325,4 +327,4 @@
 
 `almanac/compat.py` 的 `legacy_uid()` 严格复刻旧 UID：球员对排序、`n{Number}` / `m{MatchID}` fallback、`r0`、>190 字符的 `h{sha256[:32]}`。`audit_player_feed()` 解析旧 VEVENT 与快照，输出 `old/new/intersection/missing/extra` 及明细；`build_report()` 聚合并用跨 feed 证据解释 alias。
 
-测试：`pytest tests/test_compat.py` 15 passed；全仓 `pytest -q` 91 passed（本轮复跑时）。
+测试：`pytest tests/test_compat.py` 15 passed；全仓 `pytest -q` 118 passed（本轮复跑时）。
