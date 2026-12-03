@@ -1,6 +1,6 @@
 # Snooker Almanac · 斯诺克年鉴
 
-**在线测试预览（服务器，非本地）：<https://snookerapis.arkady14.fun/almanac/>**
+**在线测试预览（服务器，非本地，每日 23:30 CST 自动更新）：<https://snookerapis.arkady14.fun/almanac/>**
 
 [English](README.md) · **中文**
 
