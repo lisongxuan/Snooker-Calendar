@@ -616,3 +616,6 @@ main { padding: 2.2rem 0 4rem; }
 /* Stale snapshot warning */
 .stale-banner { margin: .75rem 0 0; padding: .55rem .8rem; border: 1px solid #d9a441; border-radius: .5rem; background: #fff7e6; color: #6b4a00; font-size: .88rem; }
 @media (prefers-color-scheme: dark) { .stale-banner { background: #3a2a08; color: #ffe1a0; border-color: #8a6a20; } }
+
+.event-card[hidden] { display:none !important; }
+.extend, .extend .filter { margin-top: .25rem; }

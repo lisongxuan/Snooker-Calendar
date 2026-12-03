@@ -115,9 +115,13 @@
     </div>
     <p class="section-note">Draws, results and a feed for the whole tournament.</p>
   </div>
+  <label class="filter">
+    <span>Filter events</span>
+    <input id="event-filter" type="search" placeholder="Type an event…" autocomplete="off" spellcheck="false">
+  </label>
   <div class="card-grid event-grid">
     {% for item in events %}
-    <article class="event-card">
+    <article class="event-card" data-name="{{ item.event.name|lower }} {{ (item.event.name_zh or '')|lower }}">
       <div class="event-card-top">
         <span class="pill {{ item.status_class }}">{{ item.status_label }}</span>
         <span class="country">{{ item.event.country }}</span>
@@ -222,6 +226,22 @@
     }
     if (empty) empty.hidden = visible !== 0;
   });
+
+  const eventInput = document.getElementById('event-filter');
+  const eventCards = Array.from(document.querySelectorAll('.event-card'));
+  const eventEmpty = document.getElementById('event-empty');
+  if (eventInput) {
+    eventInput.addEventListener('input', () => {
+      const q = eventInput.value.trim().toLowerCase();
+      let visible = 0;
+      for (const card of eventCards) {
+        const show = q === '' || card.dataset.name.includes(q);
+        card.hidden = !show;
+        if (show) visible += 1;
+      }
+      if (eventEmpty) eventEmpty.hidden = visible !== 0;
+    });
+  }
 })();
 </script>
 {% endblock %}
