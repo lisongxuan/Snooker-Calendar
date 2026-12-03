@@ -28,7 +28,8 @@ and 328 ICS feeds. See [deploy/DATA-PIPELINE.md](deploy/DATA-PIPELINE.md).
 
 ## What you get
 
-- `dist/index.html` — season overview, upcoming matches, players and events.
+- `dist/index.html` — season overview, a Beijing-time **Tonight / This week**
+  block, upcoming matches, players and events.
 - `dist/rankings.html` — all 128 ranked players in position order, with
   tied positions (e.g. `T126`), player links, and an `ItemList` JSON-LD.
 - `dist/players/{slug}.html` — ranking (or an explicit "no ranking data in
@@ -318,10 +319,11 @@ changes, UID stability/collisions, event-vs-player VEVENT equality, cancelled
 matches, page content, JSON-LD, sitemap/robots, rankings and ties, subscription
 links/copy fallback, bilingual detail labels, CLI smoke tests, live guard rails,
 the trimmed real UK snapshot, and the rate limiter with an injected clock (no
-real sleeps or network). Current run: **136 passed**. Coverage includes the
+real sleeps or network). Current run: **147 passed**. Coverage includes the
 top-64/Chinese/women/event Chinese-name table, NFKC/NFD search folding,
 nickname hits in the built HTML, English-primary titles with Chinese subtitles,
-JSON-LD `alternateName`, mobile table/search regressions, and a full production
+JSON-LD `alternateName`, mobile table/search regressions, the Beijing-time
+Tonight/This-week windows and caps, and a full production
 build (246 players / 1,673 matches / 328 feeds).
 
 ## Limitations (v0.1)
