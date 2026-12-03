@@ -49,6 +49,35 @@ Both feeds are projections of the same `matches` rows and call the same VEVENT
 generator, so a match has the same `UID` and `SEQUENCE` in the player feed and
 the event feed.
 
+## Chinese names, nicknames and search
+
+`almanac/name_zh.py` is a curated Simplified-Chinese overlay for Chinese snooker
+fans. It contains **114 player entries** (all top-64 ranked men, all mainland
+China and Hong Kong players in the snapshot, leading women players) and **29
+base event entries** plus deterministic qualifier/group variants. For example:
+`Ronnie O'Sullivan` → 罗尼·奥沙利文 (火箭), `Judd Trump` → 贾德·特鲁姆普 (小特),
+`Ding Junhui` → 丁俊晖, `UK Championship` → 英锦赛, `International Championship`
+→ 国锦赛.
+
+- Every entry carries a `source` (`人工整理`, `Wikipedia` or `官方中文名`).
+  Ambiguous newcomers are omitted rather than guessed; the build then keeps the
+  English name only.
+- `almanac.build` applies the overlay **in memory**. SQLite rows, slugs, UIDs,
+  ICS titles/descriptions and English headings are untouched. This is why the
+  production counts stay 246 players / 83 events / 1,673 matches / 328 feeds.
+- English remains the canonical page name: `<title>`, `<h1>` and JSON-LD `name`
+  stay English, while the Chinese name appears as the `<h1>` subtitle, card
+  line, meta-description hint and JSON-LD `alternateName`.
+- Search normalises with NFKC (full-width), NFKD (accents), case-fold and
+  whitespace collapsing. A punctuation-free CJK alias is added automatically,
+  so `罗尼奥沙利文` still finds `罗尼·奥沙利文`. Nicknames (火箭, 小特, 塞大师,
+  巫师, 金左手, 萝卜, 魔术师, 小钢炮, 比利时子弹, 囧哥) and Chinese event
+  abbreviations (英锦赛, 国锦赛, 世锦赛) work in the home, rankings and event
+  filters. The existing 12+12 collapsed grids still auto-expand on search.
+
+The overlay is generated at build time only; it does not modify the fixture,
+the import pipeline or any legacy/compat code.
+
 ## Quick start
 
 The repository is developed with Python 3.11:
@@ -143,6 +172,7 @@ not part of the runtime, and the original repository was not modified.
 | --- | --- |
 | `almanac/db.py` | SQLite connection, `PRAGMA user_version` migrations, read projections. |
 | `almanac/models.py` | Dataclasses and pure time/status/slug helpers. |
+| `almanac/name_zh.py` | Curated Chinese display names, nicknames and event aliases (`source` on every entry). |
 | `almanac/snapshot.py` | Fixture validation, transactional upsert, content hashing, live adapter + rate gate. |
 | `almanac/ics.py` | Canonical VEVENT renderer and both calendar feeds. |
 | `almanac/build.py` | Jinja2 rendering, JSON-LD, sitemap, robots, assets, atomic writes. |
@@ -284,14 +314,24 @@ changes, UID stability/collisions, event-vs-player VEVENT equality, cancelled
 matches, page content, JSON-LD, sitemap/robots, rankings and ties, subscription
 links/copy fallback, bilingual detail labels, CLI smoke tests, live guard rails,
 the trimmed real UK snapshot, and the rate limiter with an injected clock (no
-real sleeps or network). Current run: **108 passed**.
+real sleeps or network). Current run: **131 passed**. Coverage includes the
+top-64/Chinese/women/event Chinese-name table, NFKC/NFD search folding,
+nickname hits in the built HTML, English-primary titles with Chinese subtitles,
+JSON-LD `alternateName`, and a full production build (246 players / 1,673
+matches / 328 feeds).
 
 ## Limitations (v0.1)
 
 - Single snapshot / mostly single season at a time. Multi-season archives can be
   added later by ingesting more events; the pages already group by event.
 - UI labels are bilingual (English/Chinese) on the main navigation and detail
-  pages; upstream player/event names stay English unless `name_zh` exists.
+  pages. Upstream player/event names stay English as the canonical title, with a
+  curated Chinese subtitle/alias where `almanac/name_zh.py` has a confirmed
+  entry. Ambiguous newcomers are left in English rather than guessed.
+- The Chinese overlay is editorial data, not machine translation; corrections
+  are a one-line change in `almanac/name_zh.py` plus a test.
+- Nicknames are only display/search aliases. They never replace the English
+  player name or become the page's unique title.
 - No live frame-by-frame scores, betting odds, ticketing or accounts.
 - No player photos or event logos (copyright unclear). Initials/flags only.
 - Qualification rounds and multi-session scheduling are represented as ordinary
@@ -309,7 +349,7 @@ real sleeps or network). Current run: **108 passed**.
 
 ```
 almanac/               application package
-  db.py  models.py  snapshot.py  ics.py  build.py  cli.py
+  db.py  models.py  snapshot.py  ics.py  build.py  cli.py  name_zh.py
   templates/           Jinja2 templates
   static/              style.css, favicon.svg
 fixtures/              offline snapshots (sample + trimmed real UK fixture)

@@ -26,6 +26,15 @@
 
 **不调用 snooker.org**，因此不会和线上日历争抢 2 次/分钟的配额。日常更新建议每天只读生产端点一次，失败则保留上一版。
 
+## 中文名、绰号与搜索
+
+`almanac/name_zh.py` 是人工整理的中文展示/搜索层：**114 名球员**（排名前 64 的男球员、快照内全部中国大陆/香港球员、女子名将）和 **29 项基础赛事**（另自动派生资格赛/小组赛）。例如 `Ronnie O'Sullivan` → 罗尼·奥沙利文（火箭）、`Judd Trump` → 贾德·特鲁姆普（小特）、`Ding Junhui` → 丁俊晖、`UK Championship` → 英锦赛、`International Championship` → 国锦赛。
+
+- 每条都有 `source`（`人工整理` / `Wikipedia` / `官方中文名`）；不确定的新人不写，页面保留英文，不猜译。
+- 构建时只做**内存注入**：不写 SQLite、不改 slug/UID/ICS、不覆盖英文主名；生产数量保持 246 球员 / 83 赛事 / 1,673 场 / 328 条 ICS。
+- 英文仍是 `<title>`、`<h1>`、JSON-LD `name` 的主名；中文作为 h1 副标题、卡片中文行、meta description 提示和 JSON-LD `alternateName`。
+- 搜索归一化 NFKC（全角）/ NFKD（变音）/ 大小写 / 空白，并自动加入无间隔号别名，输入 `罗尼奥沙利文` 也能命中 `罗尼·奥沙利文`；火箭、小特、塞大师、巫师、金左手、萝卜、魔术师、小钢炮、比利时子弹、囧哥，以及英锦赛、国锦赛、世锦赛等中文简称，在首页、排行榜、赛事筛选都可命中。原有 12+12 折叠在搜索时自动展开的行为保持不变。
+
 ## 快速开始
 
 ```bash
@@ -99,6 +108,7 @@ dist-prod/  index.html · rankings.html · players/*.html · events/*.html · ic
 - `almanac/import_prod.py`：生产 ICS/players → 快照
 - `almanac/snapshot.py`：快照校验/幂等导入
 - `almanac/build.py`：页面、排行榜、JSON-LD、sitemap、robots、404
+- `almanac/name_zh.py`：人工整理中文名/绰号/赛事别名（每条带 source）
 - `almanac/ics.py`：稳定 UID/SEQUENCE 的 ICS
 - `almanac/templates/`、`almanac/static/`：Jinja2 + 单 CSS
 
@@ -115,13 +125,14 @@ dist-prod/  index.html · rankings.html · players/*.html · events/*.html · ic
 .venv/bin/python -m pytest -q
 ```
 
-当前 **108 passed**：真实 UK fixture、快照幂等、页面/JSON-LD、ICS 解析与一致 UID、排行榜/并列、订阅链接与复制回退、详情页中文标签、空态、404、生产快照解析（不联网）。
+当前 **131 passed**：真实 UK fixture、快照幂等、页面/JSON-LD、ICS 解析与一致 UID、排行榜/并列、订阅链接与复制回退、详情页中文标签、空态、404、生产快照解析（不联网），以及 top 64/中国球员/女子/赛事中文覆盖、NFKC/NFD 搜索归一化、绰号命中、英文主标题 + 中文副标题、JSON-LD `alternateName` 和完整生产构建（246/1,673/328）。
 
 ## 限制
 
 - 这是**静态快照**，不是实时比分；默认不做 live 同步。
 - 排名只来自生产 players API 的 top 128；资格赛球员无排名。
-- 导航与详情页静态标签已双语；上游球员/赛事名保留英文（有 `name_zh` 时显示中文名）。
+- 导航与详情页静态标签已双语；上游球员/赛事名保留英文主名，`almanac/name_zh.py` 有人工确认条目时显示中文副标题/别名；不确定的新人不猜译。
+- 中文名/绰号只做展示与搜索别名，不替代英文主名，也不作为页面唯一标题。
 - 未实际部署；DNS/证书/cron 需要人工审查。
 - 非商业 + 署名；snooker.org 数据版权归其所有。
 
@@ -130,7 +141,7 @@ dist-prod/  index.html · rankings.html · players/*.html · events/*.html · ic
 ```
 almanac/            # CLI、快照、构建、ICS、模板、静态资源
 fixtures/           # 真实/示例快照
-tests/              # 108 个离线测试
+tests/              # 131 个离线测试
 deploy/             # nginx/systemd/更新/健康检查/数据管线
 dist-prod/          # 构建产物（gitignore）
 ```
