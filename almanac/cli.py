@@ -522,6 +522,8 @@ def cmd_import_production(args: argparse.Namespace) -> int:
         season=args.season,
         players_json=Path(args.players_json) if args.players_json else None,
         retry_missing=not args.no_retry_missing,
+        refresh=getattr(args, "refresh", False),
+        skip_players=getattr(args, "skip_player", []),
     )
     print(json.dumps(stats, ensure_ascii=False, indent=2, default=str))
     return 0
@@ -581,6 +583,8 @@ def build_parser() -> argparse.ArgumentParser:
     prod.add_argument("--site-base", default="https://snookeralmanac.arkady14.site")
     prod.add_argument("--season", type=int, default=2026)
     prod.add_argument("--no-retry-missing", action="store_true")
+    prod.add_argument("--refresh", action="store_true", help="re-fetch every player ICS")
+    prod.add_argument("--skip-player", action="append", type=int, default=[], metavar="ID")
     prod.set_defaults(func=cmd_import_production)
 
     build_parser = subparsers.add_parser("build", help="render the static site and ICS feeds")
