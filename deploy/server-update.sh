@@ -22,4 +22,7 @@ cp -a dist-next "$RELEASES/$TS"
 chmod -R a+rX "$RELEASES/$TS"
 ln -sfn "$RELEASES/$TS" "$SITE.new"
 mv -Tf "$SITE.new" "$SITE"
+# Keep a bounded number of releases; the current symlink always points at the newest.
+KEEP=${KEEP:-14}
+ls -1dt "$RELEASES"/* 2>/dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -rf
 echo "published $TS -> $SITE"
