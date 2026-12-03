@@ -39,7 +39,9 @@
     }
     const isWord = (ch) => word ? word.test(ch) : /[0-9a-zA-Z\u00c0-\uffff]/.test(ch);
     window.saFold = (value) => {
-      let text = String(value || '').normalize('NFD').replace(marks, '');
+      // NFKC folds full-width letters/digits; NFD + marks folds accents.
+      let text = String(value || '')
+        .normalize('NFKC').normalize('NFD').replace(marks, '');
       text = text.toLowerCase()
         .replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/đ/g, 'd')
         .replace(/ð/g, 'd').replace(/þ/g, 'th').replace(/ß/g, 'ss')

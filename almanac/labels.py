@@ -350,10 +350,12 @@ def search_key(value: str | None) -> str:
 
     The JS filter applies the same folding to the query.  Accents, apostrophes
     and punctuation are ignored, so ``michal szubarczyk`` matches
-    ``Michał Szubarczyk`` and ``o connor`` matches ``Joe O'Connor``.  CJK text
-    is kept intact.
+    ``Michał Szubarczyk`` and ``o connor`` matches ``Joe O'Connor``.  NFKC runs
+    first so full-width letters/digits fold too.  CJK text is kept intact.
     """
-    text = unicodedata.normalize("NFKD", str(value or "")).translate(_FOLD_CHARS)
+    text = unicodedata.normalize(
+        "NFKD", unicodedata.normalize("NFKC", str(value or ""))
+    ).translate(_FOLD_CHARS)
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
     text = " ".join(
         "".join(ch if ch.isalnum() else " " for ch in text).casefold().split()

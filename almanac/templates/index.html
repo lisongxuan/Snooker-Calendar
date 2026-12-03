@@ -33,12 +33,12 @@
   <div class="find-copy">
     <p class="eyebrow"><span class="lang-en">Quick find</span><span class="lang-zh">快速查找</span></p>
     <h2 id="find-heading"><span class="lang-en">Find a player</span><span class="lang-zh">找球员</span></h2>
-    <p class="small"><span class="lang-en">Chinese or English name, with or without accents. The list below stays complete for search engines; results appear as you type.</span><span class="lang-zh">输入中文名或英文名；大小写、重音和撇号都能匹配。下方列表会即时筛选并自动展开。</span></p>
+    <p class="small"><span class="lang-en">Chinese or English name, nickname or common alias, with or without accents. The list below stays complete for search engines; results appear as you type.</span><span class="lang-zh">输入中文名、英文名或常用绰号；大小写、全角/半角、重音和撇号都能匹配。下方列表会即时筛选并自动展开。</span></p>
   </div>
   <div class="find-control">
     <label class="filter" for="player-filter">
       <span class="visually-hidden"><span class="lang-en">Search players</span><span class="lang-zh">搜索球员</span></span>
-      <input id="player-filter" type="search" placeholder="Type a name…" data-placeholder-en="Type a name…" data-placeholder-zh="输入球员名…" autocomplete="off" spellcheck="false" aria-controls="player-grid" aria-describedby="player-count">
+      <input id="player-filter" type="search" placeholder="Type a name…" data-placeholder-en="Type a name or nickname…" data-placeholder-zh="输入球员中文名/英文名/绰号…" autocomplete="off" spellcheck="false" aria-controls="player-grid" aria-describedby="player-count">
     </label>
     <p class="filter-status" id="player-count" role="status" aria-live="polite">
       <span class="lang-en">{{ players|length }} players</span><span class="lang-zh">共 {{ players|length }} 名球员</span>
@@ -141,7 +141,7 @@
   </div>
   <div class="card-grid player-grid is-collapsed" id="player-grid">
     {% for item in players %}
-    <article class="player-card{% if loop.index > 12 %} card-extra{% endif %}" data-search="{{ (item.player.name ~ ' ' ~ (item.player.name_zh or '') ~ ' ' ~ (item.player.country_code or '') ~ ' ' ~ (item.player.nationality or '') ~ ' ' ~ ((item.player.country_code or item.player.nationality or '')|country_zh))|search_key }}">
+    <article class="player-card{% if loop.index > 12 %} card-extra{% endif %}" data-search="{{ (item.player.search_text ~ ' ' ~ (item.player.country_code or '') ~ ' ' ~ (item.player.nationality or '') ~ ' ' ~ ((item.player.country_code or item.player.nationality or '')|country_zh))|search_key }}">
       <div class="player-card-top">
         {% if item.ranking and item.ranking.position %}<span class="rank-badge">{{ item.rank_label or ("#" ~ item.ranking.position) }}</span>{% endif %}
         <span class="country"><span class="lang-en">{{ item.player.country_code or item.player.nationality or "—" }}</span><span class="lang-zh">{{ ((item.player.country_code or item.player.nationality or "")|country_zh) or "—" }}</span></span>
@@ -171,7 +171,7 @@
       <span class="toggle-less"><span class="lang-en">Show fewer</span><span class="lang-zh">收起</span></span>
     </button>
   </div>
-  <p class="empty" id="player-empty" hidden role="status" aria-live="polite"><span class="lang-en">No players match that filter.</span><span class="lang-zh">没有匹配的球员。</span></p>
+  <p class="empty" id="player-empty" hidden role="status" aria-live="polite"><span class="lang-en">No players match that filter. Try a Chinese name, English name or common nickname.</span><span class="lang-zh">没有匹配的球员，试试中文名、英文名或常用绰号。</span></p>
 </section>
 
 <section class="section" id="events" aria-labelledby="events-heading">
@@ -184,19 +184,20 @@
   </div>
   <label class="filter" for="event-filter">
     <span><span class="lang-en">Filter events</span><span class="lang-zh">筛选赛事</span></span>
-    <input id="event-filter" type="search" placeholder="Type an event…" data-placeholder-en="Type an event…" data-placeholder-zh="输入赛事名…" autocomplete="off" spellcheck="false" aria-controls="event-grid" aria-describedby="event-count">
+    <input id="event-filter" type="search" placeholder="Type an event…" data-placeholder-en="Type a Chinese or English event…" data-placeholder-zh="输入赛事中文名或英文名…" autocomplete="off" spellcheck="false" aria-controls="event-grid" aria-describedby="event-count">
   </label>
   <p class="filter-status" id="event-count" role="status" aria-live="polite">
     <span class="lang-en">{{ events|length }} events</span><span class="lang-zh">共 {{ events|length }} 项赛事</span>
   </p>
   <div class="card-grid event-grid is-collapsed" id="event-grid">
     {% for item in events %}
-    <article class="event-card{% if loop.index > 12 %} card-extra{% endif %}" data-search="{{ (item.event.name ~ ' ' ~ (item.event.name_zh or '') ~ ' ' ~ (item.event.country or '') ~ ' ' ~ (item.event.country|country_zh) ~ ' ' ~ (item.event.city or '') ~ ' ' ~ (item.event.venue or '') ~ ' ' ~ (item.event.location or ''))|search_key }}">
+    <article class="event-card{% if loop.index > 12 %} card-extra{% endif %}" data-search="{{ (item.event.search_text ~ ' ' ~ (item.event.country or '') ~ ' ' ~ (item.event.country|country_zh) ~ ' ' ~ (item.event.city or '') ~ ' ' ~ (item.event.venue or '') ~ ' ' ~ (item.event.location or ''))|search_key }}">
       <div class="event-card-top">
         <span class="pill {{ item.status_class }}"><span class="lang-en">{{ item.status_label }}</span><span class="lang-zh">{{ item.status_label|status_zh }}</span></span>
         <span class="country"><span class="lang-en">{{ item.event.country or "—" }}</span><span class="lang-zh">{{ (item.event.country|country_zh) or "—" }}</span></span>
       </div>
       <h3><a href="{{ root }}events/{{ item.event.slug }}.html">{{ item.event.name }}</a></h3>
+      {% if item.event.name_zh %}<p class="zh">{{ item.event.name_zh }}</p>{% endif %}
       <p class="event-dates"><span class="lang-en">{{ item.event.date_range }}</span><span class="lang-zh">{{ item.event.start_date|date_range_zh(item.event.end_date) }}</span></p>
       {% if item.event.location %}
       <p class="event-venue"><span class="lang-en">{{ item.event.location }}</span><span class="lang-zh">{{ [item.event.venue, item.event.city, item.event.country|country_zh]|select|join(" · ") }}</span></p>
@@ -215,7 +216,7 @@
       <span class="toggle-less"><span class="lang-en">Show fewer</span><span class="lang-zh">收起</span></span>
     </button>
   </div>
-  <p class="empty" id="event-empty" hidden role="status" aria-live="polite"><span class="lang-en">No events match that filter.</span><span class="lang-zh">没有匹配的赛事。</span></p>
+  <p class="empty" id="event-empty" hidden role="status" aria-live="polite"><span class="lang-en">No events match that filter. Try a Chinese name, English name or common abbreviation.</span><span class="lang-zh">没有匹配的赛事，试试中文名、英文名或常用简称（如英锦赛、国锦赛）。</span></p>
 </section>
 
 <section class="section" aria-labelledby="recent-heading">

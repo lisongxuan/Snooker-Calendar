@@ -259,7 +259,7 @@ main { padding: 2.2rem 0 4rem; }
 .player-card-actions { margin-top: auto; padding-top: 0.9rem; }
 .player-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .player-card h3 { margin: 0.5rem 0 0; font-size: 1.35rem; }
-.player-card .zh { color: var(--muted); margin: 0; font-size: 0.95rem; }
+.player-card .zh, .event-card .zh { color: var(--muted); margin: 0; font-size: 0.95rem; }
 .player-card .card-next { margin: 0.7rem 0 0; font-size: 0.88rem; color: var(--muted); }
 .rank-badge {
   display: inline-flex;

@@ -27,15 +27,15 @@
 <div class="rankings-toolbar">
   <label class="filter" for="rankings-filter">
     <span><span class="lang-en">Search player or country</span><span class="lang-zh">搜索球员或国家/地区</span></span>
-    <input id="rankings-filter" type="search" placeholder="Type a name or country…" data-placeholder-en="Type a name or country…" data-placeholder-zh="输入球员名或国家/地区…" autocomplete="off" spellcheck="false" aria-controls="rankings-table" aria-describedby="rankings-count">
+    <input id="rankings-filter" type="search" placeholder="Type a name or country…" data-placeholder-en="Type a name, nickname or country…" data-placeholder-zh="输入球员中文名/绰号或国家/地区…" autocomplete="off" spellcheck="false" aria-controls="rankings-table" aria-describedby="rankings-count">
   </label>
   <p class="filter-status" id="rankings-count" role="status" aria-live="polite">
     <span class="lang-en">{{ rankings|length }} players</span><span class="lang-zh">{{ rankings|length }} 名球员</span>
   </p>
 </div>
 <p class="empty" id="rankings-empty" hidden role="status" aria-live="polite">
-  <span class="lang-en">No ranked player or country matches that search.</span>
-  <span class="lang-zh">没有匹配该搜索的球员或国家/地区。</span>
+  <span class="lang-en">No ranked player or country matches that search. Try a Chinese name, English name or nickname.</span>
+  <span class="lang-zh">没有匹配该搜索的球员或国家/地区，试试中文名、英文名或绰号。</span>
 </p>
 <div class="table-wrap rankings-table-wrap">
   <table class="data-table rankings-table" id="rankings-table">
@@ -49,7 +49,7 @@
     </thead>
     <tbody>
     {% for row in rankings %}
-      <tr data-search="{{ (row.player.name ~ ' ' ~ (row.player.name_zh or '') ~ ' ' ~ (row.player.country_code or '') ~ ' ' ~ (row.player.nationality or '') ~ ' ' ~ ((row.player.country_code or row.player.nationality or '')|country_zh))|search_key }}">
+      <tr data-search="{{ (row.player.search_text ~ ' ' ~ (row.player.country_code or '') ~ ' ' ~ (row.player.nationality or '') ~ ' ' ~ ((row.player.country_code or row.player.nationality or '')|country_zh))|search_key }}">
         <td class="nowrap"><span class="rank-badge{% if row.rank_label.startswith('T') %} tied{% endif %}">{{ row.rank_label }}</span></td>
         <td>
           <a href="{{ root }}players/{{ row.player.slug }}.html"><strong>{{ row.player.name }}</strong></a>
@@ -77,7 +77,7 @@
   const total = rows.length;
 
   const fold = (value) => {
-    let text = String(value || '').normalize('NFD');
+    let text = String(value || '').normalize('NFKC').normalize('NFD');
     try {
       text = text.replace(/\p{M}+/gu, '');
     } catch (_) {
