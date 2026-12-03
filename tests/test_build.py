@@ -155,3 +155,10 @@ def test_player_page_shows_ranking_when_present(site):
     assert '<p class="ranking-number">#8</p>' in html
     assert "412,500 points" in html
     assert "No ranking data in this snapshot" not in html
+
+
+
+def test_old_snapshot_shows_stale_warning(site):
+    html = (site.dist / "index.html").read_text(encoding="utf-8")
+    assert "stale-banner" in html
+    assert "可能不是最新" in html

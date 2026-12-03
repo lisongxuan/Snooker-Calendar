@@ -527,6 +527,9 @@ def _site_meta(data: db.SiteData, base_url: str) -> dict[str, Any]:
         "data_updated_human": human_datetime(last) if last else "never",
         "data_stale": stale,
         "data_age_hours": int(age_hours),
+        "data_snapshot_human": human_datetime(snapshot_date) if snapshot_date else (
+            human_datetime(last) if last else "never"
+        ),
         "description": (
             "A static snooker almanac: player pages, event pages and "
             "subscribable ICS calendars."
