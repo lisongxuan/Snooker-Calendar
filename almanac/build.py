@@ -14,13 +14,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from xml.sax.saxutils import escape as xml_escape
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
 from . import db, ics
+from .labels import best_of_zh, round_name_zh, status_zh
 from .models import (
     Event,
     MatchContext,
@@ -155,6 +156,9 @@ def _environment() -> Environment:
     env.filters["human_date"] = human_date
     env.filters["short_date"] = short_date
     env.filters["status_label"] = status_label
+    env.filters["status_zh"] = status_zh
+    env.filters["round_name_zh"] = round_name_zh
+    env.filters["best_of_zh"] = best_of_zh
     env.filters["points"] = lambda value: f"{value:,.0f}" if value is not None else "—"
     env.globals.update(
         site_name=SITE_NAME,
@@ -363,6 +367,84 @@ def _rank_label(ranking: Ranking | None, counts: dict[int, int]) -> str:
         return ""
     tied = counts.get(ranking.position, 0) > 1
     return f"T{ranking.position}" if tied else f"#{ranking.position}"
+
+
+def _ranking_rows(
+    data: db.SiteData,
+    site_players: Iterable[Player],
+    ranking_counts: dict[int, int],
+) -> tuple[list[dict[str, Any]], str]:
+    """Published ranked players, ordered by rank then name.
+
+    ``data.rankings`` already holds one latest row per player.  Filtering to
+    published profiles keeps every row linkable and avoids surfacing a ranking
+    for a placeholder that has no page.
+    """
+    published = {player.id: player for player in site_players}
+    rows: list[dict[str, Any]] = []
+    capture_days: dict[str, int] = {}
+    for player_id, ranking in data.rankings.items():
+        if not ranking.position:
+            continue
+        player = published.get(player_id)
+        if player is None:
+            continue
+        rows.append(
+            {
+                "player": player,
+                "ranking": ranking,
+                "rank_label": _rank_label(ranking, ranking_counts),
+            }
+        )
+        if ranking.captured_on:
+            capture_days[ranking.captured_on] = (
+                capture_days.get(ranking.captured_on, 0) + 1
+            )
+    # A single late-captured row should not relabel the whole table; the most
+    # common capture day is the date most of the positions refer to.
+    captured_on = max(capture_days, key=capture_days.get) if capture_days else ""
+    rows.sort(
+        key=lambda row: (
+            row["ranking"].position or 9999,
+            row["player"].name.casefold(),
+        )
+    )
+    return rows, captured_on
+
+
+def _rankings_json_ld(
+    rows: list[dict[str, Any]], data: db.SiteData, base_url: str
+) -> dict[str, Any]:
+    url = _abs_url(base_url, "rankings.html")
+    return {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": f"World snooker rankings {data.season_label}",
+        "url": url,
+        "numberOfItems": len(rows),
+        "itemListOrder": "https://schema.org/ItemListOrderAscending",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": index,
+                "item": {
+                    "@type": "Person",
+                    "name": row["player"].name,
+                    "url": _abs_url(
+                        base_url, f"players/{row['player'].slug}.html"
+                    ),
+                },
+            }
+            for index, row in enumerate(rows, start=1)
+        ],
+    }
+
+
+def _google_calendar_url(feed_url: str) -> str:
+    return (
+        "https://calendar.google.com/calendar/render?cid="
+        + quote(feed_url, safe="")
+    )
 
 
 def _player_public(
@@ -591,7 +673,7 @@ def _sitemap(
     )
     if players is None:
         players = [player for player in data.players if not player.is_placeholder]
-    paths = [""]
+    paths = ["", "rankings.html"]
     paths.extend(f"players/{player.slug}.html" for player in players)
     paths.extend(f"events/{event.slug}.html" for event in (events if events is not None else data.events))
     lines = [
@@ -665,6 +747,9 @@ def build_site(
 
     pages = 0
     ics_files = 0
+    ranking_rows, rankings_captured_on = _ranking_rows(
+        data, site_players, ranking_counts
+    )
 
     # ---- index ---------------------------------------------------------
     event_summaries = [
@@ -773,16 +858,37 @@ def build_site(
                 "players": len(site_players),
                 "events": len(data.events),
                 "matches": len(data.contexts),
-                "ranked": sum(
-                    1 for player in site_players
-                    if data.rankings.get(player.id) and data.rankings[player.id].position
-                ),
+                "ranked": len(ranking_rows),
             },
             players=player_summaries,
             active_players=[item for item in player_summaries if item["match_count"] > 0],
             events=event_summaries,
             on_table=on_table,
             recent=recent,
+        ),
+    )
+    pages += 1
+
+    # ---- rankings ------------------------------------------------------
+    rankings_page = {
+        "title": "World rankings · Snooker Almanac",
+        "description": (
+            f"World snooker rankings for the {data.season_label} season: "
+            f"{len(ranking_rows)} ranked players with links to schedules, "
+            "results and calendar feeds."
+        ),
+        "canonical": _abs_url(base, "rankings.html"),
+        "og_type": "website",
+    }
+    _atomic_write(
+        out / "rankings.html",
+        env.get_template("rankings.html").render(
+            site=site,
+            page=rankings_page,
+            json_ld=_json_ld(_rankings_json_ld(ranking_rows, data, base)),
+            root="",
+            rankings=ranking_rows,
+            captured_on=rankings_captured_on,
         ),
     )
     pages += 1
@@ -855,6 +961,8 @@ def build_site(
             for group in schedule
         ]
         canonical = _abs_url(base, f"players/{player.slug}.html")
+        feed_path = ics.player_feed_path(player.slug)
+        feed_url = _abs_url(base, feed_path)
         page = {
             "title": f"{player.name} · Snooker schedule and results · {SITE_NAME}",
             "description": (
@@ -887,7 +995,10 @@ def build_site(
                 schedule=schedule,
                 events=player_events,
                 h2h=head_to_head(player_contexts, player.id),
-                feed_url=_abs_url(base, ics.player_feed_path(player.slug)),
+                feed_path=feed_path,
+                feed_url=feed_url,
+                feed_webcal=_abs_url(site["webcal_base"], feed_path),
+                google_calendar_url=_google_calendar_url(feed_url),
             ),
         )
         pages += 1
@@ -926,6 +1037,8 @@ def build_site(
             for player in sorted(participant_map.values(), key=lambda p: p.name)
         ]
         canonical = _abs_url(base, f"events/{event.slug}.html")
+        feed_path = ics.event_feed_path(event.slug)
+        feed_url = _abs_url(base, feed_path)
         page = {
             "title": f"{event.name} · Draw, results and calendar · {SITE_NAME}",
             "description": (
@@ -958,7 +1071,10 @@ def build_site(
                 no_result_count=sum(1 for ctx in event_contexts if ctx.is_no_result),
                 live_count=sum(1 for ctx in event_contexts if ctx.is_live),
                 upcoming_count=sum(1 for ctx in event_contexts if ctx.is_upcoming),
-                feed_url=_abs_url(base, ics.event_feed_path(event.slug)),
+                feed_path=feed_path,
+                feed_url=feed_url,
+                feed_webcal=_abs_url(site["webcal_base"], feed_path),
+                google_calendar_url=_google_calendar_url(feed_url),
             ),
         )
         pages += 1
@@ -1009,6 +1125,7 @@ def build_site(
         "players": len(site_players),
         "events": len(data.events),
         "matches": len(data.contexts),
+        "rankings": len(ranking_rows),
         "ics": ics_files,
         "pages": pages,
     }

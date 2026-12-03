@@ -41,6 +41,7 @@
       </a>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="{{ root }}index.html#players"><span class="lang-en">Players</span><span class="lang-zh">球员</span></a>
+        <a href="{{ root }}rankings.html"><span class="lang-en">Rankings</span><span class="lang-zh">排名</span></a>
         <a href="{{ root }}index.html#events"><span class="lang-en">Events</span><span class="lang-zh">赛事</span></a>
         <a href="{{ root }}index.html#subscribe"><span class="lang-en">Subscribe</span><span class="lang-zh">订阅</span></a>
       </nav>
@@ -84,6 +85,60 @@
     };
     apply(current(), false);
     btn.addEventListener('click', () => apply(current() === 'zh' ? 'en' : 'zh', true));
+  })();
+  </script>
+  <script>
+  (() => {
+    const buttons = document.querySelectorAll('[data-copy-feed]');
+    if (!buttons.length) return;
+
+    const setStatus = (box, state) => {
+      box.querySelectorAll('[data-copy-status]').forEach((el) => {
+        el.hidden = el.dataset.copyStatus !== state;
+      });
+      if (box._copyTimer) clearTimeout(box._copyTimer);
+      if (state) {
+        box._copyTimer = setTimeout(() => {
+          box.querySelectorAll('[data-copy-status]').forEach((el) => { el.hidden = true; });
+        }, 3000);
+      }
+    };
+
+    const selectInput = (input) => {
+      try {
+        input.focus();
+        input.select();
+        input.setSelectionRange(0, input.value.length);
+      } catch (_) {}
+    };
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', async () => {
+        const box = button.closest('.feed-box');
+        const input = box && box.querySelector('[data-feed-url]');
+        if (!input) return;
+
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(input.value);
+            copied = true;
+          } catch (_) {
+            copied = false;
+          }
+        }
+        if (!copied) {
+          selectInput(input);
+          try {
+            copied = document.execCommand('copy');
+          } catch (_) {
+            copied = false;
+          }
+        }
+        if (!copied) selectInput(input);
+        setStatus(box, copied ? 'ok' : 'manual');
+      });
+    });
   })();
   </script>
 </body>

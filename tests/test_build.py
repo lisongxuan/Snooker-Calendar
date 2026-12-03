@@ -18,6 +18,7 @@ def _json_ld(html: str) -> dict:
 def test_required_dist_layout(site):
     expected = [
         "index.html",
+        "rankings.html",
         "players/ding-junhui.html",
         "players/judd-trump.html",
         "events/2026-uk-championship.html",
@@ -107,9 +108,10 @@ def test_sitemap_lists_all_pages(site):
     namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = {node.text for node in root.findall("sm:url/sm:loc", namespace)}
     assert "http://127.0.0.1:8091/" in locs
+    assert "http://127.0.0.1:8091/rankings.html" in locs
     assert "http://127.0.0.1:8091/players/ding-junhui.html" in locs
     assert "http://127.0.0.1:8091/events/2026-uk-championship.html" in locs
-    assert len(locs) == 1 + 6 + 2
+    assert len(locs) == 1 + 1 + 6 + 2
     lastmods = {node.text for node in root.findall("sm:url/sm:lastmod", namespace)}
     assert lastmods == {"2026-12-01"}
 

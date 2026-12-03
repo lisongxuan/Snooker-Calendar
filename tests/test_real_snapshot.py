@@ -220,8 +220,9 @@ def test_real_sitemap_and_json_ld_use_the_real_event(real_build):
     root = ET.parse(real_build.dist / "sitemap.xml").getroot()
     namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = {node.text for node in root.findall("sm:url/sm:loc", namespace)}
-    assert len(locs) == 1 + 12 + 1
+    assert len(locs) == 1 + 1 + 12 + 1
     assert f"{BASE_URL}/" in locs
+    assert f"{BASE_URL}/rankings.html" in locs
     assert f"{BASE_URL}/events/{EVENT_SLUG}.html" in locs
     assert f"{BASE_URL}/players/mark-selby.html" in locs
 
@@ -255,7 +256,7 @@ def test_real_player_page_without_rankings_is_clear(real_build):
     assert "<dd>2</dd>" in html  # two finished matches
     # The event is still live; a player's schedule pill must not say Completed.
     assert '<span class="pill live">Live</span>' in html
-    assert '<span class="pill completed">Completed</span>' not in html
+    assert '<span class="pill completed">' not in html
 
     payload = _json_ld(html)
     assert payload["@type"] == "Person"

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{{ root }}index.html"><span class="lang-en">Home</span><span class="lang-zh">首页</span></a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page"><span class="lang-en">Rankings</span><span class="lang-zh">世界排名</span></span>
+</nav>
+
+<section class="rankings-hero">
+  <div class="rankings-hero-copy">
+    <p class="eyebrow">{{ site.season_label }} · <span class="lang-en">World rankings</span><span class="lang-zh">世界排名</span></p>
+    <h1><span class="lang-en">World rankings</span><span class="lang-zh">世界排名</span></h1>
+    <p class="lede lang-en">Every ranked player in the current snapshot, from world number one to the last paid place.</p>
+    <p class="lede lang-zh">当前快照中的全部有排名球员，从世界第一到最后一个保级位次。</p>
+    <p class="small rankings-note">
+      <span class="lang-en">T means tied on position and prize money. Click a player to open their schedule and calendar feed.</span>
+      <span class="lang-zh">T 表示名次与奖金并列。点击球员可查看赛程和日历订阅。</span>
+    </p>
+  </div>
+  <aside class="rankings-summary" aria-label="Ranking summary">
+    <p class="ranking-number">{{ rankings|length }}</p>
+    <p class="ranking-points"><span class="lang-en">ranked players</span><span class="lang-zh">名上榜球员</span></p>
+    {% if captured_on %}<p class="ranking-date"><span class="lang-en">as of</span><span class="lang-zh">截至</span> {{ captured_on|human_date }}</p>{% endif %}
+  </aside>
+</section>
+
+{% if rankings %}
+<div class="table-wrap rankings-table-wrap">
+  <table class="data-table rankings-table">
+    <thead>
+      <tr>
+        <th scope="col"><span class="lang-en">Rank</span><span class="lang-zh">排名</span></th>
+        <th scope="col"><span class="lang-en">Player</span><span class="lang-zh">球员</span></th>
+        <th scope="col"><span class="lang-en">Country</span><span class="lang-zh">国家/地区</span></th>
+        <th scope="col"><span class="lang-en">Points</span><span class="lang-zh">积分</span></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in rankings %}
+      <tr>
+        <td class="nowrap"><span class="rank-badge{% if row.rank_label.startswith('T') %} tied{% endif %}">{{ row.rank_label }}</span></td>
+        <td>
+          <a href="{{ root }}players/{{ row.player.slug }}.html"><strong>{{ row.player.name }}</strong></a>
+          {% if row.player.name_zh %}<span class="zh-inline">{{ row.player.name_zh }}</span>{% endif %}
+        </td>
+        <td><span class="country">{{ row.player.country_code or row.player.nationality or "—" }}</span></td>
+        <td class="nowrap">{{ row.ranking.points|points }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<section class="card rankings-empty">
+  <p class="empty">
+    <span class="lang-en">No ranking data in this snapshot yet. Rankings are imported separately from match data; the next import will populate this page.</span>
+    <span class="lang-zh">当前快照还没有排名数据。排名与比赛数据分开导入，下一次导入后这里会显示榜单。</span>
+  </p>
+  <p class="back-link"><a class="text-link" href="{{ root }}index.html#players"><span class="lang-en">← Browse players</span><span class="lang-zh">← 浏览球员</span></a></p>
+</section>
+{% endif %}
+{% endblock %}

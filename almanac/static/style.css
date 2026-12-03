@@ -471,6 +471,8 @@ main { padding: 2.2rem 0 4rem; }
 .link-list a { font-weight: 700; text-decoration: none; }
 
 /* Event ----------------------------------------------------------------- */
+.event-hero { align-items: start; }
+.event-main { align-self: start; }
 .event-hero .event-main { padding: 2rem; }
 .event-dates { font-size: 1.2rem; font-weight: 700; color: var(--gold); margin: 0.2rem 0 1rem; }
 .status-line { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin: 1rem 0 0; }
@@ -646,7 +648,7 @@ html[data-lang="zh"] p.lang-zh, html[data-lang="zh"] h1.lang-zh, html[data-lang=
   max-width: 100%;
   min-width: 0; position: relative; }
   .table-wrap::before {
-    content: "↔ swipe for scores";
+    content: "↔ swipe for more columns";
     display: block; position: sticky; left: 0; z-index: 1;
     padding: .35rem .55rem; font-size: .72rem; color: var(--muted);
     background: var(--surface); border-bottom: 1px solid var(--line);
@@ -654,5 +656,92 @@ html[data-lang="zh"] p.lang-zh, html[data-lang="zh"] h1.lang-zh, html[data-lang=
 }
 
 @media (max-width: 620px) {
-  html[data-lang="zh"] .table-wrap::before { content: "↔ 横向滑动查看比分"; }
+  html[data-lang="zh"] .table-wrap::before { content: "↔ 横向滑动查看更多"; }
+}
+
+/* Rankings -------------------------------------------------------------- */
+.hero-stats a { color: inherit; text-decoration: none; }
+.hero-stats a:hover { color: var(--green); }
+.hero-stats .hero-stat-linked { border-color: var(--gold); }
+
+.rankings-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(220px, 0.55fr);
+  gap: 1.5rem;
+  align-items: stretch;
+  margin-bottom: 1.6rem;
+}
+.rankings-hero-copy {
+  background: linear-gradient(135deg, var(--green-dark), var(--green));
+  color: #f5f1e8;
+  border-radius: var(--radius);
+  padding: 2rem;
+  box-shadow: var(--shadow);
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.rankings-hero-copy .eyebrow { color: var(--gold); }
+.rankings-hero-copy h1 { color: #fff; margin-bottom: 0.6rem; }
+.rankings-hero-copy .lede { color: #dbe7df; }
+.rankings-note { color: #b7cabd; margin: 1rem 0 0; max-width: 44rem; }
+.rankings-summary {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.rankings-summary .ranking-number { color: var(--green); }
+.rankings-table-wrap { margin-top: 1rem; }
+.rankings-table { min-width: 560px; }
+.rankings-table th:first-child, .rankings-table td:first-child { width: 6.5rem; }
+.rankings-table .rank-badge { min-width: 3.2rem; }
+.rank-badge.tied { background: var(--gold); color: var(--green-dark); }
+.rankings-empty .empty { margin-bottom: 0.6rem; }
+
+/* Subscription actions --------------------------------------------------- */
+.feed-box { margin-top: 0.8rem; }
+.feed-actions { display: grid; gap: 0.5rem; }
+.button.google-calendar {
+  background: var(--surface);
+  color: var(--green-dark);
+  border-color: var(--gold);
+}
+.button.google-calendar:hover { background: var(--gold-soft); color: var(--green-dark); }
+.copy-feed { display: grid; gap: 0.5rem; margin: 0.75rem 0 0.35rem; }
+.feed-url-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+}
+.copy-feed-button { width: 100%; }
+.copy-status { color: var(--green); font-size: 0.8rem; font-weight: 700; margin: 0.35rem 0 0; }
+.subscribe-help {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.subscribe-help .eyebrow { margin-bottom: 0.45rem; }
+.subscribe-help-list {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+}
+.subscribe-help-list li { color: var(--muted); font-size: 0.82rem; margin-bottom: 0.5rem; }
+.subscribe-help-list strong { color: var(--ink); display: block; font-size: 0.82rem; }
+
+.skip-link:focus, input:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 900px) {
+  .rankings-hero { grid-template-columns: 1fr; }
 }
