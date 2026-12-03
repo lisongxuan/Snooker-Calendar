@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">404 · Not in this snapshot</p>
+    <h1>That page isn’t here.<br><span>Try the almanac instead.</span></h1>
+    <p class="lede">It may have moved, or the player/event is not in the current snapshot.</p>
+    <div class="actions">
+      <a class="button" href="{{ root }}index.html">Home</a>
+      <a class="button ghost" href="{{ root }}index.html#players">Browse players</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

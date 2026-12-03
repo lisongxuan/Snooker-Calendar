@@ -584,7 +584,19 @@ def build_site(
         contexts_by_event.setdefault(context.event.id, []).append(context)
     # Upstream's "TBD"/"Player 123" rows stay usable for match labels but do
     # not get pages, feeds, counts or sitemap entries.
-    site_players = [player for player in data.players if not player.is_placeholder]
+    # Keep ranked profiles even with no match yet, but avoid publishing
+    # unranked, match-less duplicates created by qualifier name collisions.
+    active_player_ids = {
+        context.player1.id for context in data.contexts if context.player1 is not None
+    } | {
+        context.player2.id for context in data.contexts if context.player2 is not None
+    }
+    site_players = [
+        player
+        for player in data.players
+        if not player.is_placeholder
+        and (player.id in active_player_ids or player.id in data.rankings)
+    ]
 
     pages = 0
     ics_files = 0
@@ -658,6 +670,24 @@ def build_site(
     )
     pages += 1
 
+    not_found_page = {
+        "title": f"Page not found · {SITE_NAME}",
+        "description": "This page is not in the Snooker Almanac snapshot.",
+        "canonical": f"{base}/404.html",
+        "og_type": "website",
+        "robots": "noindex,follow",
+    }
+    _atomic_write(
+        out / "404.html",
+        env.get_template("404.html").render(
+            site=site,
+            page=not_found_page,
+            json_ld="",
+            root="",
+        ),
+    )
+    pages += 1
+
     # ---- player pages + feeds -----------------------------------------
     for player in site_players:
         player_contexts = [
@@ -727,14 +757,15 @@ def build_site(
             ),
         )
         pages += 1
-        feed = ics.build_player_feed(
-            player,
-            player_contexts,
-            season_label=data.season_label,
-            base_url=base,
-        )
-        _atomic_write(out / ics.player_feed_path(player.slug), feed)
-        ics_files += 1
+        if player_contexts:
+            feed = ics.build_player_feed(
+                player,
+                player_contexts,
+                season_label=data.season_label,
+                base_url=base,
+            )
+            _atomic_write(out / ics.player_feed_path(player.slug), feed)
+            ics_files += 1
 
     # ---- event pages + feeds ------------------------------------------
     for event in data.events:
@@ -790,9 +821,10 @@ def build_site(
             ),
         )
         pages += 1
-        feed = ics.build_event_feed(event, event_contexts, base_url=base)
-        _atomic_write(out / ics.event_feed_path(event.slug), feed)
-        ics_files += 1
+        if event_contexts:
+            feed = ics.build_event_feed(event, event_contexts, base_url=base)
+            _atomic_write(out / ics.event_feed_path(event.slug), feed)
+            ics_files += 1
 
     # ---- static assets / sitemap / robots ------------------------------
     _copy_assets(out)

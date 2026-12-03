@@ -303,10 +303,8 @@ def test_real_empty_event_has_a_clear_empty_state(tmp_path, real_data):
     payload = _json_ld(html)
     assert "competitor" not in payload
 
-    feed = Calendar.from_ical(
-        (built.dist / "ics" / "event-masters-2026.ics").read_bytes()
-    )
-    assert len(feed.walk("VEVENT")) == 0
+    # Empty event feeds are not generated or advertised.
+    assert not (built.dist / "ics" / "event-masters-2026.ics").exists()
 
 
 def test_real_placeholder_player_is_not_published(tmp_path, real_data):

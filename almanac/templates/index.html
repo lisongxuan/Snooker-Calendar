@@ -103,6 +103,7 @@
     </article>
     {% endfor %}
   </div>
+  <p class="empty" id="player-empty" hidden role="status" aria-live="polite">No players match that filter.</p>
 </section>
 
 <section class="section" id="events" aria-labelledby="events-heading">
@@ -209,9 +210,16 @@
   const input = document.getElementById('player-filter');
   if (!input) return;
   const cards = Array.from(document.querySelectorAll('.player-card'));
+  const empty = document.getElementById('player-empty');
   input.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
-    for (const card of cards) card.hidden = q !== '' && !card.dataset.name.includes(q);
+    let visible = 0;
+    for (const card of cards) {
+      const show = q === '' || card.dataset.name.includes(q);
+      card.hidden = !show;
+      if (show) visible += 1;
+    }
+    if (empty) empty.hidden = visible !== 0;
   });
 })();
 </script>
