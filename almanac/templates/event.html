@@ -21,7 +21,7 @@
       {% if event.tour %}<li><span>Tour</span> {{ event.tour }}</li>{% endif %}
     </ul>
     <p class="status-line"><span class="pill {{ status_class }}">{{ status_label }}</span>
-      {% if match_count %}<span class="muted">{{ match_count }} matches · {{ finished_count }} completed{% if live_count %} · {{ live_count }} in progress{% endif %} · {{ upcoming_count }} upcoming</span>{% else %}<span class="muted">No matches in this snapshot</span>{% endif %}
+      {% if match_count %}<span class="muted">{{ match_count }} match{{ "" if match_count == 1 else "es" }} · {{ finished_count }} completed{% if live_count %} · {{ live_count }} in progress{% endif %} · {{ upcoming_count }} upcoming</span>{% else %}<span class="muted">No matches in this snapshot</span>{% endif %}
     </p>
   </div>
   <aside class="event-subscribe">
@@ -46,7 +46,7 @@
         <p class="eyebrow">{{ round.info.best_of if round.info and round.info.best_of else "Round" }}</p>
         <h2 id="round-{{ round.round }}-heading">{{ round.name }}</h2>
       </div>
-      <span class="pill">{{ round.matches|length }} matches</span>
+      <span class="pill">{{ round.matches|length }} match{{ "" if round.matches|length == 1 else "es" }}</span>
     </div>
     <div class="table-wrap">
       <table class="data-table">
@@ -56,7 +56,6 @@
             <th scope="col">Match</th>
             <th scope="col">Score</th>
             <th scope="col">Status</th>
-            <th scope="col">Table</th>
           </tr>
         </thead>
         <tbody>
@@ -71,7 +70,6 @@
             </td>
             <td><strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong></td>
             <td><span class="status-text">{% if status_label is defined and status_label == "Completed" and ctx.is_upcoming %}No result{% else %}{{ ctx.match.status_text }}{% endif %}</span></td>
-            <td>{% if ctx.match.table_no %}Table {{ ctx.match.table_no }}{% else %}—{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -90,7 +88,7 @@
       <p class="eyebrow">In the draw</p>
       <h2 id="participants-heading"><span class="lang-en">Players</span><span class="lang-zh">球员</span></h2>
     </div>
-    <p class="section-note">{{ participants|length }} players in this snapshot.</p>
+    <p class="section-note">{{ participants|length }} player{{ "" if participants|length == 1 else "s" }} in this snapshot.</p>
   </div>
   {% if participants %}
   <div class="participant-grid">

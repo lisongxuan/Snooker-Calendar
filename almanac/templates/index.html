@@ -129,7 +129,7 @@
       <h3><a href="{{ root }}events/{{ item.event.slug }}.html">{{ item.event.name }}</a></h3>
       <p class="event-dates">{{ item.event.date_range }}</p>
       {% if item.event.location %}<p class="event-venue">{{ item.event.location }}</p>{% endif %}
-      <p class="event-meta">{{ item.match_count }} matches · {{ item.participants }} players</p>
+      <p class="event-meta">{{ item.match_count }} match{{ "" if item.match_count == 1 else "es" }} · {{ item.participants }} player{{ "" if item.participants == 1 else "s" }}</p>
       <div class="card-actions">
         <a class="text-link" href="{{ root }}events/{{ item.event.slug }}.html">Draw &amp; results →</a>
         {% if item.match_count %}<a class="text-link" href="{{ root }}ics/event-{{ item.event.slug }}.ics">.ics</a>{% endif %}

@@ -196,9 +196,16 @@ def parse_ics(blob: bytes, source_player_id: int) -> list[dict[str, Any]]:
             elif _norm_name(winner_name) == _norm_name(p2_name):
                 winner_id = p2_id
         now = datetime.now(timezone.utc)
+        unfinished = "unfinished" in status_text.casefold()
         if winner_name:
             # Only an explicit Winner line is authoritative. A partial 0-1
             # score during a live match must not become a "finished" result.
+            status = 3
+        elif unfinished:
+            status = 1
+        elif score1 + score2 > 0 and (end_dt is None or end_dt < now):
+            # A finished draw (e.g. 2-2 in Championship League) has no Winner
+            # line but is past its scheduled end.
             status = 3
         elif start_dt is not None and end_dt is not None and start_dt <= now <= end_dt:
             status = 1

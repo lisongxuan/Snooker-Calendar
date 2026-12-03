@@ -169,7 +169,7 @@ def test_duplicate_player_names_are_merged() -> None:
 
 
 def test_partial_score_without_winner_is_not_finished() -> None:
-    blob = b"""BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:snooker-e1-r1-p1-p2@test\r\nDTSTART:20261203T130000Z\r\nDTEND:20261203T150000Z\r\nSUMMARY:A vs B | 0 - 1 | Test Event | Round 1\r\nDESCRIPTION:Player 1: A\\nPlayer 2: B\\nEvent: Test Event\\nRound: Round 1\\nMatch Distance: 6 frames\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"""
+    blob = b"""BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:snooker-e1-r1-p1-p2@test\r\nDTSTART:20261203T130000Z\r\nDTEND:20261204T150000Z\r\nSUMMARY:A vs B | 0 - 1 | Test Event | Round 1\r\nDESCRIPTION:Player 1: A\\nPlayer 2: B\\nEvent: Test Event\\nRound: Round 1\\nMatch Distance: 6 frames\nStatus: Match Unfinished\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"""
     rows = import_prod.parse_ics(blob, 1)
     assert len(rows) == 1
     assert rows[0]["score1"] == 0 and rows[0]["score2"] == 1

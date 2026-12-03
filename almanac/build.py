@@ -362,9 +362,10 @@ def _player_public(
     contexts: list[MatchContext],
     *,
     as_of: str,
+    now: datetime | None = None,
 ) -> dict[str, Any]:
-    cutoff = None
-    if as_of:
+    cutoff = now
+    if cutoff is None and as_of:
         try:
             cutoff = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
             if cutoff.tzinfo is None:
@@ -498,7 +499,7 @@ def _sports_event_json_ld(
         description_parts.append(event.date_range)
     if event.location:
         description_parts.append(event.location)
-    if event.defending_champion:
+    if event.defending_champion and str(event.defending_champion) != "0":
         description_parts.append(f"Defending champion: {event.defending_champion}")
     payload["description"] = ". ".join(description_parts) + "."
     return payload
@@ -626,6 +627,7 @@ def build_site(
     _clean_generated(out)
     env = _environment()
     site = _site_meta(data, base)
+    build_now = datetime.now(timezone.utc)
     as_of = data.meta.get("as_of", "")
     contexts_by_event: dict[int, list[MatchContext]] = {}
     for context in data.contexts:
@@ -694,6 +696,7 @@ def build_site(
                 data.rankings.get(player.id),
                 player_contexts,
                 as_of=as_of,
+                now=build_now,
             )
         )
     player_summaries.sort(
@@ -707,14 +710,7 @@ def build_site(
         for event in data.events
         if not (as_of and event.end_date and event.end_date < as_of)
     }
-    as_of_dt = None
-    if as_of:
-        try:
-            as_of_dt = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
-            if as_of_dt.tzinfo is None:
-                as_of_dt = as_of_dt.replace(tzinfo=timezone.utc)
-        except ValueError:
-            as_of_dt = None
+    as_of_dt = build_now
     live = sorted(
         [
             context for context in data.contexts
@@ -796,14 +792,7 @@ def build_site(
             context for context in data.contexts if context.has_player(player.id)
         ]
         ranking = data.rankings.get(player.id)
-        player_cutoff = None
-        if as_of:
-            try:
-                player_cutoff = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
-                if player_cutoff.tzinfo is None:
-                    player_cutoff = player_cutoff.replace(tzinfo=timezone.utc)
-            except ValueError:
-                player_cutoff = None
+        player_cutoff = build_now
         upcoming_matches = sorted(
             [
                 ctx for ctx in player_contexts

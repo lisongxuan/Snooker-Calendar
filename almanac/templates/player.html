@@ -161,7 +161,6 @@
                   <th scope="col">Opponent</th>
                   <th scope="col">Score</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Table</th>
                 </tr>
               </thead>
               <tbody>
@@ -172,7 +171,6 @@
                   <td>{% if opponent and not opponent.is_placeholder %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}</td>
                   <td>{% if ctx.match.player1_id == player.id %}{{ ctx.match.score1 }}–{{ ctx.match.score2 }}{% else %}{{ ctx.match.score2 }}–{{ ctx.match.score1 }}{% endif %}</td>
                   <td><span class="status-text">{% if status_label is defined and status_label == "Completed" and ctx.is_upcoming %}No result{% else %}{{ ctx.match.status_text }}{% endif %}</span></td>
-                  <td>{% if ctx.match.table_no %}Table {{ ctx.match.table_no }}{% else %}—{% endif %}</td>
                 </tr>
               {% endfor %}
               </tbody>
