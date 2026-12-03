@@ -61,6 +61,8 @@ def fetch_production(
     *,
     retry_missing: bool = True,
     players_json: Path | None = None,
+    refresh: bool = False,
+    skip_players: Iterable[int] = (),
 ) -> tuple[list[dict[str, Any]], dict[int, bytes]]:
     base_url = base_url.rstrip("/")
     if players_json is not None:
@@ -72,10 +74,13 @@ def fetch_production(
     ics_dir.mkdir(parents=True, exist_ok=True)
     blobs: dict[int, bytes] = {}
     missing: list[int] = []
+    skipped = {int(value) for value in skip_players}
     for player in players:
         player_id = int(player["player_id"])
+        if player_id in skipped:
+            continue
         path = ics_dir / f"{player_id}.ics"
-        if path.is_file() and path.stat().st_size > 100:
+        if not refresh and path.is_file() and path.stat().st_size > 100:
             blobs[player_id] = path.read_bytes()
             continue
         try:
@@ -83,10 +88,15 @@ def fetch_production(
             if body.lstrip().startswith(b"BEGIN:VCALENDAR"):
                 path.write_bytes(body)
                 blobs[player_id] = body
+            elif path.is_file():
+                blobs[player_id] = path.read_bytes()
             else:
                 missing.append(player_id)
         except Exception:
-            missing.append(player_id)
+            if path.is_file() and path.stat().st_size > 100:
+                blobs[player_id] = path.read_bytes()
+            else:
+                missing.append(player_id)
     if retry_missing and missing:
         for player_id in list(missing):
             try:
@@ -442,9 +452,16 @@ def import_production(
     season: int = 2026,
     players_json: Path | None = None,
     retry_missing: bool = True,
+    refresh: bool = False,
+    skip_players: Iterable[int] = (),
 ) -> dict[str, Any]:
     players, blobs = fetch_production(
-        base_url, ics_dir, retry_missing=retry_missing, players_json=players_json
+        base_url,
+        ics_dir,
+        retry_missing=retry_missing,
+        players_json=players_json,
+        refresh=refresh,
+        skip_players=skip_players,
     )
     all_matches: list[dict[str, Any]] = []
     for player_id, blob in blobs.items():
@@ -485,6 +502,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--season", type=int, default=2026)
     parser.add_argument("--players-json", default=None, help="cached players JSON (skip players API)")
     parser.add_argument("--no-retry-missing", action="store_true")
+    parser.add_argument("--refresh", action="store_true", help="re-fetch every player ICS; keep cache only as fallback")
+    parser.add_argument("--skip-player", action="append", type=int, default=[], metavar="ID")
     args = parser.parse_args(argv)
     stats = import_production(
         base_url=args.base_url,
@@ -496,6 +515,8 @@ def main(argv: list[str] | None = None) -> int:
         season=args.season,
         players_json=Path(args.players_json) if args.players_json else None,
         retry_missing=not args.no_retry_missing,
+        refresh=args.refresh,
+        skip_players=args.skip_player,
     )
     print(json.dumps(stats, ensure_ascii=False, indent=2, default=str))
     return 0
