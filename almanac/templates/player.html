@@ -11,7 +11,7 @@
 
 <section class="profile-hero">
   <div class="profile-main">
-    <p class="eyebrow"><span class="lang-en">Player</span><span class="lang-zh">球员</span>{% if player.country_code or player.nationality %} · {{ player.country_code or player.nationality }}{% endif %}</p>
+    <p class="eyebrow"><span class="lang-en">Player</span><span class="lang-zh">球员</span>{% if player.country_code or player.nationality %} · <span class="lang-en">{{ player.country_code or player.nationality }}</span><span class="lang-zh">{{ (player.country_code or player.nationality)|country_zh }}</span>{% endif %}</p>
     <h1>{{ player.name }}{% if player.name_zh %} <span class="zh">{{ player.name_zh }}</span>{% endif %}</h1>
     {% set has_facts = player.born or player.first_season_as_pro or player.highest_rank or player.num_ranking_titles or player.num_maximums %}
     {% if has_facts %}<ul class="facts">
@@ -23,6 +23,12 @@
     </ul>{% endif %}
     {% if player.wikipedia_url %}
     <a class="text-link" href="{{ player.wikipedia_url }}" rel="noopener"><span class="lang-en">Wikipedia profile ↗</span><span class="lang-zh">维基百科资料 ↗</span></a>
+    {% endif %}
+    {% if schedule %}
+    <div class="actions hero-actions">
+      <a class="button gold" href="#player-subscribe"><span class="lang-en">Subscribe to this player’s schedule</span><span class="lang-zh">订阅此人赛程</span></a>
+      <span class="hero-benefit"><span class="lang-en">Free · no account · updates automatically</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></span>
+    </div>
     {% endif %}
   </div>
   <aside class="ranking-card" aria-label="Current ranking">
@@ -65,12 +71,17 @@
       </p>
       {% if schedule %}
       <div class="actions">
-        <a class="button" href="{{ root }}{{ feed_path }}"><span class="lang-en">Download .ics</span><span class="lang-zh">下载 .ics</span></a>
-        <a class="button ghost" href="{{ feed_webcal }}"><span class="lang-en">webcal://</span><span class="lang-zh">webcal://</span></a>
+        <a class="button" href="#player-subscribe"><span class="lang-en">Subscribe to the schedule</span><span class="lang-zh">订阅赛程</span></a>
+        <span class="hero-benefit"><span class="lang-en">Free · no account · automatic updates</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></span>
       </div>
       {% endif %}
       {% else %}
       <p class="empty"><span class="lang-en">No upcoming match in this snapshot.{% if schedule %} The feed will update when the next match is scheduled.{% else %} A calendar will appear once this player has a match in the snapshot.{% endif %}</span><span class="lang-zh">当前快照没有即将开始的比赛。{% if schedule %}下一场比赛排定后，订阅会自动更新。{% else %}球员有比赛进入快照后，这里会出现日历。{% endif %}</span></p>
+      {% if schedule %}
+      <div class="actions">
+        <a class="button" href="#player-subscribe"><span class="lang-en">Subscribe to this player’s schedule</span><span class="lang-zh">订阅此人赛程</span></a>
+      </div>
+      {% endif %}
       {% endif %}
     </section>
 
@@ -189,10 +200,11 @@
   </div>
 
   <aside class="side-column">
-    <section class="card subscribe-card" aria-labelledby="subscribe-heading">
+    <section class="card subscribe-card" id="player-subscribe" aria-labelledby="subscribe-heading">
       <h2 id="subscribe-heading"><span class="lang-en">Subscribe</span><span class="lang-zh">订阅</span></h2>
       {% if schedule %}
       <p><span class="lang-en">Every {{ player.name }} match, with scores, times and table numbers, in your calendar.</span><span class="lang-zh">{{ player.name }} 的每场比赛，包含比分、时间和球桌号，直接进入你的日历。</span></p>
+      <p class="small feed-benefit"><span class="lang-en">Free · no account · updates automatically</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></p>
       {{ feed_box(feed_url, feed_path, feed_webcal, google_calendar_url, root) }}
       {% else %}
       <p><span class="lang-en">No matches for {{ player.name }} in this snapshot, so there is no calendar to subscribe to yet.</span><span class="lang-zh">当前快照中 {{ player.name }} 还没有比赛，因此暂时没有可订阅的日历。</span></p>

@@ -19,7 +19,7 @@
     <p class="event-dates">{{ event.date_range }}</p>
     <ul class="facts">
       {% if event.venue %}<li><span><span class="lang-en">Venue</span><span class="lang-zh">场馆</span></span> {{ event.venue }}</li>{% endif %}
-      {% if event.city or event.country %}<li><span><span class="lang-en">Location</span><span class="lang-zh">地点</span></span> {{ event.location }}</li>{% endif %}
+      {% if event.city or event.country %}<li><span><span class="lang-en">Location</span><span class="lang-zh">地点</span></span> <span class="lang-en">{{ event.location }}</span><span class="lang-zh">{{ [event.venue, event.city, event.country|country_zh]|select|join(" · ") }}</span></li>{% endif %}
       {% if event.defending_champion and event.defending_champion|string != "0" %}<li><span><span class="lang-en">Defending champion</span><span class="lang-zh">卫冕冠军</span></span> {{ event.defending_champion }}</li>{% endif %}
       {% if event.num_competitors %}<li><span><span class="lang-en">Competitors</span><span class="lang-zh">参赛人数</span></span> {{ event.num_competitors }}</li>{% endif %}
       {% if event.tour %}<li><span><span class="lang-en">Tour</span><span class="lang-zh">巡回赛</span></span> {{ event.tour }}</li>{% endif %}
@@ -30,11 +30,18 @@
         <span class="lang-zh">{{ match_count }} 场 · {{ finished_count }} 场已结束{% if no_result_count %} · {{ no_result_count }} 场无结果{% endif %}{% if live_count %} · {{ live_count }} 场进行中{% endif %} · {{ upcoming_count }} 场即将开始</span>
       </span>{% else %}<span class="muted"><span class="lang-en">No matches in this snapshot</span><span class="lang-zh">当前快照没有比赛</span></span>{% endif %}
     </p>
+    {% if match_count %}
+    <div class="actions hero-actions">
+      <a class="button gold" href="#event-subscribe"><span class="lang-en">Subscribe to this tournament</span><span class="lang-zh">订阅整项赛事</span></a>
+      <span class="hero-benefit"><span class="lang-en">Free · no account · updates automatically</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></span>
+    </div>
+    {% endif %}
   </div>
-  <aside class="event-subscribe">
+  <aside class="event-subscribe" id="event-subscribe">
     <p class="eyebrow"><span class="lang-en">Event feed</span><span class="lang-zh">赛事订阅</span></p>
     {% if match_count %}
-    <p><span class="lang-en">Subscribe to the whole tournament. Every match keeps its stable UID, so the feed updates without duplicating events.</span><span class="lang-zh">订阅整项赛事。每场比赛都有稳定的 UID，更新时不会重复创建日历事件。</span></p>
+    <p><span class="lang-en">Subscribe to the whole tournament. Match times and scores update automatically without creating duplicates.</span><span class="lang-zh">订阅整项赛事。比赛时间或比分变化后会自动更新，不会重复添加。</span></p>
+    <p class="small feed-benefit"><span class="lang-en">Free · no account · updates automatically</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></p>
     {{ feed_box(feed_url, feed_path, feed_webcal, google_calendar_url, root) }}
     {% else %}
     <p><span class="lang-en">No matches are scheduled yet, so the event feed is not advertised. It will appear after the next snapshot import.</span><span class="lang-zh">还没有安排比赛，因此暂不提供赛事订阅；下一次快照导入后会出现。</span></p>

@@ -191,8 +191,13 @@ main { padding: 2.2rem 0 4rem; }
 .button:hover { background: var(--green-dark); color: #fff; transform: translateY(-1px); }
 .button.ghost { background: transparent; color: var(--green); }
 .button.ghost:hover { background: var(--green-soft); color: var(--green-dark); }
+.button.gold { background: var(--gold); border-color: var(--gold); color: var(--green-dark); }
+.button.gold:hover { background: #b98a38; border-color: #b98a38; color: var(--green-dark); }
 .button.full { width: 100%; margin-bottom: 0.55rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
+.hero-actions { align-items: center; gap: 0.6rem 0.9rem; }
+.hero-benefit { color: var(--muted); font-size: 0.84rem; font-weight: 600; }
+.profile-main .hero-benefit, .event-main .hero-benefit, .rankings-hero-copy .hero-benefit { color: #cfe0d5; }
 .text-link { font-weight: 700; font-size: 0.9rem; text-decoration: none; }
 .text-link:hover { text-decoration: underline; }
 
@@ -299,6 +304,25 @@ main { padding: 2.2rem 0 4rem; }
 }
 .hero h1 { margin: 0.3rem 0 1rem; }
 .hero h1 span { color: var(--green); }
+.hero-benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+}
+.hero-benefits li {
+  padding: 0.22rem 0.62rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--green-dark);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.subscribe-actions { margin-top: 1.4rem; }
+.subscribe-section .steps { align-items: stretch; }
 .hero-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -561,6 +585,14 @@ main { padding: 2.2rem 0 4rem; }
   .side-column { position: static; }
   .section-head { align-items: start; flex-direction: column; }
   .hero-stats { grid-template-columns: repeat(4, 1fr); }
+  /* On phones the subscribe card is the most useful call to action.  Flatten
+     the two columns so it can sit right after the next-match card instead of
+     after the full season schedule. */
+  .layout { display: flex; flex-direction: column; gap: 0; align-items: stretch; }
+  .main-column, .side-column { display: contents; }
+  .next-match-card { order: 0; }
+  .subscribe-card { order: 1; }
+  .layout .card:not(.next-match-card):not(.subscribe-card) { order: 2; }
 }
 
 @media (max-width: 620px) {
@@ -724,6 +756,17 @@ html[data-lang="zh"] p.lang-zh, html[data-lang="zh"] h1.lang-zh, html[data-lang=
 }
 .copy-feed-button { width: 100%; }
 .copy-status { color: var(--green); font-size: 0.8rem; font-weight: 700; margin: 0.35rem 0 0; }
+.feed-once {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.8rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.feed-once .small { color: var(--muted); }
+.feed-benefit { color: var(--green-dark); font-weight: 700; }
 .subscribe-help {
   margin-top: 1rem;
   padding-top: 0.9rem;

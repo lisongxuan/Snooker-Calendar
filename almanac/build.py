@@ -21,7 +21,13 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
 from . import db, ics
-from .labels import best_of_zh, round_name_zh, status_zh
+from .labels import (
+    best_of_zh,
+    country_zh,
+    round_name_zh,
+    search_key,
+    status_zh,
+)
 from .models import (
     Event,
     MatchContext,
@@ -159,6 +165,8 @@ def _environment() -> Environment:
     env.filters["status_zh"] = status_zh
     env.filters["round_name_zh"] = round_name_zh
     env.filters["best_of_zh"] = best_of_zh
+    env.filters["country_zh"] = country_zh
+    env.filters["search_key"] = search_key
     env.filters["points"] = lambda value: f"{value:,.0f}" if value is not None else "—"
     env.globals.update(
         site_name=SITE_NAME,
