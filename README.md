@@ -22,9 +22,9 @@ database server, no JavaScript framework.
 `python -m almanac.cli import-production` builds a full snapshot from the
 existing production calendar (`/api/players?limit=200` + `/api/calendar/{id}`),
 so this site never spends snooker.org's 2 req/min quota. The committed
-`fixtures/production_snapshot.json` currently contains **247 snapshot players (246 published), 83 events,
-1,634 matches, 128 rankings**; `dist-prod` has 247 player pages, 83 event pages
-and 300 ICS feeds. See [deploy/DATA-PIPELINE.md](deploy/DATA-PIPELINE.md).
+`fixtures/production_snapshot.json` currently contains **246 published players, 83 events,
+1,673 matches, 128 rankings**; `dist-prod` has 246 player pages, 83 event pages
+and 328 ICS feeds. See [deploy/DATA-PIPELINE.md](deploy/DATA-PIPELINE.md).
 
 ## What you get
 
