@@ -1,3 +1,6 @@
+## 0.5.1 — 2026-12-04
+
+- 女子组 Round-Robin 标 Best of 3（Championship League 仍 Best of 4）；compat 0.5.0 审计 99.4%/missing18 TBD。
 ## 0.5.0 — 2026-12-04
 
 - 修复「已知一方 + 未知一方」时未知方拿错 UID ID 的问题；恢复 43 场被误丢的比赛，数据回到 246 球员 / 1,673 场。
