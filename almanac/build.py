@@ -880,6 +880,7 @@ def build_site(
                 cancelled=[
                     ctx for ctx in data.cancelled_contexts
                     if ctx.has_player(player.id)
+                    and ctx.match.player1_id != ctx.match.player2_id
                 ],
             )
             _atomic_write(out / ics.player_feed_path(player.slug), feed)
@@ -947,6 +948,7 @@ def build_site(
                 cancelled=[
                     ctx for ctx in data.cancelled_contexts
                     if ctx.event.id == event.id
+                    and ctx.match.player1_id != ctx.match.player2_id
                 ],
             )
             _atomic_write(out / ics.event_feed_path(event.slug), feed)

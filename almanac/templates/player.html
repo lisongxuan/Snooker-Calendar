@@ -10,7 +10,7 @@
 
 <section class="profile-hero">
   <div class="profile-main">
-    <p class="eyebrow"><span class="lang-en">Player</span><span class="lang-zh">球员</span> · {{ player.country_code or player.nationality or "Snooker" }}</p>
+    <p class="eyebrow"><span class="lang-en">Player</span><span class="lang-zh">球员</span> · {{ player.country_code or player.nationality or "International" }}</p>
     <h1>{{ player.name }}{% if player.name_zh %} <span class="zh">{{ player.name_zh }}</span>{% endif %}</h1>
     <ul class="facts">
       {% if player.born %}<li><span>Born</span> {{ player.born }}</li>{% endif %}

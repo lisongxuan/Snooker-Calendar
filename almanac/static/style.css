@@ -646,9 +646,11 @@ html[data-lang="zh"] p.lang-zh, html[data-lang="zh"] h1.lang-zh, html[data-lang=
   max-width: 100%;
   min-width: 0; position: relative; }
   .table-wrap::before {
-    content: "↔ 横向滑动查看比分 / swipe for scores";
+    content: "↔ swipe for scores";
     display: block; position: sticky; left: 0; z-index: 1;
     padding: .35rem .55rem; font-size: .72rem; color: var(--muted);
     background: var(--surface); border-bottom: 1px solid var(--line);
   }
 }
+
+html[data-lang="zh"] .table-wrap::before { content: "↔ 横向滑动查看比分"; }
