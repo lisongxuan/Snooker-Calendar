@@ -44,12 +44,24 @@ from .models import (
 )
 
 SITE_NAME = "Snooker Almanac"
-SITE_VERSION = "0.7.1"
+SITE_VERSION = "0.8.0"
 DEFAULT_BASE_URL = "http://127.0.0.1:8091"
 SOURCE_URL = "https://www.snooker.org/"
 BUILD_MARKER = ".almanac-build"
 _ASSET_DIR = Path(__file__).with_name("static")
 _TEMPLATE_DIR = Path(__file__).with_name("templates")
+
+# Home-page "Tonight / This week" block.  Everything there is rendered in
+# Beijing time (UTC+8), regardless of the reader's device time zone.
+BEIJING_TZ = timezone(timedelta(hours=8))
+TONIGHT_START_HOUR = 18
+TONIGHT_END_HOUR = 6
+SCHEDULE_LIMIT = 12
+WEEK_DAY_COUNT = 7
+_WEEKDAYS_EN = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+_WEEKDAYS_ZH = ("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+_MONTHS_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+              "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 class BuildError(RuntimeError):
@@ -746,6 +758,124 @@ def _localise_site_data(data: db.SiteData) -> db.SiteData:
 
 
 # ---------------------------------------------------------------------------
+# Home-page schedule in Beijing time (Tonight / This week)
+# ---------------------------------------------------------------------------
+def _beijing_start(context: MatchContext) -> datetime | None:
+    start = context.start_dt
+    if start is None:
+        return None
+    return start.astimezone(BEIJING_TZ)
+
+
+def _schedule_entry(context: MatchContext) -> dict[str, Any]:
+    """Project one match into the display fields used by the home page.
+
+    Times are converted once, in the build, so the template never depends on
+    the visitor's device time zone (the rest of the site is client-zone based;
+    this block is explicitly Beijing time).
+    """
+    local = _beijing_start(context)
+    assert local is not None  # callers only pass contexts with a start time
+    round_name = context.round_name
+    status_en = context.match.status_text
+    return {
+        "start_at": context.start_at,
+        "time": local.strftime("%H:%M"),
+        "date": local.date().isoformat(),
+        "player1": context.player1,
+        "player2": context.player2,
+        "player1_name": context.player1_name,
+        "player2_name": context.player2_name,
+        "event": context.event,
+        "round_en": round_name,
+        "round_zh": round_name_zh(round_name),
+        "status_en": status_en,
+        "status_zh": status_zh(status_en),
+        "is_live": context.is_live,
+    }
+
+
+def _day_label(day: Any, offset: int) -> dict[str, str]:
+    relative_en = {0: "Today", 1: "Tomorrow"}.get(offset, "")
+    relative_zh = {0: "今天", 1: "明天"}.get(offset, "")
+    return {
+        "date": day.isoformat(),
+        "weekday_en": _WEEKDAYS_EN[day.weekday()],
+        "weekday_zh": _WEEKDAYS_ZH[day.weekday()],
+        "label_en": f"{day.day} {_MONTHS_EN[day.month - 1]}",
+        "label_zh": f"{day.month}月{day.day}日",
+        "relative_en": relative_en,
+        "relative_zh": relative_zh,
+    }
+
+
+def home_schedule(
+    contexts: Iterable[MatchContext],
+    now: datetime,
+    *,
+    limit: int = SCHEDULE_LIMIT,
+) -> dict[str, Any]:
+    """Build the Beijing-time "Tonight / This week" projection.
+
+    ``now`` is the build instant.  Only matches that are upcoming or live and
+    start at or after ``now`` are eligible, so stale ``status=0`` rows from
+    finished events cannot leak into the block.
+
+    Tonight is the half-open window ``[today 18:00, tomorrow 06:00)`` Beijing
+    time.  Week days are the next seven natural Beijing dates, each a half-open
+    ``[00:00, 24:00)`` window.  Both lists are sorted by start time and capped
+    at ``limit`` entries.
+    """
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    now = now.astimezone(timezone.utc)
+
+    eligible = sorted(
+        (
+            context
+            for context in contexts
+            if (context.is_live or context.is_upcoming)
+            and context.start_dt is not None
+            and context.start_dt >= now
+        ),
+        key=lambda context: (context.start_dt, context.uid),
+    )
+
+    today = now.astimezone(BEIJING_TZ).date()
+    tonight_start = datetime(
+        today.year, today.month, today.day, TONIGHT_START_HOUR, tzinfo=BEIJING_TZ
+    )
+    tomorrow = today + timedelta(days=1)
+    tonight_end = datetime(
+        tomorrow.year, tomorrow.month, tomorrow.day, TONIGHT_END_HOUR,
+        tzinfo=BEIJING_TZ,
+    )
+    tonight = [
+        _schedule_entry(context)
+        for context in eligible
+        if tonight_start <= context.start_dt.astimezone(BEIJING_TZ) < tonight_end
+    ][:limit]
+
+    week_days: list[dict[str, Any]] = []
+    for offset in range(WEEK_DAY_COUNT):
+        day = today + timedelta(days=offset)
+        day_start = datetime(day.year, day.month, day.day, tzinfo=BEIJING_TZ)
+        day_end = day_start + timedelta(days=1)
+        matches = [
+            _schedule_entry(context)
+            for context in eligible
+            if day_start <= context.start_dt.astimezone(BEIJING_TZ) < day_end
+        ][:limit]
+        week_days.append({**_day_label(day, offset), "matches": matches})
+
+    return {
+        "tonight": tonight,
+        "week_days": week_days,
+        "has_week_matches": any(day["matches"] for day in week_days),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Build
 # ---------------------------------------------------------------------------
 def _site_meta(data: db.SiteData, base_url: str) -> dict[str, Any]:
@@ -970,6 +1100,7 @@ def build_site(
         key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
         reverse=True,
     )[:8]
+    schedule = home_schedule(data.contexts, build_now)
     index_page = {
         "title": f"{SITE_NAME} · Snooker schedules, draws and calendars",
         "description": (
@@ -997,6 +1128,9 @@ def build_site(
             events=event_summaries,
             on_table=on_table,
             recent=recent,
+            tonight_matches=schedule["tonight"],
+            week_days=schedule["week_days"],
+            has_week_matches=schedule["has_week_matches"],
         ),
     )
     pages += 1

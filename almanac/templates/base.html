@@ -184,7 +184,10 @@
   <script>
   (() => {
     const button = document.getElementById('tz-toggle');
-    const times = Array.from(document.querySelectorAll('time[datetime]'));
+    // The Beijing-time home block opts out: its clock is fixed to UTC+8
+    // and must not be rewritten into the visitor's device time zone.
+    const times = Array.from(document.querySelectorAll('time[datetime]'))
+      .filter((time) => !time.closest('[data-tz="fixed"]'));
     if (!button || !times.length) return;
     const root = document.documentElement;
     const lang = () => root.dataset.lang === 'zh' ? 'zh' : 'en';

@@ -1,4 +1,24 @@
 {% extends "base.html" %}
+{% macro schedule_row(row) %}
+<li class="schedule-row">
+  <time class="schedule-time" datetime="{{ row.start_at }}">{{ row.time }}<span class="schedule-tz">北京</span></time>
+  <div class="schedule-body">
+    <p class="schedule-players">
+      {% if row.player1 and not row.player1.is_placeholder %}<a href="{{ root }}players/{{ row.player1.slug }}.html">{{ row.player1.name }}</a>{% else %}{{ row.player1_name }}{% endif %}
+      <span class="vs">vs</span>
+      {% if row.player2 and not row.player2.is_placeholder %}<a href="{{ root }}players/{{ row.player2.slug }}.html">{{ row.player2.name }}</a>{% else %}{{ row.player2_name }}{% endif %}
+    </p>
+    <p class="schedule-meta">
+      <a href="{{ root }}events/{{ row.event.slug }}.html">{{ row.event.name }}</a>
+      <span class="sep">·</span>
+      <span class="lang-en">{{ row.round_en }}</span><span class="lang-zh">{{ row.round_zh }}</span>
+      <span class="sep">·</span>
+      <span class="schedule-status{% if row.is_live %} is-live{% endif %}"><span class="lang-en">{{ row.status_en }}</span><span class="lang-zh">{{ row.status_zh }}</span></span>
+    </p>
+  </div>
+</li>
+{% endmacro %}
+
 {% block content %}
 <section class="hero">
   <div class="hero-copy">
@@ -85,6 +105,59 @@
     <span class="lang-en">Free to use, no account needed. Data is sourced from snooker.org and attributed here; all pages and calendars are generated from that data.</span>
     <span class="lang-zh">免费使用，无需注册账号。数据来自 snooker.org，并在此注明来源；所有页面与日历均由这些数据生成。</span>
   </p>
+</section>
+
+<section class="section tonight-section" id="tonight" data-tz="fixed" aria-labelledby="tonight-heading">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow"><span class="lang-en">Beijing time</span><span class="lang-zh">北京时间</span></p>
+      <h2 id="tonight-heading"><span class="lang-en">Tonight / This week</span><span class="lang-zh">今晚 / 本周</span></h2>
+    </div>
+    <p class="section-note"><span class="lang-en">Beijing time · UTC+8, no matter where you are.</span><span class="lang-zh">北京时间 UTC+8，不随设备时区变化。</span></p>
+  </div>
+  <div class="tonight-layout">
+    <article class="tonight-panel" aria-labelledby="tonight-panel-heading">
+      <header class="tonight-panel-head">
+        <h3 id="tonight-panel-heading"><span class="lang-en">Tonight</span><span class="lang-zh">今晚</span></h3>
+        <p class="panel-note"><span class="lang-en">18:00 – 06:00</span><span class="lang-zh">18:00 – 次日 06:00</span></p>
+      </header>
+      {% if tonight_matches %}
+      <ul class="schedule-list">
+        {% for row in tonight_matches %}
+        {{ schedule_row(row) }}
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty schedule-empty"><span class="lang-en">No matches scheduled for tonight.</span><span class="lang-zh">今晚没有已排比赛</span></p>
+      {% endif %}
+    </article>
+    <article class="week-panel" aria-labelledby="week-panel-heading">
+      <header class="tonight-panel-head">
+        <h3 id="week-panel-heading"><span class="lang-en">This week</span><span class="lang-zh">本周</span></h3>
+        <p class="panel-note"><span class="lang-en">Next 7 days</span><span class="lang-zh">未来 7 天</span></p>
+      </header>
+      {% if has_week_matches %}
+      {% for day in week_days if day.matches %}
+      <section class="week-day" aria-labelledby="week-day-{{ day.date }}">
+        <h4 id="week-day-{{ day.date }}">
+          <span class="week-day-label">
+            {% if day.relative_zh %}<span class="week-day-relative"><span class="lang-en">{{ day.relative_en }}</span><span class="lang-zh">{{ day.relative_zh }}</span></span>{% endif %}
+            <span class="lang-en">{{ day.weekday_en }} {{ day.label_en }}</span><span class="lang-zh">{{ day.weekday_zh }} {{ day.label_zh }}</span>
+          </span>
+          <span class="week-day-count">{{ day.matches|length }}</span>
+        </h4>
+        <ul class="schedule-list">
+          {% for row in day.matches %}
+          {{ schedule_row(row) }}
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+      {% else %}
+      <p class="empty schedule-empty"><span class="lang-en">No matches scheduled in the next 7 days.</span><span class="lang-zh">本周没有已排比赛</span></p>
+      {% endif %}
+    </article>
+  </div>
 </section>
 
 <section class="section" aria-labelledby="upcoming-heading">
