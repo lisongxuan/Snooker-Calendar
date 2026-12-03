@@ -1,5 +1,7 @@
 # Snooker Almanac
 
+[中文](README.zh.md)
+
 A static snooker almanac: **player pages**, **event pages**, and **subscribable
 ICS calendars**, generated from an offline snapshot. No runtime API calls, no
 database server, no JavaScript framework.

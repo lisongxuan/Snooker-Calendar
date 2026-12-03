@@ -1,0 +1,134 @@
+# Snooker Almanac · 斯诺克年鉴
+
+[English](README.md) · **中文**
+
+一个**静态**斯诺克年鉴：球员页、赛事签表/比分、可订阅的 ICS 日历。构建时读取离线快照，运行时**不调用任何上游 API**，不需要数据库服务，也不需要前端框架。
+
+- 数据来源：snooker.org（经现有生产日历的 ICS / 球员 API 反推）
+- 站点：纯静态 HTML + 一份 CSS，小屏/暗色/打印都有适配
+- 日历：每个球员、每个赛事一条 ICS；同一场比赛 UID 稳定，更新不重复
+- 许可：非商业使用，页面保留 snooker.org 署名
+
+## 当前真实数据（2026-12-03 快照）
+
+| 指标 | 数量 |
+|---|---|
+| 快照球员 | 247（发布 246；过滤 TBD/无名重复） |
+| 赛事 | 83 |
+| 比赛 | 1,673 |
+| 世界排名 | 128（来自生产 players API） |
+| ICS | 328 |
+| 静态文件 | 约 666 |
+
+生产数据链路：**现有生产日历 → `/api/players?limit=200` + `/api/calendar/{id}` → 去重/解析 → 快照 → SQLite → 静态站**。
+
+**不调用 snooker.org**，因此不会和线上日历争抢 2 次/分钟的配额。日常更新建议每天只读生产端点一次，失败则保留上一版。
+
+## 快速开始
+
+```bash
+cd snooker-almanac
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+
+# 方式 A：从生产端点反推（需要网络；只读生产，不碰 snooker.org）
+.venv/bin/python -m almanac.cli import-production \
+  --base-url https://snookerapis.arkady14.fun \
+  --ics-dir /tmp/prod-ics \
+  --players-json /tmp/prod-players.json \
+  --out fixtures/production_snapshot.json \
+  --db data/prod.db --site-out dist-prod
+
+# 方式 B：完全离线，用仓库里的快照重建
+.venv/bin/python -m almanac.cli snapshot import \
+  --fixture fixtures/production_snapshot.json --db data/prod.db
+.venv/bin/python -m almanac.cli build \
+  --db data/prod.db --out dist-prod \
+  --base-url https://snookeralmanac.arkady14.site
+
+# 预览（ICS 以 text/calendar 提供）
+.venv/bin/python -m almanac.cli serve --dir dist-prod --port 8091
+```
+
+打开 <http://127.0.0.1:8091/>。首页支持球员筛选；空球员/空赛事不展示订阅按钮；未知路径显示自定义 404。
+
+## 常用命令
+
+```bash
+# 导入 JSON 快照（幂等）
+python -m almanac.cli snapshot import --fixture fixtures/production_snapshot.json --db data/prod.db
+
+# 渲染静态站 + ICS
+python -m almanac.cli build --db data/prod.db --out dist-prod --base-url https://snookeralmanac.arkady14.site
+
+# 本地预览
+python -m almanac.cli serve --dir dist-prod --port 8091
+
+# 离线健康检查（不联网）
+python -m almanac.cli doctor --db data/prod.db
+
+# 从生产日历反推（只读生产 endpoints）
+python -m almanac.cli import-production --ics-dir /tmp/prod-ics --players-json /tmp/prod-players.json \
+  --out fixtures/production_snapshot.json --db data/prod.db --site-out dist-prod
+```
+
+## 部署
+
+`deploy/` 已备好：
+
+- `nginx.conf`：静态站点 + `/ics/` 的 `text/calendar` + 安全响应头
+- `snooker-almanac-build.service` / `.timer`：每日构建（默认 04:30 UTC）
+- `update-snapshot.sh`：导入快照 → 构建 → 原子切换 `current`
+- `healthcheck.sh`：检查首页、sitemap、一条 ICS
+- `DATA-PIPELINE.md`：数据链路、cron、回滚
+
+**上线前需要人工确认**：DNS、TLS 证书、nginx 目录、cron 时间、生产端点只读权限。部署包本身不包含生产变更。
+
+## 架构
+
+```
+snapshot JSON / production endpoints
+        ↓  almanac.snapshot.ingest_snapshot
+SQLite (data/prod.db)
+        ↓  almanac.build.build_site
+dist-prod/  index.html · players/*.html · events/*.html · ics/*.ics · sitemap.xml
+```
+
+- `almanac/import_prod.py`：生产 ICS/players → 快照
+- `almanac/snapshot.py`：快照校验/幂等导入
+- `almanac/build.py`：页面、JSON-LD、sitemap、robots、404
+- `almanac/ics.py`：稳定 UID/SEQUENCE 的 ICS
+- `almanac/templates/`、`almanac/static/`：Jinja2 + 单 CSS
+
+## ICS 约定
+
+- 每个球员/赛事一个 feed；空 feed 不再生成/展示。
+- 同一场比赛在赛事/球员 feed 中共用 UID；内容哈希相同则字节一致。
+- `SEQUENCE` 随比赛变更递增；时间为 UTC，客户端本地化。
+- `REFRESH-INTERVAL` / `X-PUBLISHED-TTL` 为 6 小时。
+
+## 测试
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+当前 **63 passed**：真实 UK fixture、快照幂等、页面/JSON-LD、ICS 解析与一致 UID、空态、404、生产快照解析（不联网）。
+
+## 限制
+
+- 这是**静态快照**，不是实时比分；默认不做 live 同步。
+- 排名只来自生产 players API 的 top 128；资格赛球员无排名。
+- 双语只覆盖导航/首页关键标签，球员/赛事名保留英文。
+- 未实际部署；DNS/证书/cron 需要人工审查。
+- 非商业 + 署名；snooker.org 数据版权归其所有。
+
+## 目录
+
+```
+almanac/            # CLI、快照、构建、ICS、模板、静态资源
+fixtures/           # 真实/示例快照
+tests/              # 63 个离线测试
+deploy/             # nginx/systemd/更新/健康检查/数据管线
+dist-prod/          # 构建产物（gitignore）
+```
