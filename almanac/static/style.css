@@ -420,7 +420,8 @@ main { padding: 2.2rem 0 4rem; }
   font-size: 0.9rem;
   color: #dbe7df;
 }
-.facts span {
+/* Only the label is a caption; value spans keep the data's own casing. */
+.facts > li > span:first-child {
   display: block;
   color: #9eb7a7;
   font-size: 0.68rem;

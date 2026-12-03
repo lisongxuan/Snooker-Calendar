@@ -84,6 +84,33 @@ def status_zh(value: str | None) -> str:
     return _STATUS_ZH.get(text.casefold(), text)
 
 
+# Generic event types (the production snapshot leaves this field empty, so the
+# templates fall back to "Snooker").  Unknown values stay in English rather
+# than inventing a translation; event names and venues are never changed.
+_EVENT_TYPE_ZH = {
+    "snooker": "斯诺克",
+    "ranking": "排名赛",
+    "ranked": "排名赛",
+    "invitational": "邀请赛",
+    "women's snooker": "女子斯诺克",
+    "womens snooker": "女子斯诺克",
+    "seniors": "元老赛",
+    "amateur": "业余赛",
+    "team": "团体赛",
+    "qualifier": "资格赛",
+    "qualifying": "资格赛",
+    "exhibition": "表演赛",
+}
+
+
+def event_type_zh(value: str | None) -> str:
+    """Chinese label for the generic event type shown in the page eyebrow."""
+    text = (value or "").strip()
+    if not text:
+        return _EVENT_TYPE_ZH["snooker"]
+    return _EVENT_TYPE_ZH.get(text.casefold(), text)
+
+
 # Country/region names are display-only.  The database keeps the upstream
 # English value; unknown places deliberately fall back to that English text so
 # a new federation never shows a wrong or blank location.
@@ -367,6 +394,7 @@ __all__ = [
     "best_of_zh",
     "country_zh",
     "date_range_zh",
+    "event_type_zh",
     "human_date_zh",
     "round_name_zh",
     "search_key",

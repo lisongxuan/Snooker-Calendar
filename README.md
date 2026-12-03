@@ -34,6 +34,10 @@ and 328 ICS feeds. See [deploy/DATA-PIPELINE.md](deploy/DATA-PIPELINE.md).
 - `dist/players/{slug}.html` — ranking (or an explicit "no ranking data in
   this snapshot" state), season record, form, head-to-head, recent results,
   full schedule, cross-links to events.
+- Phone layout — at ≤620px player result/schedule tables reflow into static
+  compact rows so date, opponent, score and status stay on screen; the player
+  search bar stays sticky while the full list is open, with a back-to-top
+  control. Desktop keeps every table column.
 - `dist/events/{slug}.html` — dates, venue, status, rounds, results, draw
   participants, cross-links to players.
 - Subscription actions on player/event pages — download, Google Calendar,
@@ -314,11 +318,11 @@ changes, UID stability/collisions, event-vs-player VEVENT equality, cancelled
 matches, page content, JSON-LD, sitemap/robots, rankings and ties, subscription
 links/copy fallback, bilingual detail labels, CLI smoke tests, live guard rails,
 the trimmed real UK snapshot, and the rate limiter with an injected clock (no
-real sleeps or network). Current run: **131 passed**. Coverage includes the
+real sleeps or network). Current run: **136 passed**. Coverage includes the
 top-64/Chinese/women/event Chinese-name table, NFKC/NFD search folding,
 nickname hits in the built HTML, English-primary titles with Chinese subtitles,
-JSON-LD `alternateName`, and a full production build (246 players / 1,673
-matches / 328 feeds).
+JSON-LD `alternateName`, mobile table/search regressions, and a full production
+build (246 players / 1,673 matches / 328 feeds).
 
 ## Limitations (v0.1)
 

@@ -14,12 +14,12 @@
 {% endif %}
 <section class="event-hero">
   <div class="event-main">
-    <p class="eyebrow"><span class="lang-en">Event</span><span class="lang-zh">赛事</span> · {{ event.season }} · {{ event.type or "Snooker" }}</p>
+    <p class="eyebrow"><span class="lang-en">Event · {{ event.season }} · {{ event.type or "Snooker" }}</span><span class="lang-zh">赛事 · {{ event.season }} · {{ (event.type or "Snooker")|event_type_zh }}</span></p>
     <h1>{{ event.name }}{% if event.name_zh %} <span class="zh">{{ event.name_zh }}</span>{% endif %}</h1>
     <p class="event-dates"><span class="lang-en">{{ event.date_range }}</span><span class="lang-zh">{{ event.start_date|date_range_zh(event.end_date) }}</span></p>
     <ul class="facts">
       {% if event.venue %}<li><span><span class="lang-en">Venue</span><span class="lang-zh">场馆</span></span> {{ event.venue }}</li>{% endif %}
-      {% if event.city or event.country %}<li><span><span class="lang-en">Location</span><span class="lang-zh">地点</span></span> <span class="lang-en">{{ event.location }}</span><span class="lang-zh">{{ [event.venue, event.city, event.country|country_zh]|select|join(" · ") }}</span></li>{% endif %}
+      {% if event.city or event.country %}<li><span><span class="lang-en">Location</span><span class="lang-zh">地点</span></span> <span class="lang-en">{{ event.location }}</span><span class="lang-zh">{{ [event.city, event.country|country_zh]|select|join(" · ") }}</span></li>{% endif %}
       {% if event.defending_champion and event.defending_champion|string != "0" %}<li><span><span class="lang-en">Defending champion</span><span class="lang-zh">卫冕冠军</span></span> {{ event.defending_champion }}</li>{% endif %}
       {% if event.num_competitors %}<li><span><span class="lang-en">Competitors</span><span class="lang-zh">参赛人数</span></span> {{ event.num_competitors }}</li>{% endif %}
       {% if event.tour %}<li><span><span class="lang-en">Tour</span><span class="lang-zh">巡回赛</span></span> {{ event.tour }}</li>{% endif %}
