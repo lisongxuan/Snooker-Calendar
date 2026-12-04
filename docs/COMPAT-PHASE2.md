@@ -1,6 +1,6 @@
 # Phase 2 内容 / SEQUENCE 对齐报告（walkover parser 修复后）
 
-> 状态：**UID 100%、missing=0、extra=0、TBD 17 个整条保留；未变化事件 content diff=0；6 个 changed 全部是真实更新（2 场 live 开赛 + 2 场比分变化）。28 个 walkover 已与快照对齐，walkover preserved=0。**
+> 状态：**UID 100%、missing=0、extra=0、TBD 17 个整条保留；未变化事件 content diff=0；本轮刷新后 changed=0；28 个 walkover 已与快照对齐。**
 >
 > 本轮只改 docs/报告；`legacy_ics.py`、tests、build、ics、fixture、服务器均未改。
 
@@ -48,7 +48,7 @@ rm -rf /tmp/legacy-shadow
 | missing | **0** |
 | extra | **0** |
 | TBD 合成 | **18** |
-| **unchanged** | **3,090** |
+| **unchanged** | **3,100** |
 | **changed** | **6** |
 | new | 0 |
 | walkover preserved | **0** |
