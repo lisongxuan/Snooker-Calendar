@@ -560,3 +560,27 @@ def test_checkpoint_resumes_without_refetching(tmp_path):
     )
     assert second.requests == []
     assert data["matches"][0]["event_id"] == 1001
+
+
+def test_same_player_row_is_skipped_not_whole_event(tmp_path):
+    event = _event(1001, "Bye Open")
+    matches = {
+        1001: [
+            _match(1, 1, 1, 2),
+            _match(1, 2, 3, 3),
+            _match(1, 3, 4, 5),
+        ]
+    }
+
+    def fake(params, requested_by):
+        if params.get("t") == 5:
+            return [event]
+        if params.get("t") == 6:
+            return matches[params["e"]]
+        return []
+
+    adapter, _, _ = _adapter(tmp_path, fake, seed=False)
+    data = adapter.fetch_season(2026)
+    assert len(data["matches"]) == 2
+    assert [m["match_no"] for m in data["matches"]] == [1, 3]
+    assert snapshot.validate_snapshot(data) == []

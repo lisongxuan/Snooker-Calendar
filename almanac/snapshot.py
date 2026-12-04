@@ -1261,6 +1261,11 @@ def snapshot_from_live(
 
         player1_id = _as_int(item.get("Player1ID"), 0) or 0
         player2_id = _as_int(item.get("Player2ID"), 0) or 0
+        # Some upstream rows temporarily duplicate a player (draw/placeholder
+        # glitch).  A same-player match cannot be a valid VEVENT; skip that
+        # row, not the whole event.
+        if player1_id > 0 and player1_id == player2_id:
+            continue
         for player_id in (player1_id, player2_id):
             if player_id > 0 and player_id not in seen_players:
                 seen_players[player_id] = {
