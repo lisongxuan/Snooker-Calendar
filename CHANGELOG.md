@@ -1,3 +1,7 @@
+## 1.1.1 — 2026-12-04
+
+- 未开赛比分显示 `—`，轮空显示 `w/o`，不再全站 `0–0`。
+- 赛事/首页 Live/最近比赛在 620px 以下改为卡片，Score/Status 不再被横向裁掉。
 ## 1.1.0 — 2026-12-04
 
 - Season ingest checkpoint: t=5 event list, t=10/t=12/rankings aux, per-event documents; `--checkpoint DIR` resumes without re-fetching. 17 ingest tests.

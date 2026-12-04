@@ -1219,3 +1219,88 @@ html.js .card-grid.is-collapsed > .card-extra { display: none !important; }
     gap: 0.1rem 0.5rem;
   }
 }
+
+/* Phone: event/live/recent tables reflow into cards so score and status
+   never sit off-screen behind a horizontal swipe. */
+@media (max-width: 620px) {
+  .event-table,
+  .live-table,
+  .recent-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.9rem;
+  }
+  .event-table thead,
+  .live-table thead,
+  .recent-table thead { display: none; }
+  .event-table tbody,
+  .live-table tbody,
+  .recent-table tbody { display: block; }
+  .event-table tr,
+  .live-table tr,
+  .recent-table tr {
+    display: grid;
+    margin-bottom: 0.45rem;
+    padding: 0.55rem 0.65rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    gap: 0.15rem 0.6rem;
+  }
+  .event-table tr:last-child,
+  .live-table tr:last-child,
+  .recent-table tr:last-child { margin-bottom: 0; }
+  .event-table td,
+  .live-table td,
+  .recent-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+    vertical-align: baseline;
+    min-width: 0;
+  }
+  .event-table tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date score"
+      "match match"
+      "status status";
+    align-items: baseline;
+  }
+  .event-table td:nth-child(1) { grid-area: date; }
+  .event-table td:nth-child(2) { grid-area: match; }
+  .event-table td:nth-child(3) { grid-area: score; justify-self: end; font-size: 1.05rem; }
+  .event-table td:nth-child(4) { grid-area: status; color: var(--muted); font-size: 0.82rem; }
+  .live-table tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date score"
+      "match match"
+      "event event"
+      "round status";
+    align-items: baseline;
+  }
+  .live-table td:nth-child(1) { grid-area: date; }
+  .live-table td:nth-child(2) { grid-area: match; }
+  .live-table td:nth-child(3) { grid-area: score; justify-self: end; font-size: 1.05rem; }
+  .live-table td:nth-child(4) { grid-area: event; }
+  .live-table td:nth-child(5) { grid-area: round; }
+  .live-table td:nth-child(6) { grid-area: status; color: var(--muted); font-size: 0.82rem; justify-self: end; }
+  .recent-table tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date score"
+      "match match"
+      "event event"
+      "round round";
+    align-items: baseline;
+  }
+  .recent-table td:nth-child(1) { grid-area: date; }
+  .recent-table td:nth-child(2) { grid-area: match; }
+  .recent-table td:nth-child(3) { grid-area: score; justify-self: end; font-size: 1.05rem; }
+  .recent-table td:nth-child(4) { grid-area: event; }
+  .recent-table td:nth-child(5) { grid-area: round; color: var(--muted); font-size: 0.82rem; }
+}

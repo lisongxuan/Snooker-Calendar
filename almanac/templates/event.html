@@ -68,7 +68,7 @@
       <span class="pill"><span class="lang-en">{{ round.matches|length }} match{{ "" if round.matches|length == 1 else "es" }}</span><span class="lang-zh">{{ round.matches|length }} 场</span></span>
     </div>
     <div class="table-wrap">
-      <table class="data-table">
+      <table class="data-table event-table">
         <thead>
           <tr>
             <th scope="col"><span class="lang-en">When</span><span class="lang-zh">时间</span></th>
@@ -88,7 +88,7 @@
               {% if ctx.player2 and not ctx.player2.is_placeholder %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
               {% if ctx.match.estimated %}<span class="muted small"><span class="lang-en">estimated time</span><span class="lang-zh">时间待定</span></span>{% endif %}
             </td>
-            <td><strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong></td>
+            <td class="cell-score"><strong>{{ ctx.display_score }}</strong></td>
             <td><span class="status-text"><span class="lang-en">{{ row_status }}</span><span class="lang-zh">{{ row_status|status_zh }}</span></span></td>
           </tr>
         {% endfor %}

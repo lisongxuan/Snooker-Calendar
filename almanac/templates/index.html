@@ -170,7 +170,7 @@
   </div>
   {% if on_table %}
   <div class="table-wrap">
-    <table class="data-table">
+    <table class="data-table live-table">
       <thead>
         <tr>
           <th scope="col"><span class="lang-en">When</span><span class="lang-zh">时间</span></th>
@@ -190,7 +190,7 @@
             <span class="vs">vs</span>
             {% if ctx.player2 and not ctx.player2.is_placeholder %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
           </td>
-          <td>{% if ctx.is_live or ctx.match.score1 or ctx.match.score2 %}<strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong>{% else %}—{% endif %}</td>
+          <td class="cell-score">{% if ctx.is_live or ctx.match.score1 or ctx.match.score2 or ctx.match.walkover1 or ctx.match.walkover2 %}<strong>{{ ctx.display_score }}</strong>{% else %}—{% endif %}</td>
           <td><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.name }}</a></td>
           <td><span class="lang-en">{{ ctx.round_name }}</span><span class="lang-zh">{{ ctx.round_name|round_name_zh }}</span></td>
           <td><span class="status-text"><span class="lang-en">{{ ctx.match.status_text }}</span><span class="lang-zh">{{ ctx.match.status_text|status_zh }}</span></span></td>
@@ -304,7 +304,7 @@
   </div>
   {% if recent %}
   <div class="table-wrap">
-    <table class="data-table">
+    <table class="data-table recent-table">
       <thead>
         <tr>
           <th scope="col"><span class="lang-en">When</span><span class="lang-zh">时间</span></th>
@@ -323,7 +323,7 @@
             <span class="vs">vs</span>
             {% if ctx.player2 and not ctx.player2.is_placeholder %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
           </td>
-          <td><strong>{{ ctx.match.score1 }}–{{ ctx.match.score2 }}</strong></td>
+          <td class="cell-score"><strong>{{ ctx.display_score }}</strong></td>
           <td><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.name }}</a></td>
           <td><span class="lang-en">{{ ctx.round_name }}</span><span class="lang-zh">{{ ctx.round_name|round_name_zh }}</span></td>
         </tr>

@@ -215,3 +215,14 @@ def test_no_result_is_not_a_finished_or_drawn_match():
     assert match.is_no_result is True
     assert match.is_finished is False
     assert match.status_text == "No result"
+
+
+def test_display_score_never_shows_0_0_for_unplayed_or_walkover():
+    from almanac.models import Match
+
+    upcoming = Match(id=1, event_id=1, round=1, match_no=1, player1_id=1, player2_id=2, score1=0, score2=0, winner_id=0, status=0)
+    assert upcoming.display_score == "—"
+    walkover = Match(id=2, event_id=1, round=1, match_no=2, player1_id=1, player2_id=2, score1=0, score2=0, winner_id=1, status=1, walkover2=True)
+    assert walkover.display_score == "w/o"
+    finished = Match(id=3, event_id=1, round=1, match_no=3, player1_id=1, player2_id=2, score1=6, score2=4, winner_id=1, status=1)
+    assert finished.display_score == "6–4"

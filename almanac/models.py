@@ -532,6 +532,15 @@ class Match:
             return f"{self.score1}-{self.score2}"
         return "vs"
 
+    @property
+    def display_score(self) -> str:
+        """Human score: no 0-0 for unplayed matches; walkover is w/o."""
+        if self.walkover1 or self.walkover2:
+            return "w/o"
+        if self.is_finished or self.score1 or self.score2:
+            return f"{self.score1}–{self.score2}"
+        return "—"
+
 
 @dataclass(frozen=True)
 class MatchContext:
@@ -653,6 +662,19 @@ class MatchContext:
     @property
     def score_text(self) -> str:
         return self.match.score_text
+
+    @property
+    def display_score(self) -> str:
+        return self.match.display_score
+
+    def display_score_for(self, player_id: int) -> str:
+        if self.match.walkover1 or self.match.walkover2:
+            return "w/o"
+        if not (self.match.is_finished or self.match.score1 or self.match.score2):
+            return "—"
+        if self.match.player1_id == player_id:
+            return f"{self.match.score1}–{self.match.score2}"
+        return f"{self.match.score2}–{self.match.score1}"
 
 
 __all__ = [

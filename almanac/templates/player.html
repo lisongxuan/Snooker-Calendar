@@ -139,7 +139,7 @@
                 {% elif ctx.match.winner_id %}<span class="result loss">L</span>
                 {% else %}<span class="result">—</span>{% endif %}
               </td>
-              <td class="cell-score"><strong>{% if ctx.match.player1_id == player.id %}{{ ctx.match.score1 }}–{{ ctx.match.score2 }}{% else %}{{ ctx.match.score2 }}–{{ ctx.match.score1 }}{% endif %}</strong></td>
+              <td class="cell-score"><strong>{{ ctx.display_score_for(player.id) }}</strong></td>
             </tr>
           {% endfor %}
           </tbody>
@@ -183,7 +183,7 @@
                 <tr>
                   <td class="cell-date nowrap"><time datetime="{{ ctx.start_at }}">{{ ctx.start_dt|human_datetime }}</time></td>
                   <td class="cell-opponent">{% if opponent and not opponent.is_placeholder %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}</td>
-                  <td class="cell-score">{% if ctx.match.player1_id == player.id %}{{ ctx.match.score1 }}–{{ ctx.match.score2 }}{% else %}{{ ctx.match.score2 }}–{{ ctx.match.score1 }}{% endif %}</td>
+                  <td class="cell-score">{{ ctx.display_score_for(player.id) }}</td>
                   <td class="cell-status"><span class="status-text"><span class="lang-en">{{ row_status }}</span><span class="lang-zh">{{ row_status|status_zh }}</span></span></td>
                 </tr>
               {% endfor %}
