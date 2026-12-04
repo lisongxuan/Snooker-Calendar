@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import copy
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
@@ -253,6 +254,51 @@ class SeasonAdapter:
             )
         return [dict(item) for item in payload if isinstance(item, Mapping)]
 
+    def fetch_players(self, season: int) -> list[dict[str, Any]]:
+        """t=10 professionals + amateurs; two independent requests."""
+        rows: list[dict[str, Any]] = []
+        seen: set[int] = set()
+        for status in ("p", "a"):
+            payload = self._request(
+                {"t": 10, "st": status, "s": int(season)},
+                purpose=f"players_{status}",
+            )
+            if not isinstance(payload, list):
+                raise snapshot.UpstreamError(
+                    f"players status={status} response was not a JSON list"
+                )
+            for item in payload:
+                if not isinstance(item, Mapping):
+                    continue
+                try:
+                    player_id = int(item.get("ID") or 0)
+                except (TypeError, ValueError):
+                    player_id = 0
+                if player_id > 0 and player_id in seen:
+                    continue
+                if player_id > 0:
+                    seen.add(player_id)
+                rows.append(dict(item))
+        return rows
+
+    def fetch_rounds(self, season: int) -> list[dict[str, Any]]:
+        payload = self._request(
+            {"t": 12, "s": int(season)}, purpose="season_rounds"
+        )
+        if not isinstance(payload, list):
+            raise snapshot.UpstreamError("season rounds response was not a JSON list")
+        return [dict(item) for item in payload if isinstance(item, Mapping)]
+
+    def fetch_rankings(
+        self, season: int, ranking_type: str = "MoneyRankings"
+    ) -> list[dict[str, Any]]:
+        payload = self._request(
+            {"rt": ranking_type, "s": int(season)}, purpose="season_rankings"
+        )
+        if not isinstance(payload, list):
+            raise snapshot.UpstreamError("rankings response was not a JSON list")
+        return [dict(item) for item in payload if isinstance(item, Mapping)]
+
     def _select_events(
         self,
         raw_events: list[Mapping[str, Any]],
@@ -294,6 +340,10 @@ class SeasonAdapter:
         *,
         max_events: int | None = None,
         event_ids: Iterable[int] | None = None,
+        include_players: bool = False,
+        include_rounds: bool = False,
+        include_rankings: bool = False,
+        strict: bool = False,
         progress: Callable[[str], None] | None = None,
     ) -> dict[str, Any]:
         """Fetch and merge a season snapshot.
@@ -346,6 +396,36 @@ class SeasonAdapter:
                 f"no events to fetch for season {season} "
                 f"({len(missing)} requested ID(s) missing)"
             )
+
+        player_rows: list[dict[str, Any]] = []
+        round_rows: list[dict[str, Any]] = []
+        ranking_rows: list[dict[str, Any]] = []
+        for enabled, fetch, label, target in (
+            (include_players, lambda: self.fetch_players(season), "players", player_rows),
+            (include_rounds, lambda: self.fetch_rounds(season), "rounds", round_rows),
+            (
+                include_rankings,
+                lambda: self.fetch_rankings(season),
+                "rankings",
+                ranking_rows,
+            ),
+        ):
+            if not enabled:
+                continue
+            try:
+                target.extend(fetch())
+            except Exception as exc:
+                self.errors.append(
+                    {
+                        "phase": label,
+                        "error": str(exc),
+                        "status": getattr(exc, "status", None),
+                    }
+                )
+                if strict:
+                    raise
+                if progress:
+                    progress(f"[{label}] unavailable; continuing with fallback")
 
         documents: list[dict[str, Any]] = []
         total = len(selected)
@@ -417,6 +497,13 @@ class SeasonAdapter:
                 f"{len(self.errors)} error(s), see the log"
             )
         merged = self._merge_documents(season, documents)
+        self._apply_auxiliary(
+            merged,
+            player_rows=player_rows,
+            round_rows=round_rows,
+            ranking_rows=ranking_rows,
+            ranking_type="MoneyRankings",
+        )
         if not merged["matches"]:
             raise SeasonIngestError(
                 f"season {season} returned no matches with a usable start time; "
@@ -426,6 +513,102 @@ class SeasonAdapter:
         if problems:
             raise snapshot.SnapshotError(problems)
         return merged
+
+    def _apply_auxiliary(
+        self,
+        merged: dict[str, Any],
+        *,
+        player_rows: list[Mapping[str, Any]],
+        round_rows: list[Mapping[str, Any]],
+        ranking_rows: list[Mapping[str, Any]],
+        ranking_type: str,
+    ) -> None:
+        """Overlay t=10/t=12/rankings data without inventing missing values."""
+        players = {int(item["id"]): item for item in merged["players"]}
+        existing_slugs = {str(item.get("slug") or "") for item in players.values()}
+        for row in player_rows:
+            try:
+                player_id = int(row.get("ID") or 0)
+            except (TypeError, ValueError):
+                continue
+            if player_id <= 0:
+                continue
+            first = str(row.get("FirstName") or "").strip()
+            last = str(row.get("LastName") or "").strip()
+            display = " ".join(part for part in (first, last) if part)
+            display = display or str(row.get("ShortName") or "").strip() or f"Player {player_id}"
+            base = re.sub(r"[^a-z0-9]+", "-", display.casefold()).strip("-") or f"player-{player_id}"
+            slug = base
+            if slug in existing_slugs:
+                slug = f"{base}-{player_id}"
+            existing_slugs.add(slug)
+            profile = players.get(player_id, {})
+            profile.update(
+                {
+                    "id": player_id,
+                    "slug": profile.get("slug") or slug,
+                    "first_name": first,
+                    "last_name": last,
+                    "display_name": display,
+                    "name_zh": str(profile.get("name_zh") or ""),
+                    "nationality": str(row.get("Nationality") or profile.get("nationality") or ""),
+                    "country_code": str(profile.get("country_code") or ""),
+                    "born": str(row.get("Born") or profile.get("born") or ""),
+                    "turned_pro": int(row.get("FirstSeasonAsPro") or profile.get("turned_pro") or 0),
+                    "highest_rank": int(profile.get("highest_rank") or 0),
+                    "num_ranking_titles": int(row.get("NumRankingTitles") or profile.get("num_ranking_titles") or 0),
+                    "num_maximums": int(row.get("NumMaximums") or profile.get("num_maximums") or 0),
+                    "wikipedia_url": str(row.get("BioPage") or profile.get("wikipedia_url") or ""),
+                }
+            )
+            players[player_id] = profile
+
+        rounds_by_event: dict[int, dict[int, Mapping[str, Any]]] = {}
+        for row in round_rows:
+            try:
+                event_id = int(row.get("EventID") or 0)
+                round_no = int(row.get("Round") or 0)
+            except (TypeError, ValueError):
+                continue
+            if event_id > 0 and round_no > 0:
+                rounds_by_event.setdefault(event_id, {})[round_no] = row
+        for event in merged["events"]:
+            event_id = int(event.get("id") or 0)
+            for round_info in event.get("rounds", []):
+                row = rounds_by_event.get(event_id, {}).get(int(round_info.get("round") or 0))
+                if not row:
+                    continue
+                round_info["name"] = str(row.get("RoundName") or round_info.get("name") or "")
+                round_info["distance"] = int(row.get("Distance") or 0) or None
+                round_info["main_event"] = int(row.get("MainEvent") or round_info.get("main_event") or 0)
+                round_info["num_matches"] = int(row.get("NumMatches") or round_info.get("num_matches") or 0)
+
+        ranking_by_player: dict[int, Mapping[str, Any]] = {}
+        for row in ranking_rows:
+            try:
+                player_id = int(row.get("PlayerID") or 0)
+            except (TypeError, ValueError):
+                continue
+            if player_id > 0:
+                ranking_by_player[player_id] = row
+        for player_id, row in ranking_by_player.items():
+            player = players.get(player_id)
+            if player is None:
+                continue
+            try:
+                position = int(row.get("Position") or 0)
+            except (TypeError, ValueError):
+                position = 0
+            if position <= 0:
+                continue
+            player["ranking"] = {
+                "position": position,
+                "points": float(row.get("Sum") or 0),
+                "ranking_type": str(row.get("Type") or ranking_type),
+                "captured_on": utc_now().date().isoformat(),
+            }
+
+        merged["players"] = [players[player_id] for player_id in sorted(players)]
 
     def _merge_documents(
         self, season: int, documents: Iterable[Mapping[str, Any]]

@@ -12,12 +12,12 @@
 `snapshot.ingest_snapshot` → SQLite → `build` 流程，降低对旧 backend
 一次性导出的依赖。
 
-本轮明确不做：
+本轮已实现 t=10/t=12/rankings；明确不做：
 
 - 不实际调用 snooker.org（配额 2 req/min，生产 poller 仍在跑）。
 - 不部署、不 push、不改旧 backend / 旧 API / fixture / 站点。
 - 不实现自动调度、增量续跑、后台 poller。
-- 不抓 `t=9` players / `t=10` rankings / `t=12` rounds（见 §8）。
+- 不抓 `t=9` event players；`t=10`/`t=12`/rankings 已实现，但未实际运行。
 - 不自动 `build`：快照和数据库生成后由人工复核再构建。
 
 相关代码：
@@ -33,16 +33,20 @@
 
 | 步骤 | 请求 | 次数 |
 | --- | --- | --- |
-| 1 | `GET https://api.snooker.org/?t=5&s={season}` | 1 |
-| 2 | `GET https://api.snooker.org/?t=6&e={event_id}`，每个赛事一次 | N |
-| 合计 | `1 + N` | — |
+| 1 | `GET ?t=5&s={season}` 赛季赛事 | 1 |
+| 2 | `GET ?t=6&e={event_id}` 每赛事比赛 | N |
+| 3 | `GET ?t=10&st=p&s={season}` 职业球员 | 1 |
+| 4 | `GET ?t=10&st=a&s={season}` 业余球员 | 1 |
+| 5 | `GET ?t=12&s={season}` 轮次/局制 | 1 |
+| 6 | `GET ?rt=MoneyRankings&s={season}` 排名 | 1 |
+| 合计 | `1 + N + 4` | — |
 
 以 2026 赛季现有 production 快照的 **83 个赛事** 估算：
 
-- 请求数：`1 + 83 = 84`
+- 请求数：`1 + 83 + 4 = 88`
 - 闸门间隔：31 s（83 个间隔）
-- 最短耗时：`83 × 31 = 2573 s ≈ 42.9 min`
-- 加上网络/解析时间，实际预计 **45–55 分钟**
+- 最短耗时：`87 × 31 = 2697 s ≈ 44.9 min`
+- 加上网络/解析时间，实际预计 **46–58 分钟**
 - `--max-requests` 默认 500，足够全季；超出即 `RateLimitExceeded`，不会静默截断
 
 `--max-events N` 只取 `t=5` 返回顺序的前 N 个赛事，用于配额内 smoke；默认不

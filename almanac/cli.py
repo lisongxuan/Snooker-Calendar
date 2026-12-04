@@ -249,33 +249,42 @@ def _validate_season_args(args: argparse.Namespace) -> None:
         raise CliError("--max-requests must be a positive integer")
 
 
+def _season_aux_requests(args: argparse.Namespace) -> int:
+    return (
+        0 if getattr(args, "no_players", False) else 2
+    ) + (0 if getattr(args, "no_rounds", False) else 1) + (
+        0 if getattr(args, "no_rankings", False) else 1
+    )
+
+
 def _print_season_plan(args: argparse.Namespace, seed_count: int) -> None:
     interval = ingest_season.DEFAULT_INTERVAL_SECONDS
+    aux = _season_aux_requests(args)
     out, gate = _season_paths(args)
     requested = list(dict.fromkeys(int(value) for value in (args.event_id or [])))
     if requested:
         bound = len(requested)
         if args.max_events is not None:
             bound = min(bound, int(args.max_events))
-        requests = f"1 + {bound} = {1 + bound}"
-        estimate = f"{_format_duration(bound * interval)} minimum"
+        requests = f"1 + {bound} + {aux} = {1 + bound + aux}"
+        estimate = f"{_format_duration((bound + aux) * interval)} minimum"
         events_line = f"{bound} selected by --event-id"
     elif args.max_events is not None:
-        requests = f"1 + min(N, {args.max_events})"
+        requests = f"1 + min(N, {args.max_events}) + {aux}"
         estimate = (
-            f"up to {_format_duration(int(args.max_events) * interval)} "
+            f"up to {_format_duration((int(args.max_events) + aux) * interval)} "
             f"(N capped at {args.max_events})"
         )
         events_line = f"first {args.max_events} event(s) returned by t=5"
     else:
-        requests = "1 + N (N = events returned by t=5)"
-        estimate = "N × 31s (for N=83: ~42.9 min)"
+        requests = f"1 + N + {aux} (N = events returned by t=5)"
+        estimate = f"(N + {aux}) × 31s (for N=83: ~44.9 min)"
         events_line = "all events returned by t=5"
 
     print("Season ingest dry run — no network requests")
     print(f"  season:      {args.season}")
     print("  endpoint:    https://api.snooker.org/  (t=5 events, then t=6 per event)")
-    print(f"  requests:    {requests}")
+    print(f"  requests:    {requests}  (aux: {aux}: players p+a, rounds, rankings)")
     print(f"  events:      {events_line}")
     print(f"  interval:    {interval:.0f}s minimum (hard floor 30s, cross-process flock)")
     print(f"  max budget:  {args.max_requests} request(s) for this run")
@@ -338,6 +347,10 @@ def cmd_ingest_season(args: argparse.Namespace) -> int:
             season,
             max_events=args.max_events,
             event_ids=args.event_id,
+            include_players=not args.no_players,
+            include_rounds=not args.no_rounds,
+            include_rankings=not args.no_rankings,
+            strict=args.strict,
             progress=None if args.quiet else lambda line: print(f"  {line}", flush=True),
         )
     except Exception as exc:
@@ -843,6 +856,10 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="existing snapshot whose real player profiles must be preserved",
     )
+    season_parser.add_argument("--no-players", action="store_true", help="skip t=10 players")
+    season_parser.add_argument("--no-rounds", action="store_true", help="skip t=12 rounds")
+    season_parser.add_argument("--no-rankings", action="store_true", help="skip rankings")
+    season_parser.add_argument("--strict", action="store_true", help="fail if any auxiliary request fails")
     season_parser.add_argument(
         "--gate", default=None, metavar="PATH", help="cross-process lock file"
     )

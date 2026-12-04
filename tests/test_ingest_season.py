@@ -410,7 +410,7 @@ def test_cli_max_events_and_optional_db_import(tmp_path, capsys, monkeypatch):
         def api_calls(self) -> int:
             return len(self.requests)
 
-        def fetch_season(self, season, *, max_events=None, event_ids=None, progress=None):
+        def fetch_season(self, season, *, max_events=None, event_ids=None, progress=None, **kwargs):
             seen["fetch"] = {
                 "season": season,
                 "max_events": max_events,
@@ -460,3 +460,59 @@ def test_cli_max_events_and_optional_db_import(tmp_path, capsys, monkeypatch):
     assert "Fetched season 2026" in captured.out
     assert "Imported into" in captured.out
     assert "build" in captured.out
+
+
+def test_auxiliary_players_rounds_rankings_are_merged(tmp_path):
+    events = [_event(1001, "Aux Open")]
+    matches = {1001: [_match(7, 1, 1, 2, start="2026-12-01T13:00:00Z")]}
+
+    def fake(params, requested_by):
+        if params.get("t") == 5:
+            return events
+        if params.get("t") == 6:
+            return matches[params["e"]]
+        if params.get("t") == 10:
+            if params["st"] == "a":
+                return []
+            return [
+                {"ID": 1, "FirstName": "Alice", "LastName": "ProOne", "Nationality": "England", "Born": "1990-01-01", "FirstSeasonAsPro": 2010, "NumRankingTitles": 2, "NumMaximums": 1, "BioPage": "https://example.test/a"},
+                {"ID": 2, "FirstName": "Bob", "LastName": "ProTwo", "Nationality": "Wales", "Born": "1991-02-02"},
+            ]
+        if params.get("t") == 12:
+            return [{"EventID": 1001, "Round": 7, "RoundName": "Final", "Distance": 6, "MainEvent": 1, "NumMatches": 1}]
+        if "rt" in params:
+            return [{"PlayerID": 1, "Position": 3, "Sum": 12345.0, "Type": "MoneyRankings", "Season": 2026}]
+        raise AssertionError(params)
+
+    adapter, limiter, clock = _adapter(tmp_path, fake, seed=False, max_requests=20)
+    data = adapter.fetch_season(
+        2026, include_players=True, include_rounds=True, include_rankings=True
+    )
+    assert len(adapter.requests) == 6
+    players = {p["id"]: p for p in data["players"]}
+    assert players[1]["display_name"] == "Alice ProOne"
+    assert players[1]["num_ranking_titles"] == 2
+    assert players[1]["ranking"]["position"] == 3
+    assert data["events"][0]["rounds"][0]["name"] == "Final"
+    assert data["events"][0]["rounds"][0]["distance"] == 6
+    assert snapshot.validate_snapshot(data) == []
+
+
+def test_auxiliary_failure_records_error_and_keeps_core_snapshot(tmp_path):
+    events = [_event(1001, "Fallback Open")]
+    matches = {1001: [_match(1, 1, 1, 2)]}
+
+    def fake(params, requested_by):
+        if params.get("t") == 10:
+            raise snapshot.UpstreamError("players unavailable", status=503)
+        if params.get("t") == 5:
+            return events
+        if params.get("t") == 6:
+            return matches[params["e"]]
+        return []
+
+    adapter, _, _ = _adapter(tmp_path, fake, seed=False)
+    data = adapter.fetch_season(2026, include_players=True, include_rounds=False, include_rankings=False)
+    assert data["matches"]
+    assert any(error["phase"] == "players" for error in adapter.errors)
+    assert snapshot.validate_snapshot(data) == []

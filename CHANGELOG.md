@@ -1,3 +1,7 @@
+## 1.0.0 — 2026-12-04
+
+- 自建全季取数补齐 t=10 players（p+a）、t=12 rounds、MoneyRankings；请求计划变为 1+N+4，支持 --no-players/--no-rounds/--no-rankings/--strict。
+- 站点版本 1.0.0；未实际请求 snooker.org。
 ## 0.9.0 — 2026-12-04
 
 - 新增 **全季 snooker.org 自取数**（手动、配额受限，尚未实际运行）：
