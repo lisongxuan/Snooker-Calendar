@@ -34,6 +34,22 @@ Outlook. Observe for 3 days:
 
 Do **not** replace the old subscription URL during this test.
 
+## Reproduce
+
+```bash
+rm -rf /tmp/legacy-shadow /tmp/almanac-legacy
+.venv/bin/python -m almanac.legacy_ics \
+  --snapshot fixtures/production_snapshot.json --players all \
+  --ics-dir /tmp/prod-ics --out /tmp/legacy-shadow \
+  --report /tmp/legacy-shadow-report.json
+.venv/bin/python -m almanac.cli legacy-shadow \
+  --db data/prod.db --shadow-dir /tmp/legacy-shadow \
+  --out /tmp/almanac-legacy \
+  --base-url https://snookerapis.arkady14.fun/almanac-legacy
+```
+
+Nginx block: `deploy/nginx-legacy-staging.inc`.
+
 ## Rollback
 
 The staging tree lives at `/var/www/almanac-legacy` and the nginx include is
