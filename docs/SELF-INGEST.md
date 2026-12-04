@@ -8,9 +8,11 @@
 ## 0. 实跑记录（2026-12-04）
 
 - **Smoke 成功**：7 次请求、2 赛事（China Open Qualifiers / Wuhan Open Qualifiers）、210 场、246 球员、128 排名；生成 `/tmp/self-smoke.json`，构建出 150 球员/2 赛事/210 场页面。
-- **Batch 50 成功**：checkpoint 续跑，50 赛事 / 551 场 / 312 球员 / 128 排名；27 请求；可 build 为 160 球员/50 赛事/208 ICS。
-- **全季尝试在第 53/156 赛事收到 HTTP 403**（上游限流）；已立即停止，旧 scheduler 恢复运行（当前 PID 1242083，状态 Sl），旧 API 200。**没有写出全季快照**。
-- **checkpoint 当前 52 个赛事**；后续可继续 `--max-events 100/156`，但需要重新协调旧 poller。
+- **Batch 50 成功**：checkpoint 续跑，50 赛事 / 551 场 / 312 球员 / 128 排名；27 请求。
+- **Batch 92 checkpoint 快照**：92 赛事 / 2,092 场 / 678 球员 / 128 排名；build 为 223 球员/92 赛事/314 ICS/318 页。
+- **Legacy UID parity**：2,307 / 3,117 old UIDs 覆盖（74.0%），extra=0；缺 442 由剩余 64 个赛事解释。UID/SEQUENCE 层无新增错误。
+- **全季尝试在第 93 个赛事再次收到 HTTP 403**；已停止，checkpoint 保住 93 个赛事文件；没有写 partial 快照、没有发布。旧 scheduler 已按授权暂停到 21:00，旧 API 保持 200。
+- **checkpoint 当前 93 个赛事文件**；后续可继续 `--max-events 100/156`，需要等 403 冷却。
 - 结论：单次 smoke 证明真实映射；全季需要冷却窗口、分批 `--event-id` 补洞或后续 checkpoint 功能。本轮未把 partial 当完整数据发布。
 
 ## 1. 目标与边界
