@@ -23,6 +23,7 @@ guarded by the CLI (``--live`` + ``SNOOKER_LIVE=1`` + ``SNOOKER_REQUESTED_BY``).
 from __future__ import annotations
 
 import copy
+import json
 import os
 import re
 import time
@@ -188,6 +189,30 @@ def _as_key(value: Any) -> int | None:
         return None
 
 
+def _checkpoint_path(directory: Path, name: str) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory / name
+
+
+def _load_checkpoint(path: Path) -> Any | None:
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _write_checkpoint(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=1) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, path)
+
+
 class SeasonAdapter:
     """Fetch a season's events and matches with a bounded request budget.
 
@@ -344,6 +369,7 @@ class SeasonAdapter:
         include_rounds: bool = False,
         include_rankings: bool = False,
         strict: bool = False,
+        checkpoint_dir: str | Path | None = None,
         progress: Callable[[str], None] | None = None,
     ) -> dict[str, Any]:
         """Fetch and merge a season snapshot.
@@ -362,19 +388,35 @@ class SeasonAdapter:
             if max_events <= 0:
                 raise ValueError("max_events must be a positive integer")
         requested_ids = [int(value) for value in (event_ids or [])]
+        checkpoint = Path(checkpoint_dir) if checkpoint_dir else None
+        if checkpoint is not None:
+            checkpoint.mkdir(parents=True, exist_ok=True)
 
-        try:
-            raw_events = self.fetch_events(season)
-        except snapshot.UpstreamError as exc:
-            self.errors.append(
-                {
-                    "phase": "season_events",
-                    "season": season,
-                    "error": str(exc),
-                    "status": exc.status,
-                }
-            )
-            raise
+        events_ckpt = (
+            _checkpoint_path(checkpoint, "season-events.json")
+            if checkpoint is not None
+            else None
+        )
+        cached_events = _load_checkpoint(events_ckpt) if events_ckpt is not None else None
+        if isinstance(cached_events, list):
+            raw_events = [dict(item) for item in cached_events if isinstance(item, Mapping)]
+            if progress:
+                progress(f"season {season}: {len(raw_events)} event(s) from checkpoint")
+        else:
+            try:
+                raw_events = self.fetch_events(season)
+                if events_ckpt is not None:
+                    _write_checkpoint(events_ckpt, raw_events)
+            except snapshot.UpstreamError as exc:
+                self.errors.append(
+                    {
+                        "phase": "season_events",
+                        "season": season,
+                        "error": str(exc),
+                        "status": exc.status,
+                    }
+                )
+                raise
         if progress:
             progress(f"season {season}: {len(raw_events)} event(s) listed")
 
@@ -400,20 +442,30 @@ class SeasonAdapter:
         player_rows: list[dict[str, Any]] = []
         round_rows: list[dict[str, Any]] = []
         ranking_rows: list[dict[str, Any]] = []
-        for enabled, fetch, label, target in (
-            (include_players, lambda: self.fetch_players(season), "players", player_rows),
-            (include_rounds, lambda: self.fetch_rounds(season), "rounds", round_rows),
+        for enabled, fetch, label, target, ckpt_name in (
+            (include_players, lambda: self.fetch_players(season), "players", player_rows, "players.json"),
+            (include_rounds, lambda: self.fetch_rounds(season), "rounds", round_rows, "rounds.json"),
             (
                 include_rankings,
                 lambda: self.fetch_rankings(season),
                 "rankings",
                 ranking_rows,
+                "rankings.json",
             ),
         ):
             if not enabled:
                 continue
+            ckpt = _checkpoint_path(checkpoint, ckpt_name) if checkpoint is not None else None
+            cached = _load_checkpoint(ckpt) if ckpt is not None else None
+            if isinstance(cached, list):
+                target.extend(item for item in cached if isinstance(item, Mapping))
+                if progress:
+                    progress(f"[{label}] loaded {len(target)} row(s) from checkpoint")
+                continue
             try:
                 target.extend(fetch())
+                if ckpt is not None:
+                    _write_checkpoint(ckpt, target)
             except Exception as exc:
                 self.errors.append(
                     {
@@ -432,6 +484,18 @@ class SeasonAdapter:
         for index, event_raw in enumerate(selected, start=1):
             event_id = _event_id(event_raw)
             name = str(event_raw.get("Name") or f"Event {event_id}")
+            ckpt = (
+                _checkpoint_path(checkpoint, "events") / f"{event_id}.json"
+                if checkpoint is not None
+                else None
+            )
+            cached_document = _load_checkpoint(ckpt) if ckpt is not None else None
+            if isinstance(cached_document, Mapping) and cached_document.get("matches"):
+                if not snapshot.validate_snapshot(dict(cached_document)):
+                    documents.append(dict(cached_document))
+                    if progress:
+                        progress(f"[{index}/{total}] {event_id} {name}: checkpoint")
+                    continue
             try:
                 match_rows = self.fetch_matches(event_id)
             except snapshot.UpstreamError as exc:
@@ -485,6 +549,8 @@ class SeasonAdapter:
                         )
                     continue
             documents.append(document)
+            if ckpt is not None:
+                _write_checkpoint(ckpt, document)
             if progress:
                 progress(
                     f"[{index}/{total}] {event_id} {name}: "

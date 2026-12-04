@@ -80,7 +80,15 @@
 
 ## 4. 命令
 
-### 4.1 只看计划（不联网）
+### 4.1 断点续跑（推荐）
+
+```bash
+python -m almanac ingest-season --season 2026 --live   --seed-players fixtures/production_snapshot.json   --checkpoint /tmp/season-ckpt
+```
+
+每个成功事件写入 `checkpoint/events/{event_id}.json`；t=5 列表、players、rounds、rankings 也缓存。上游 403/超时后，下一次同一命令会跳过已完成事件；不要删除 checkpoint，除非要强制刷新。
+
+### 4.2 只看计划（不联网）
 
 ```bash
 python -m almanac ingest-season \

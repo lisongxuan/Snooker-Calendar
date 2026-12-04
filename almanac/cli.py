@@ -289,6 +289,7 @@ def _print_season_plan(args: argparse.Namespace, seed_count: int) -> None:
     print(f"  interval:    {interval:.0f}s minimum (hard floor 30s, cross-process flock)")
     print(f"  max budget:  {args.max_requests} request(s) for this run")
     print(f"  gate:        {gate}")
+    print(f"  checkpoint:  {args.checkpoint}" if args.checkpoint else "  checkpoint:  disabled")
     print(f"  seed:        {seed_count} player profile(s)" if args.seed_players else "  seed:        none (unknown players stay placeholders)")
     print(f"  snapshot:    {out}")
     print(f"  database:    {args.db}" if args.db else "  database:    none (snapshot only; no build)")
@@ -351,6 +352,7 @@ def cmd_ingest_season(args: argparse.Namespace) -> int:
             include_rounds=not args.no_rounds,
             include_rankings=not args.no_rankings,
             strict=args.strict,
+            checkpoint_dir=args.checkpoint,
             progress=None if args.quiet else lambda line: print(f"  {line}", flush=True),
         )
     except Exception as exc:
@@ -860,6 +862,7 @@ def build_parser() -> argparse.ArgumentParser:
     season_parser.add_argument("--no-rounds", action="store_true", help="skip t=12 rounds")
     season_parser.add_argument("--no-rankings", action="store_true", help="skip rankings")
     season_parser.add_argument("--strict", action="store_true", help="fail if any auxiliary request fails")
+    season_parser.add_argument("--checkpoint", default=None, metavar="DIR", help="per-event/aux checkpoint directory for resumable runs")
     season_parser.add_argument(
         "--gate", default=None, metavar="PATH", help="cross-process lock file"
     )

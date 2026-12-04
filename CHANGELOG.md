@@ -1,3 +1,7 @@
+## 1.1.0 — 2026-12-04
+
+- Season ingest checkpoint: t=5 event list, t=10/t=12/rankings aux, per-event documents; `--checkpoint DIR` resumes without re-fetching. 17 ingest tests.
+- Live smoke 2 events passed; full 156 attempt stopped at 53 on HTTP 403; scheduler resumed.
 ## 1.0.0 — 2026-12-04
 
 - 自建全季取数补齐 t=10 players（p+a）、t=12 rounds、MoneyRankings；请求计划变为 1+N+4，支持 --no-players/--no-rounds/--no-rankings/--strict。

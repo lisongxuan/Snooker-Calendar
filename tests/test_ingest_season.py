@@ -516,3 +516,47 @@ def test_auxiliary_failure_records_error_and_keeps_core_snapshot(tmp_path):
     assert data["matches"]
     assert any(error["phase"] == "players" for error in adapter.errors)
     assert snapshot.validate_snapshot(data) == []
+
+
+def test_checkpoint_resumes_without_refetching(tmp_path):
+    events = [_event(1001, "Cached Open")]
+    matches = {1001: [_match(1, 1, 1, 2)]}
+
+    def fake(params, requested_by):
+        if params.get("t") == 5:
+            return events
+        if params.get("t") == 6:
+            return matches[params["e"]]
+        if params.get("t") == 10:
+            return []
+        if params.get("t") == 12:
+            return []
+        if "rt" in params:
+            return []
+        raise AssertionError(params)
+
+    checkpoint = tmp_path / "ckpt"
+    first, _, _ = _adapter(tmp_path, fake, seed=False)
+    first.fetch_season(
+        2026,
+        include_players=True,
+        include_rounds=True,
+        include_rankings=True,
+        checkpoint_dir=checkpoint,
+    )
+    assert (checkpoint / "events" / "1001.json").is_file()
+    assert (checkpoint / "players.json").is_file()
+
+    def no_network(params, requested_by):
+        raise AssertionError(f"unexpected request {params}")
+
+    second, _, _ = _adapter(tmp_path, no_network, seed=False, gate_name="gate2.lock")
+    data = second.fetch_season(
+        2026,
+        include_players=True,
+        include_rounds=True,
+        include_rankings=True,
+        checkpoint_dir=checkpoint,
+    )
+    assert second.requests == []
+    assert data["matches"][0]["event_id"] == 1001
