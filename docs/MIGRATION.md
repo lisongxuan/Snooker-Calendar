@@ -17,10 +17,10 @@ almanac import-production → snapshot → static pages + NEW ICS
 
 ### 实测进度（2026-12-04 0.5.0）
 
-- 旧 feed 128/128 成功；旧 VEVENT 3,114，新派生 3,096，交集 3,096，覆盖率 **99.4%**。
-- `missing=18`（全部是 TBD：16 German Masters + 2 UK QF），`extra=0`。
-- 非 TBD missing = 0；110/128 feed 完全一致。
-- 因此数据/UID 层可进入 Phase 2 影子工程；但仍需 TBD 策略、内容/SEQUENCE diff、3 客户端 shadow、3 天 diff。
+- 旧 feed 128/128 成功；旧/新 VEVENT 3,117/3,117，交集 3,117，覆盖率 **100%**。
+- `missing=0`，`extra=0`；未变化内容 diff=0，changed=0（刷新后的 UK QF 已对齐）。
+- 128/128 feed UID 完全一致；`/almanac-legacy/` staging 已发布。
+- 因此数据/UID 层可进入 Phase 2 影子工程；staging 已发布在 `https://snookerapis.arkady14.fun/almanac-legacy/`，三客户端 shadow 进行中。
 
 
 | 球员 | 旧 feed VEVENT | 新快照可派生旧 UID | 交集 | 旧有但新缺 |
