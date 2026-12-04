@@ -1032,6 +1032,53 @@ except ImportError:  # pragma: no cover - non-POSIX development shells
     fcntl = None  # type: ignore
 
 
+def acquire_gate_slot(
+    gate_path: str | Path,
+    *,
+    interval: float,
+    clock: Callable[[], float] = time.time,
+    sleeper: Callable[[float], None] = time.sleep,
+) -> float:
+    """Reserve the next request slot in a cross-process gate file.
+
+    The lock is held while sleeping: two processes that point at the same file
+    must serialise, not each observe the same old timestamp and fire together.
+    Returns the number of seconds slept.  ``interval`` is clamped to the
+    30-second upstream-safe floor.
+    """
+    if fcntl is None:  # pragma: no cover - non-POSIX development shells
+        raise RuntimeError(
+            "cross-process rate gate requires POSIX fcntl; live mode is "
+            "not supported on this platform"
+        )
+    interval = max(float(interval), MIN_INTERVAL_SECONDS)
+    requested_wait = 0.0
+    path = Path(gate_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a+", encoding="ascii") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            handle.seek(0)
+            raw = handle.read().strip()
+            try:
+                next_allowed = float(raw) if raw else 0.0
+            except ValueError:
+                next_allowed = 0.0
+            now = clock()
+            requested_wait = max(0.0, next_allowed - now)
+            if requested_wait > 0:
+                sleeper(requested_wait)
+                now = max(clock(), now + requested_wait)
+            handle.seek(0)
+            handle.truncate()
+            handle.write(f"{now + interval:.6f}")
+            handle.flush()
+            os.fsync(handle.fileno())
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    return requested_wait
+
+
 class RateLimiter:
     """Cross-process gate: file lock + timestamp + per-round request budget.
 
@@ -1085,38 +1132,13 @@ class RateLimiter:
                 )
             self._used += 1
 
-        if fcntl is None:  # pragma: no cover
-            with self._lock:
-                self._used -= 1
-            raise RuntimeError(
-                "cross-process rate gate requires POSIX fcntl; live mode is "
-                "not supported on this platform"
-            )
-
-        requested_wait = 0.0
         try:
-            self.gate_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.gate_path, "a+", encoding="ascii") as handle:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-                try:
-                    handle.seek(0)
-                    raw = handle.read().strip()
-                    try:
-                        next_allowed = float(raw) if raw else 0.0
-                    except ValueError:
-                        next_allowed = 0.0
-                    now = self.clock()
-                    requested_wait = max(0.0, next_allowed - now)
-                    if requested_wait > 0:
-                        self.sleeper(requested_wait)
-                        now = max(self.clock(), now + requested_wait)
-                    handle.seek(0)
-                    handle.truncate()
-                    handle.write(f"{now + self.interval:.6f}")
-                    handle.flush()
-                    os.fsync(handle.fileno())
-                finally:
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            requested_wait = acquire_gate_slot(
+                self.gate_path,
+                interval=self.interval,
+                clock=self.clock,
+                sleeper=self.sleeper,
+            )
         except Exception:
             with self._lock:
                 self._used -= 1
@@ -1183,6 +1205,145 @@ def _http_get_json(
         return json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise UpstreamError(f"upstream returned invalid JSON for {url}") from exc
+
+
+def snapshot_from_live(
+    season: int,
+    event_raw: Mapping[str, Any],
+    match_rows: Iterable[Mapping[str, Any]],
+    *,
+    allow_empty_matches: bool = False,
+) -> dict[str, Any]:
+    """Build a one-event snapshot from a ``t=6`` match payload.
+
+    Shared by :class:`LiveAdapter` (emergency one-event sync, which refuses an
+    empty event) and :class:`almanac.ingest_season.SeasonAdapter` (full-season
+    ingest, which keeps events that legitimately have no scheduled matches).
+    """
+    event_id = _as_int(event_raw.get("ID"), 0) or 0
+    event_name = str(event_raw.get("Name") or f"Event {event_id}")
+    season_label = f"{season}/{str(season + 1)[-2:]}"
+
+    seen_players: dict[int, dict[str, Any]] = {}
+    rounds: dict[int, dict[str, Any]] = {}
+    used_numbers: dict[int, set[int]] = {}
+    matches: list[dict[str, Any]] = []
+
+    ordered = sorted(
+        match_rows,
+        key=lambda item: (
+            _as_int(item.get("Round"), 0) or 0,
+            _as_int(item.get("Number"), 0) or 0,
+            _as_int(item.get("ID"), 0) or 0,
+        ),
+    )
+    for item in ordered:
+        round_no = _as_int(item.get("Round"), 0) or 0
+        if round_no <= 0:
+            continue
+        raw_number = _as_int(item.get("Number"), 0) or 0
+        used = used_numbers.setdefault(round_no, set())
+        match_no = raw_number
+        if match_no <= 0 or match_no in used:
+            match_no = max(used, default=0) + 1
+        used.add(match_no)
+        rounds.setdefault(
+            round_no,
+            {
+                "round": round_no,
+                "name": ROUND_NAMES.get(round_no, f"Round {round_no}"),
+                "main_event": 1,
+                "distance": None,
+                "num_matches": 0,
+            },
+        )
+        rounds[round_no]["num_matches"] += 1
+
+        player1_id = _as_int(item.get("Player1ID"), 0) or 0
+        player2_id = _as_int(item.get("Player2ID"), 0) or 0
+        for player_id in (player1_id, player2_id):
+            if player_id > 0 and player_id not in seen_players:
+                seen_players[player_id] = {
+                    "id": player_id,
+                    "display_name": f"Player {player_id}",
+                    "slug": f"player-{player_id}",
+                    "placeholder": True,
+                }
+
+        start_raw = _non_empty(item.get("StartDate"), item.get("ScheduledDate"))
+        end_raw = item.get("EndDate")
+        scheduled_raw = _non_empty(item.get("ScheduledDate"), item.get("StartDate"))
+        started_raw = item.get("StartDate")
+        if not start_raw:
+            # A match with no time cannot become a VEVENT; skip it rather
+            # than fabricating a date.
+            continue
+        matches.append(
+            {
+                "event_id": event_id,
+                "round": round_no,
+                "match_no": match_no,
+                "player1_id": player1_id,
+                "player2_id": player2_id,
+                "score1": _as_int(item.get("Score1"), 0) or 0,
+                "score2": _as_int(item.get("Score2"), 0) or 0,
+                "winner_id": _as_int(item.get("WinnerID"), 0) or 0,
+                "status": _as_int(item.get("Status"), 0) or 0,
+                "table_no": _as_int(item.get("TableNo"), 0) or 0,
+                "walkover1": _as_bool(item.get("Walkover1")),
+                "walkover2": _as_bool(item.get("Walkover2")),
+                "estimated": _as_bool(item.get("Estimated")),
+                "scheduled_at": _normalise_time(scheduled_raw),
+                "started_at": _normalise_time(started_raw),
+                "ended_at": _normalise_time(end_raw),
+                "note": str(item.get("Note") or ""),
+                "extended_note": str(item.get("ExtendedNote") or ""),
+                "details_url": str(item.get("DetailsUrl") or ""),
+                "live_url": str(item.get("LiveUrl") or ""),
+            }
+        )
+
+    if not matches and not allow_empty_matches:
+        raise UpstreamError(
+            f"event {event_id} returned no matches with a usable time"
+        )
+
+    raw_rounds = [rounds[key] for key in sorted(rounds)]
+    event = {
+        "id": event_id,
+        "slug": f"{season}-{slugify(event_name) or f'event-{event_id}'}",
+        "name": event_name,
+        "short_name": str(event_raw.get("ShortName") or ""),
+        "season": season,
+        "start_date": str(event_raw.get("StartDate") or ""),
+        "end_date": str(event_raw.get("EndDate") or ""),
+        "venue": str(event_raw.get("Venue") or ""),
+        "city": str(event_raw.get("City") or ""),
+        "country": str(event_raw.get("Country") or ""),
+        "type": str(event_raw.get("Type") or ""),
+        "ranking_type": str(event_raw.get("RankingType") or ""),
+        "format": str(event_raw.get("Format") or ""),
+        "num_competitors": _as_int(event_raw.get("NumCompetitors")),
+        "num_upcoming": _as_int(event_raw.get("NumUpcoming")),
+        "num_active": _as_int(event_raw.get("NumActive")),
+        "num_results": _as_int(event_raw.get("NumResults")),
+        "defending_champion": event_raw.get("DefendingChampion") or "",
+        "previous_edition": _as_int(event_raw.get("PreviousEdition")),
+        "tour": str(event_raw.get("Tour") or ""),
+        "url": str(event_raw.get("Url") or ""),
+        "rounds": raw_rounds,
+    }
+    return {
+        "schema_version": 1,
+        "source": "snooker.org",
+        "season": season,
+        "season_label": season_label,
+        "as_of": utc_now().date().isoformat(),
+        "generated_at": utc_now_iso(),
+        "players": list(seen_players.values()),
+        "events": [event],
+        "matches": matches,
+    }
 
 
 class LiveAdapter:
@@ -1294,130 +1455,7 @@ class LiveAdapter:
         event_raw: Mapping[str, Any],
         match_rows: list[Mapping[str, Any]],
     ) -> dict[str, Any]:
-        event_id = _as_int(event_raw.get("ID"), 0) or 0
-        event_name = str(event_raw.get("Name") or f"Event {event_id}")
-        season_label = f"{season}/{str(season + 1)[-2:]}"
-
-        seen_players: dict[int, dict[str, Any]] = {}
-        rounds: dict[int, dict[str, Any]] = {}
-        used_numbers: dict[int, set[int]] = {}
-        matches: list[dict[str, Any]] = []
-
-        ordered = sorted(
-            match_rows,
-            key=lambda item: (
-                _as_int(item.get("Round"), 0) or 0,
-                _as_int(item.get("Number"), 0) or 0,
-                _as_int(item.get("ID"), 0) or 0,
-            ),
-        )
-        for item in ordered:
-            round_no = _as_int(item.get("Round"), 0) or 0
-            if round_no <= 0:
-                continue
-            raw_number = _as_int(item.get("Number"), 0) or 0
-            used = used_numbers.setdefault(round_no, set())
-            match_no = raw_number
-            if match_no <= 0 or match_no in used:
-                match_no = max(used, default=0) + 1
-            used.add(match_no)
-            rounds.setdefault(
-                round_no,
-                {
-                    "round": round_no,
-                    "name": ROUND_NAMES.get(round_no, f"Round {round_no}"),
-                    "main_event": 1,
-                    "distance": None,
-                    "num_matches": 0,
-                },
-            )
-            rounds[round_no]["num_matches"] += 1
-
-            player1_id = _as_int(item.get("Player1ID"), 0) or 0
-            player2_id = _as_int(item.get("Player2ID"), 0) or 0
-            for player_id in (player1_id, player2_id):
-                if player_id > 0 and player_id not in seen_players:
-                    seen_players[player_id] = {
-                        "id": player_id,
-                        "display_name": f"Player {player_id}",
-                        "slug": f"player-{player_id}",
-                        "placeholder": True,
-                    }
-
-            start_raw = _non_empty(item.get("StartDate"), item.get("ScheduledDate"))
-            end_raw = item.get("EndDate")
-            scheduled_raw = _non_empty(item.get("ScheduledDate"), item.get("StartDate"))
-            started_raw = item.get("StartDate")
-            if not start_raw:
-                # A match with no time cannot become a VEVENT; skip it rather
-                # than fabricating a date.
-                continue
-            matches.append(
-                {
-                    "event_id": event_id,
-                    "round": round_no,
-                    "match_no": match_no,
-                    "player1_id": player1_id,
-                    "player2_id": player2_id,
-                    "score1": _as_int(item.get("Score1"), 0) or 0,
-                    "score2": _as_int(item.get("Score2"), 0) or 0,
-                    "winner_id": _as_int(item.get("WinnerID"), 0) or 0,
-                    "status": _as_int(item.get("Status"), 0) or 0,
-                    "table_no": _as_int(item.get("TableNo"), 0) or 0,
-                    "walkover1": _as_bool(item.get("Walkover1")),
-                    "walkover2": _as_bool(item.get("Walkover2")),
-                    "estimated": _as_bool(item.get("Estimated")),
-                    "scheduled_at": _normalise_time(scheduled_raw),
-                    "started_at": _normalise_time(started_raw),
-                    "ended_at": _normalise_time(end_raw),
-                    "note": str(item.get("Note") or ""),
-                    "extended_note": str(item.get("ExtendedNote") or ""),
-                    "details_url": str(item.get("DetailsUrl") or ""),
-                    "live_url": str(item.get("LiveUrl") or ""),
-                }
-            )
-
-        if not matches:
-            raise UpstreamError(
-                f"event {event_id} returned no matches with a usable time"
-            )
-
-        raw_rounds = [rounds[key] for key in sorted(rounds)]
-        event = {
-            "id": event_id,
-            "slug": f"{season}-{slugify(event_name) or f'event-{event_id}'}",
-            "name": event_name,
-            "short_name": str(event_raw.get("ShortName") or ""),
-            "season": season,
-            "start_date": str(event_raw.get("StartDate") or ""),
-            "end_date": str(event_raw.get("EndDate") or ""),
-            "venue": str(event_raw.get("Venue") or ""),
-            "city": str(event_raw.get("City") or ""),
-            "country": str(event_raw.get("Country") or ""),
-            "type": str(event_raw.get("Type") or ""),
-            "ranking_type": str(event_raw.get("RankingType") or ""),
-            "format": str(event_raw.get("Format") or ""),
-            "num_competitors": _as_int(event_raw.get("NumCompetitors")),
-            "num_upcoming": _as_int(event_raw.get("NumUpcoming")),
-            "num_active": _as_int(event_raw.get("NumActive")),
-            "num_results": _as_int(event_raw.get("NumResults")),
-            "defending_champion": event_raw.get("DefendingChampion") or "",
-            "previous_edition": _as_int(event_raw.get("PreviousEdition")),
-            "tour": str(event_raw.get("Tour") or ""),
-            "url": str(event_raw.get("Url") or ""),
-            "rounds": raw_rounds,
-        }
-        return {
-            "schema_version": 1,
-            "source": "snooker.org",
-            "season": season,
-            "season_label": season_label,
-            "as_of": utc_now().date().isoformat(),
-            "generated_at": utc_now_iso(),
-            "players": list(seen_players.values()),
-            "events": [event],
-            "matches": matches,
-        }
+        return snapshot_from_live(season, event_raw, match_rows)
 
 
 __all__ = [
@@ -1432,7 +1470,9 @@ __all__ = [
     "RateLimiter",
     "SnapshotError",
     "UpstreamError",
+    "acquire_gate_slot",
     "ingest_snapshot",
     "load_fixture",
+    "snapshot_from_live",
     "validate_snapshot",
 ]
