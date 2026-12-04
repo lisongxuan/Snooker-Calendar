@@ -7,6 +7,8 @@ location ^~ /almanac-legacy/ {
     root /var/www;
     index index.html;
     default_type text/calendar;
+    charset utf-8;
+    charset_types text/html text/calendar text/plain text/xml application/xml application/json;
     try_files $uri $uri/ =404;
     add_header Cache-Control "no-store";
     add_header X-Robots-Tag "noindex, nofollow";
