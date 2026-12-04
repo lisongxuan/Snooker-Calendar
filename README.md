@@ -147,6 +147,7 @@ never the localhost default.
 | `python -m almanac serve --dir DIR --port 8091` | Preview with `http.server`; disables directory listings and sets `.ics` MIME type. |
 | `python -m almanac doctor --db PATH` | Offline checks: schema, row counts, UIDs, hashes, sequences, feed/DB consistency. |
 | `python -m almanac ingest --live ...` | **Emergency only.** Requires `SNOOKER_LIVE=1` *and* `--live` *and* `SNOOKER_REQUESTED_BY`. |
+| `python -m almanac ingest-season --season YEAR --live ...` | **Manual full-season fetch** (`t=5` + one `t=6` per event, 1+N requests, 31s gate). Same guards; `--dry-run` prints the plan without network. See `docs/SELF-INGEST.md`. |
 
 Live flags: `--season` (default: current UTC year) and `--event-id` (optional;
 otherwise the first active/upcoming event in the season list is used).
@@ -318,8 +319,9 @@ The suite covers ingest idempotency, hash/sequence semantics, ranking-only
 changes, UID stability/collisions, event-vs-player VEVENT equality, cancelled
 matches, page content, JSON-LD, sitemap/robots, rankings and ties, subscription
 links/copy fallback, bilingual detail labels, CLI smoke tests, live guard rails,
-the trimmed real UK snapshot, and the rate limiter with an injected clock (no
-real sleeps or network). Current run: **148 passed**. Coverage includes the
+the trimmed real UK snapshot, the rate limiter with an injected clock (no
+real sleeps or network), and the fake-fetch full-season ingest (merge, seed
+profiles, partial failure, dry-run and guards). Current run: **162 passed**. Coverage includes the
 top-64/Chinese/women/event Chinese-name table, NFKC/NFD search folding,
 nickname hits in the built HTML, English-primary titles with Chinese subtitles,
 JSON-LD `alternateName`, mobile table/search regressions, the Beijing-time

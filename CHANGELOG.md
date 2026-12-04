@@ -1,3 +1,32 @@
+## 0.9.0 — 2026-12-04
+
+- 新增 **全季 snooker.org 自取数**（手动、配额受限，尚未实际运行）：
+  - `almanac/ingest_season.py`：`SeasonRateLimiter`（跨进程 flock，默认 31s、
+    硬下限 30s、默认 500 次预算、记录 used/remaining）与 `SeasonAdapter`
+    （`t=5` 赛季 events + 每赛事 `t=6` matches，合并 players/events/matches/
+    rounds，记录 requests/errors）。
+  - 复用 `snapshot.snapshot_from_live()` 构建单赛事 doc 后合并；抽出
+    `snapshot.acquire_gate_slot()` 供应急 2 次/轮闸门与全季闸门共用。
+  - 单赛事 4xx/5xx 记录 error 后继续，不伪造数据；全部失败抛
+    `SeasonIngestError`；输出前过 `validate_snapshot`。
+  - `--seed-players fixtures/production_snapshot.json` 保留 246 名已知球员的
+    姓名/国籍/履历/排名，未知球员保留 placeholder，placeholder 不覆盖真实
+    profile；导入 SQLite 使用 `preserve_existing_players=True`。
+- 新增 CLI `python -m almanac ingest-season --season 2026`：`--max-events`、
+  `--event-id`、`--out`、`--db`、`--seed-players`、`--gate`、
+  `--max-requests`、`--dry-run`；真实运行必须 `--live` +
+  `SNOOKER_LIVE=1` + `SNOOKER_REQUESTED_BY`，否则 exit 2；dry-run 不联网。
+  成功后可选手动导入 SQLite，不自动 build/部署。
+- 新增 `docs/SELF-INGEST.md`：API 计划（1+N；83 赛事约 84 次、31s 间隔约
+  42.9 分钟）、配额/闸门、runbook、与旧 poller 协调、失败/续跑/回滚，
+  以及 players/rankings/rounds 的后续缺口。
+- 新增 `tests/test_ingest_season.py`（14 个 fake-fetch 测试，绝不联网）：
+  合并与请求数、seed/placeholder、单赛事失败继续、全失败抛错、t=5 失败、
+  limiter 间隔/预算/共享、dry-run 无网络、guard exit 2、`--max-events` 与
+  `--db` 导入；全仓 **162 passed**。
+- 版本 0.9.0；**未实际请求 snooker.org、未部署、未 push、未改旧 backend/
+  fixture/站点**。
+
 ## 0.8.1 — 2026-12-04
 
 - 刷新 production 快照：UK Championship QF 真实对阵（Judd vs Ronnie）补入，1,673 → 1,675 场。

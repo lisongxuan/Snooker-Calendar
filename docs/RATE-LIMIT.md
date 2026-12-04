@@ -149,3 +149,28 @@ freshness depends on when the snapshot was produced, not on page traffic.
   and that every player/event feed's UID→SEQUENCE map matches SQLite.
 - The content fingerprint excludes `DTSTAMP`/`LAST-MODIFIED`/`SEQUENCE`; the
   VEVENT does not contain rankings, so a ranking refresh cannot bump feeds.
+
+## 9. Full-season ingest (0.9.0, manual only)
+
+`python -m almanac ingest-season` is a separate, manual maintenance path for
+rebuilding a whole season (`t=5` + one `t=6` per event). It is **not** a
+poller and must not be scheduled.
+
+| Item | Value |
+| --- | --- |
+| Requests | `1 + N` (N events) |
+| Default gap | **31 s** (floor 30 s, cross-process flock) |
+| Default budget | **500** requests per run (`--max-requests`) |
+| Default gate | same `/tmp/snooker-almanac-gate.lock` as `RateLimiter` |
+| Retries | none; a failed event is recorded and skipped |
+| Guard | `--live` + `SNOOKER_LIVE=1` + `SNOOKER_REQUESTED_BY` |
+| Dry run | `--dry-run` prints the plan, reads local files only |
+
+For 2026's 83 events this is 84 requests and at least
+`83 × 31 s ≈ 42.9 min`. That is ~1.94 req/min on its own; the production
+calendar's share is still spent. Confirm the old poller's window and gate file
+first. If both processes point at the same gate file they serialise; if not,
+they can jointly exceed ~2 req/min.
+
+Full commands, smoke test, failure/resume/rollback and the remaining
+`t=9`/`t=10`/`t=12` gaps are in [`SELF-INGEST.md`](SELF-INGEST.md).

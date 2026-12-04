@@ -85,6 +85,10 @@ python -m almanac.cli serve --dir dist-prod --port 8091
 # 离线健康检查（不联网）
 python -m almanac.cli doctor --db data/prod.db
 
+# 手动全季自取数：只打印计划，不联网（真实运行见 docs/SELF-INGEST.md）
+python -m almanac ingest-season --season 2026 --dry-run \
+  --seed-players fixtures/production_snapshot.json
+
 # 从生产日历反推（只读生产 endpoints）
 python -m almanac.cli import-production --ics-dir /tmp/prod-ics --players-json /tmp/prod-players.json \
   --out fixtures/production_snapshot.json --db data/prod.db --site-out dist-prod
@@ -132,11 +136,13 @@ dist-prod/  index.html · rankings.html · players/*.html · events/*.html · ic
 .venv/bin/python -m pytest -q
 ```
 
-当前 **148 passed**：真实 UK fixture、快照幂等、页面/JSON-LD、ICS 解析与一致 UID、排行榜/并列、订阅链接与复制回退、详情页中文标签、空态、404、生产快照解析（不联网），以及 top 64/中国球员/女子/赛事中文覆盖、NFKC/NFD 搜索归一化、绰号命中、英文主标题 + 中文副标题、JSON-LD `alternateName`、移动端表格/吸顶搜索回归、北京时间今晚/本周窗口与上限，以及完整生产构建（246/1,675/328）。
+当前 **162 passed**：真实 UK fixture、快照幂等、页面/JSON-LD、ICS 解析与一致 UID、排行榜/并列、订阅链接与复制回退、详情页中文标签、空态、404、生产快照解析（不联网），以及 top 64/中国球员/女子/赛事中文覆盖、NFKC/NFD 搜索归一化、绰号命中、英文主标题 + 中文副标题、JSON-LD `alternateName`、移动端表格/吸顶搜索回归、北京时间今晚/本周窗口与上限，以及完整生产构建（246/1,675/328）。
 
 ## 限制
 
 - 这是**静态快照**，不是实时比分；默认不做 live 同步。
+- 全季自取数（`ingest-season`）是**人工、配额受限**路径，0.9.0 尚未实际运行；
+  使用前请读 [`docs/SELF-INGEST.md`](docs/SELF-INGEST.md)。
 - 排名只来自生产 players API 的 top 128；资格赛球员无排名。
 - 导航与详情页静态标签已双语；上游球员/赛事名保留英文主名，`almanac/name_zh.py` 有人工确认条目时显示中文副标题/别名；不确定的新人不猜译。
 - 中文名/绰号只做展示与搜索别名，不替代英文主名，也不作为页面唯一标题。
@@ -148,7 +154,7 @@ dist-prod/  index.html · rankings.html · players/*.html · events/*.html · ic
 ```
 almanac/            # CLI、快照、构建、ICS、模板、静态资源
 fixtures/           # 真实/示例快照
-tests/              # 147 个离线测试
+tests/              # 162 个离线测试
 deploy/             # nginx/systemd/更新/健康检查/数据管线
 dist-prod/          # 构建产物（gitignore）
 ```
