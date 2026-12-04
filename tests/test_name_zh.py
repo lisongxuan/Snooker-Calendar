@@ -297,7 +297,7 @@ def test_no_result_prompts_suggest_chinese_names(site):
 def test_production_build_keeps_counts_and_injects_chinese_names(tmp_path):
     data = _production_data()
     assert len(data["players"]) == 246
-    assert len(data["matches"]) == 1673
+    assert len(data["matches"]) == 1675
 
     db_path = tmp_path / "prod.db"
     conn = db.init_db(db_path)
@@ -308,7 +308,7 @@ def test_production_build_keeps_counts_and_injects_chinese_names(tmp_path):
 
     assert result.players == 246
     assert result.events == 83
-    assert result.matches == 1673
+    assert result.matches == 1675
     assert result.ics_files == 328
 
     index_html = (out / "index.html").read_text(encoding="utf-8")

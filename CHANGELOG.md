@@ -1,3 +1,7 @@
+## 0.8.1 — 2026-12-04
+
+- 刷新 production 快照：UK Championship QF 真实对阵（Judd vs Ronnie）补入，1,673 → 1,675 场。
+- 发布 `/almanac-legacy/` staging 兼容层（旧 `/static`、旧 UID、旧 `/api-calendar` 形态），不改生产旧 URL。
 ## 0.8.0 — 2026-12-04
 
 - 首页新增 **今晚 / 本周（北京时间 UTC+8）** 区块，位于订阅说明之后、Live & upcoming 之前：

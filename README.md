@@ -23,7 +23,7 @@ database server, no JavaScript framework.
 existing production calendar (`/api/players?limit=200` + `/api/calendar/{id}`),
 so this site never spends snooker.org's 2 req/min quota. The committed
 `fixtures/production_snapshot.json` currently contains **246 published players, 83 events,
-1,673 matches, 128 rankings**; `dist-prod` has 246 player pages, 83 event pages
+1,675 matches, 128 rankings**; `dist-prod` has 246 player pages, 83 event pages
 and 328 ICS feeds. See [deploy/DATA-PIPELINE.md](deploy/DATA-PIPELINE.md).
 
 ## What you get
@@ -69,7 +69,7 @@ base event entries** plus deterministic qualifier/group variants. For example:
   English name only.
 - `almanac.build` applies the overlay **in memory**. SQLite rows, slugs, UIDs,
   ICS titles/descriptions and English headings are untouched. This is why the
-  production counts stay 246 players / 83 events / 1,673 matches / 328 feeds.
+  production counts stay 246 players / 83 events / 1,675 matches / 328 feeds.
 - English remains the canonical page name: `<title>`, `<h1>` and JSON-LD `name`
   stay English, while the Chinese name appears as the `<h1>` subtitle, card
   line, meta-description hint and JSON-LD `alternateName`.
@@ -319,12 +319,12 @@ changes, UID stability/collisions, event-vs-player VEVENT equality, cancelled
 matches, page content, JSON-LD, sitemap/robots, rankings and ties, subscription
 links/copy fallback, bilingual detail labels, CLI smoke tests, live guard rails,
 the trimmed real UK snapshot, and the rate limiter with an injected clock (no
-real sleeps or network). Current run: **147 passed**. Coverage includes the
+real sleeps or network). Current run: **148 passed**. Coverage includes the
 top-64/Chinese/women/event Chinese-name table, NFKC/NFD search folding,
 nickname hits in the built HTML, English-primary titles with Chinese subtitles,
 JSON-LD `alternateName`, mobile table/search regressions, the Beijing-time
 Tonight/This-week windows and caps, and a full production
-build (246 players / 1,673 matches / 328 feeds).
+build (246 players / 1,675 matches / 328 feeds).
 
 ## Limitations (v0.1)
 

@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import __version__, build, db, ics, import_prod, snapshot
+from . import __version__, build, db, ics, import_prod, legacy_site, snapshot
 from .models import human_datetime, utc_now, utc_now_iso
 
 DEFAULT_DB = "data/dev.db"
@@ -511,6 +511,17 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_legacy_shadow(args: argparse.Namespace) -> int:
+    stats = legacy_site.publish_shadow_site(
+        db_path=Path(args.db),
+        shadow_dir=Path(args.shadow_dir),
+        out_dir=Path(args.out),
+        base_url=args.base_url,
+    )
+    print(json.dumps(stats, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_import_production(args: argparse.Namespace) -> int:
     stats = import_prod.import_production(
         base_url=args.base_url,
@@ -586,6 +597,20 @@ def build_parser() -> argparse.ArgumentParser:
     prod.add_argument("--refresh", action="store_true", help="re-fetch every player ICS")
     prod.add_argument("--skip-player", action="append", type=int, default=[], metavar="ID")
     prod.set_defaults(func=cmd_import_production)
+
+    legacy = subparsers.add_parser(
+        "legacy-shadow",
+        help="publish old-UID feeds under /static/ and /api-calendar/ staging paths",
+    )
+    legacy.add_argument("--db", default="data/prod.db", metavar="PATH")
+    legacy.add_argument("--shadow-dir", required=True, metavar="DIR")
+    legacy.add_argument("--out", required=True, metavar="DIR")
+    legacy.add_argument(
+        "--base-url",
+        default="https://snookerapis.arkady14.fun/almanac-legacy",
+        help="staging base URL baked into index.html",
+    )
+    legacy.set_defaults(func=cmd_legacy_shadow)
 
     build_parser = subparsers.add_parser("build", help="render the static site and ICS feeds")
     build_parser.add_argument("--db", default=DEFAULT_DB, metavar="PATH")

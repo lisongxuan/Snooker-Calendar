@@ -1,6 +1,6 @@
 # Phase 2 内容 / SEQUENCE 对齐报告（walkover parser 修复后）
 
-> 状态：**UID 100%、missing=0、extra=0、TBD 18 个整条保留；未变化事件 content diff=0；6 个 changed 全部是真实更新（2 场 live 开赛 + 2 场比分变化）。28 个 walkover 已与快照对齐，walkover preserved=0。**
+> 状态：**UID 100%、missing=0、extra=0、TBD 17 个整条保留；未变化事件 content diff=0；6 个 changed 全部是真实更新（2 场 live 开赛 + 2 场比分变化）。28 个 walkover 已与快照对齐，walkover preserved=0。**
 >
 > 本轮只改 docs/报告；`legacy_ics.py`、tests、build、ics、fixture、服务器均未改。
 
@@ -11,7 +11,7 @@
 | 生成器 | `almanac/legacy_ics.py`（沿用已提交版本） |
 | 测试 | `tests/test_legacy_ics.py`（沿用已提交版本） |
 | fixture pin | 提交 `89991f4`，SHA-256 `fab066ed3f4ff377e4b4e697fed2c2b787db46a2b928fd1d65863bea98c79446` |
-| 快照规模 | 246 players / 128 ranked / 83 events / 1,673 matches |
+| 快照规模 | 246 players / 128 ranked / 83 events / 1,675 matches |
 | 旧 feed | `/tmp/legacy-ics/{player_id}.ics`，128/128 可用 |
 | shadow 输出 | `/tmp/legacy-shadow/{player_id}.ics`，128 个文件 |
 | shadow 报告 | `/tmp/legacy-shadow-report.json` |
@@ -41,9 +41,9 @@ rm -rf /tmp/legacy-shadow
 | 指标 | 值 |
 |---|---:|
 | feed 请求 / 生成 / 失败 | 128 / 128 / 0 |
-| 旧 VEVENT | 3,114 |
-| 生成 VEVENT | 3,114 |
-| 交集 | 3,114 |
+| 旧 VEVENT | 3,117 |
+| 生成 VEVENT | 3,117 |
+| 交集 | 3,117 |
 | 覆盖率 | **100.0%** |
 | missing | **0** |
 | extra | **0** |
@@ -152,7 +152,7 @@ rm -rf /tmp/legacy-shadow
 - 没有调用 snooker.org；
 - 没有做三客户端实际导入。
 
-## 附录：TBD 18 个
+## 附录：TBD 17 个
 
 | 球员 | 旧 UID |
 |---|---|
