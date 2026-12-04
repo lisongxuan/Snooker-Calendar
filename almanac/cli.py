@@ -3,6 +3,7 @@
 Commands
 --------
 ``ingest``          import a JSON snapshot (default) or run an emergency live sync
+``ingest-season``   manual full-season live fetch (1 + N requests, 31 s gate)
 ``snapshot import`` offline snapshot import (the preferred path)
 ``build``           render ``dist/`` from SQLite
 ``serve``           preview the static build with ``http.server``
@@ -19,7 +20,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import __version__, build, db, ics, import_prod, legacy_site, snapshot
+from . import (
+    __version__,
+    build,
+    db,
+    ics,
+    import_prod,
+    ingest_season,
+    legacy_site,
+    snapshot,
+)
 from .models import human_datetime, utc_now, utc_now_iso
 
 DEFAULT_DB = "data/dev.db"
@@ -207,6 +217,197 @@ def cmd_snapshot_import(args: argparse.Namespace) -> int:
         target=str(args.fixture),
         quiet=args.quiet,
     )
+
+
+# ---------------------------------------------------------------------------
+# Full-season live ingest (manual, quota-bound)
+# ---------------------------------------------------------------------------
+def _format_duration(seconds: float) -> str:
+    if seconds < 60:
+        return f"{seconds:.0f}s"
+    if seconds < 3600:
+        return f"{seconds / 60:.1f} min"
+    return f"{seconds / 3600:.1f} h"
+
+
+def _season_paths(args: argparse.Namespace) -> tuple[Path, Path]:
+    out = Path(args.out) if args.out else Path("data") / f"season-{args.season}.json"
+    gate = Path(
+        args.gate
+        or os.environ.get("SNOOKER_GATE_PATH")
+        or ingest_season.DEFAULT_GATE_PATH
+    )
+    return out, gate
+
+
+def _validate_season_args(args: argparse.Namespace) -> None:
+    if args.season is None or int(args.season) <= 0:
+        raise CliError("--season must be a positive integer")
+    if args.max_events is not None and int(args.max_events) <= 0:
+        raise CliError("--max-events must be a positive integer")
+    if args.max_requests is not None and int(args.max_requests) <= 0:
+        raise CliError("--max-requests must be a positive integer")
+
+
+def _print_season_plan(args: argparse.Namespace, seed_count: int) -> None:
+    interval = ingest_season.DEFAULT_INTERVAL_SECONDS
+    out, gate = _season_paths(args)
+    requested = list(dict.fromkeys(int(value) for value in (args.event_id or [])))
+    if requested:
+        bound = len(requested)
+        if args.max_events is not None:
+            bound = min(bound, int(args.max_events))
+        requests = f"1 + {bound} = {1 + bound}"
+        estimate = f"{_format_duration(bound * interval)} minimum"
+        events_line = f"{bound} selected by --event-id"
+    elif args.max_events is not None:
+        requests = f"1 + min(N, {args.max_events})"
+        estimate = (
+            f"up to {_format_duration(int(args.max_events) * interval)} "
+            f"(N capped at {args.max_events})"
+        )
+        events_line = f"first {args.max_events} event(s) returned by t=5"
+    else:
+        requests = "1 + N (N = events returned by t=5)"
+        estimate = "N × 31s (for N=83: ~42.9 min)"
+        events_line = "all events returned by t=5"
+
+    print("Season ingest dry run — no network requests")
+    print(f"  season:      {args.season}")
+    print("  endpoint:    https://api.snooker.org/  (t=5 events, then t=6 per event)")
+    print(f"  requests:    {requests}")
+    print(f"  events:      {events_line}")
+    print(f"  interval:    {interval:.0f}s minimum (hard floor 30s, cross-process flock)")
+    print(f"  max budget:  {args.max_requests} request(s) for this run")
+    print(f"  gate:        {gate}")
+    print(f"  seed:        {seed_count} player profile(s)" if args.seed_players else "  seed:        none (unknown players stay placeholders)")
+    print(f"  snapshot:    {out}")
+    print(f"  database:    {args.db}" if args.db else "  database:    none (snapshot only; no build)")
+    print(f"  wall clock:  {estimate}")
+    print(
+        "  guards:      real run requires --live + SNOOKER_LIVE=1 + "
+        "SNOOKER_REQUESTED_BY"
+    )
+    print("  note:        dry run reads local files only; it never calls snooker.org")
+
+
+def cmd_ingest_season(args: argparse.Namespace) -> int:
+    _validate_season_args(args)
+
+    if args.dry_run:
+        seed_count = 0
+        if args.seed_players:
+            seed_count = len(ingest_season.load_seed_players(args.seed_players))
+        _print_season_plan(args, seed_count)
+        return 0
+
+    if not args.live:
+        raise CliError(
+            "ingest-season requires --live. This is a manual, quota-bound "
+            "operation (1 + N requests at >= 30s); use --dry-run to inspect "
+            "the plan without network access."
+        )
+    _require_live_environment()
+
+    seed = (
+        ingest_season.load_seed_players(args.seed_players)
+        if args.seed_players
+        else {}
+    )
+    limiter = ingest_season.SeasonRateLimiter(
+        args.gate,
+        max_requests=int(args.max_requests),
+    )
+    adapter = ingest_season.SeasonAdapter(
+        requested_by=os.environ.get("SNOOKER_REQUESTED_BY"),
+        limiter=limiter,
+        seed_players=seed,
+    )
+    out, gate = _season_paths(args)
+    season = int(args.season)
+    if not args.quiet:
+        print(
+            f"Season {season}: 1 + N requests at >= {limiter.interval:.0f}s, "
+            f"gate {gate}, budget {limiter.max_requests}"
+        )
+        print("Do not run this concurrently with another live poller.")
+
+    started_at = utc_now_iso()
+    try:
+        data = adapter.fetch_season(
+            season,
+            max_events=args.max_events,
+            event_ids=args.event_id,
+            progress=None if args.quiet else lambda line: print(f"  {line}", flush=True),
+        )
+    except Exception as exc:
+        _print_season_errors(adapter.errors, args.quiet)
+        if args.db and Path(args.db).exists():
+            _record_failure(
+                args.db,
+                started_at=started_at,
+                source="season-live",
+                target=f"season:{season}",
+                error=str(exc),
+                api_calls=adapter.api_calls,
+            )
+        raise
+
+    _print_season_errors(adapter.errors, args.quiet)
+    _write_snapshot(out, data)
+    if not args.quiet:
+        events = len(data["events"])
+        print(
+            f"Fetched season {season}: {adapter.api_calls} request(s), "
+            f"{events} event(s), {len(data['matches'])} match(es), "
+            f"{len(data['players'])} player(s)"
+        )
+        print(f"Wrote validated snapshot: {out}")
+
+    if args.db:
+        conn = db.init_db(args.db)
+        try:
+            stats = snapshot.ingest_snapshot(
+                conn,
+                data,
+                source="season-live",
+                target=f"season:{season}",
+                preserve_existing_players=True,
+                api_calls=adapter.api_calls,
+            )
+        finally:
+            conn.close()
+        if not args.quiet:
+            print(f"Imported into {args.db}")
+            print("  " + stats.summary())
+            print("  next step: review the data, then run `build` manually (not automatic)")
+    return 0
+
+
+def _print_season_errors(errors: list[dict[str, Any]], quiet: bool) -> None:
+    if not errors:
+        return
+    print(
+        f"WARNING: {len(errors)} event(s) or season request(s) failed; "
+        "the snapshot keeps only fetched data (no fabricated rows).",
+        file=sys.stderr,
+    )
+    for item in errors[:20]:
+        label = item.get("event_id") or "season"
+        if item.get("name"):
+            label = f"{label} {item['name']}"
+        print(f"  {label}: {item.get('error', 'unknown error')}", file=sys.stderr)
+    if len(errors) > 20:
+        print(f"  ... {len(errors) - 20} more", file=sys.stderr)
+
+
+def _write_snapshot(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(
+        json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+    )
+    os.replace(temporary, path)
 
 
 # ---------------------------------------------------------------------------
@@ -611,6 +812,53 @@ def build_parser() -> argparse.ArgumentParser:
         help="staging base URL baked into index.html",
     )
     legacy.set_defaults(func=cmd_legacy_shadow)
+
+    season_parser = subparsers.add_parser(
+        "ingest-season",
+        help="manual full-season live fetch (1 + N requests, 31s gate; guarded)",
+    )
+    season_parser.add_argument("--season", type=int, required=True, metavar="YEAR")
+    season_parser.add_argument(
+        "--max-events",
+        type=int,
+        default=None,
+        metavar="N",
+        help="only fetch the first N events (quota-safe smoke; never the default)",
+    )
+    season_parser.add_argument(
+        "--event-id",
+        type=int,
+        action="append",
+        default=[],
+        metavar="ID",
+        help="only fetch this event (repeatable; also used to fill gaps)",
+    )
+    season_parser.add_argument("--out", default=None, metavar="PATH")
+    season_parser.add_argument(
+        "--db", default=None, metavar="PATH", help="optional SQLite import after the snapshot"
+    )
+    season_parser.add_argument(
+        "--seed-players",
+        default=None,
+        metavar="PATH",
+        help="existing snapshot whose real player profiles must be preserved",
+    )
+    season_parser.add_argument(
+        "--gate", default=None, metavar="PATH", help="cross-process lock file"
+    )
+    season_parser.add_argument(
+        "--max-requests",
+        type=int,
+        default=ingest_season.DEFAULT_MAX_REQUESTS,
+        metavar="N",
+        help=f"per-run request budget (default: {ingest_season.DEFAULT_MAX_REQUESTS})",
+    )
+    season_parser.add_argument("--live", action="store_true")
+    season_parser.add_argument(
+        "--dry-run", action="store_true", help="print the request plan; no network"
+    )
+    season_parser.add_argument("--quiet", action="store_true")
+    season_parser.set_defaults(func=cmd_ingest_season)
 
     build_parser = subparsers.add_parser("build", help="render the static site and ICS feeds")
     build_parser.add_argument("--db", default=DEFAULT_DB, metavar="PATH")
