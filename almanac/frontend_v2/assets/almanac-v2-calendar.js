@@ -128,12 +128,14 @@
     if (undated) undated.replaceChildren(matchList(data.undated, language));
   }
 
-  function select(date) {
+  function select(date, action) {
     selected = date;
+    const key = dateKey(date);
     const url = new URL(location.href);
-    url.searchParams.set('date', dateKey(date));
+    url.searchParams.set('date', key);
     history.replaceState(null, '', url);
     render();
+    trackEvent('calendar-browse', { action, date: key });
   }
 
   function changeMonth(delta) {
@@ -141,18 +143,18 @@
     month.setUTCDate(1);
     month.setUTCMonth(month.getUTCMonth() + delta);
     if (month.getUTCFullYear() < 1000 || month.getUTCFullYear() > 9999) return;
-    select(month);
+    select(month, delta < 0 ? 'previous-month' : 'next-month');
   }
 
   document.querySelector('[data-calendar-prev]').addEventListener('click', () => changeMonth(-1));
   document.querySelector('[data-calendar-next]').addEventListener('click', () => changeMonth(1));
-  document.querySelector('[data-calendar-today]').addEventListener('click', () => select(today()));
+  document.querySelector('[data-calendar-today]').addEventListener('click', () => select(today(), 'today'));
   days.addEventListener('click', (event) => {
     const button = event.target.closest('[data-day]');
     if (!button) return;
     const date = parseDate(button.dataset.day);
     if (!date) return;
-    select(date);
+    select(date, 'select-day');
     if (mobile.matches) {
       dateHeading.focus();
     } else {

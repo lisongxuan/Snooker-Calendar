@@ -9,7 +9,7 @@
       <h1>{{ name(event) }}</h1>
       <p>{% if event.date_range %}{{ t(event.date_range, event.start_date|date_range_zh(event.end_date)) }}{% endif %}{% if event.location %}{% if event.date_range %} · {% endif %}{{ event.location }}{% endif %}</p>
     </div>
-    {% if match_count %}{{ subscriptions(feed_path) }}{% endif %}
+    {% if match_count %}{{ subscriptions(feed_path, 'event', event.id, root) }}{% endif %}
   </header>
   <section class="score-grid">
     <div>

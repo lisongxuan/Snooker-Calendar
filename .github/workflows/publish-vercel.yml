@@ -61,6 +61,9 @@ jobs:
           PY
 
       - name: Build static site
+        env:
+          VITE_UMAMI_SCRIPT_SRC: ${{ secrets.VITE_UMAMI_SCRIPT_SRC || vars.VITE_UMAMI_SCRIPT_SRC }}
+          VITE_UMAMI_SCRIPT_DATA: ${{ secrets.VITE_UMAMI_SCRIPT_DATA || vars.VITE_UMAMI_SCRIPT_DATA }}
         run: |
           python -m almanac.cli build --frontend new \
             --db /tmp/prod.db --out dist --base-url "$PUBLIC_BASE"

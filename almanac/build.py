@@ -1030,6 +1030,8 @@ def build_site(
             calendar_links=calendar_links,
             player_feed_path=ics.player_feed_path,
             event_feed_path=ics.event_feed_path,
+            umami_script_src=os.environ.get("VITE_UMAMI_SCRIPT_SRC", "").strip(),
+            umami_website_id=os.environ.get("VITE_UMAMI_SCRIPT_DATA", "").strip(),
         )
     build_now = datetime.now(timezone.utc)
     ranking_counts: dict[int, int] = {}

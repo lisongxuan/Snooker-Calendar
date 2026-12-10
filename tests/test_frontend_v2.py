@@ -29,6 +29,7 @@ def test_new_frontend_keeps_feeds_and_links_to_them_from_home(tmp_path, ingested
         path = f"/ics/{name}.ics"
         url = base + path
         assert f'href="{url}" data-copy-url' in home
+        assert f'href="ics/{name}.ics" download data-feed-action="download-ics"' in home
         assert f'href="webcal://example.test/almanac{path}"' in home
         assert f'href="https://calendar.google.com/calendar/render?cid={quote(url, safe="")}"' in home
 
@@ -45,6 +46,21 @@ def test_new_frontend_keeps_feeds_and_links_to_them_from_home(tmp_path, ingested
     new_feeds = {p.name: p.read_bytes() for p in (new / "ics").glob("*.ics")}
     assert classic_feeds
     assert classic_feeds == new_feeds
+
+
+def test_new_frontend_loads_configured_umami_tracker(tmp_path, ingested, monkeypatch):
+    out = tmp_path / "new"
+    monkeypatch.setenv("VITE_UMAMI_SCRIPT_SRC", "https://analytics.example.test/script.js")
+    monkeypatch.delenv("VITE_UMAMI_SCRIPT_DATA", raising=False)
+    build.build_site(ingested.db_path, out, frontend="new")
+    assert 'data-website-id=' not in (out / "index.html").read_text(encoding="utf-8")
+
+    monkeypatch.setenv("VITE_UMAMI_SCRIPT_DATA", "test-website-id")
+    build.build_site(ingested.db_path, out, frontend="new")
+    tracker = 'src="https://analytics.example.test/script.js" data-website-id="test-website-id"'
+    for page in ("index.html", "calendar.html", "rankings.html", "players/ding-junhui.html",
+                 "events/2026-uk-championship.html", "404.html"):
+        assert (out / page).read_text(encoding="utf-8").count(tracker) == 1
 
 
 def test_tournaments_follow_current_then_future_then_completed_order(

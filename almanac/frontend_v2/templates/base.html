@@ -18,6 +18,9 @@
   <script src="{{ root }}assets/almanac-v2-language.js"></script>
   <link rel="stylesheet" href="{{ root }}assets/almanac-v2.css">
   <script src="{{ root }}assets/almanac-v2.js" defer></script>
+  {% if umami_script_src and umami_website_id %}
+  <script defer src="{{ umami_script_src }}" data-website-id="{{ umami_website_id }}" data-exclude-search="true" data-exclude-hash="true"></script>
+  {% endif %}
   {% block head %}{% endblock %}
   {% if json_ld %}<script type="application/ld+json">{{ json_ld }}</script>{% endif %}
 </head>

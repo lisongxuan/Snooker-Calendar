@@ -16,7 +16,7 @@
     {% if rank_label %}
     <div class="detail-stat"><strong>{{ rank_label }}</strong><span>{{ t("World ranking", "世界排名") }}</span></div>
     {% endif %}
-    {% if schedule %}{{ subscriptions(feed_path) }}{% endif %}
+    {% if schedule %}{{ subscriptions(feed_path, 'player', player.id, root) }}{% endif %}
   </header>
   {% if player.born or player.first_season_as_pro or player.highest_rank or player.num_ranking_titles or player.num_maximums or stats.played %}
   <div class="score-grid player-overview">

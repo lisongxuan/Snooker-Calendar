@@ -16,13 +16,13 @@
   {%- else -%}{{ t("Time TBC", "时间待定") }}{%- endif -%}
 {%- endmacro %}
 
-{% macro subscriptions(path) -%}
+{% macro subscriptions(path, feed_type, feed_id, root) -%}
   {% set links = calendar_links(path) %}
-  <div class="feed-actions" role="group" aria-label="Calendar subscription" data-label-en="Calendar subscription" data-label-zh="日历订阅">
-    <a class="feed-action" href="{{ links.google }}" target="_blank" rel="noopener" aria-label="Subscribe in Google Calendar" data-label-en="Subscribe in Google Calendar" data-label-zh="订阅到 Google 日历"><span class="google-icon" aria-hidden="true">G</span>Google</a>
-    <a class="feed-action" href="{{ links.apple }}" aria-label="Subscribe in Apple Calendar" data-label-en="Subscribe in Apple Calendar" data-label-zh="订阅到 Apple 日历"><span class="icon calendar-icon" aria-hidden="true"></span>Apple</a>
-    <a class="feed-action" href="{{ links.url }}" data-copy-url aria-label="Copy calendar link" data-label-en="Copy calendar link" data-label-zh="复制日历链接"><span class="icon copy-icon" aria-hidden="true"></span>{{ t("Copy link", "复制链接") }}</a>
-    <noscript><a class="feed-action" href="{{ links.url }}">ICS</a></noscript>
+  <div class="feed-actions" role="group" aria-label="Calendar subscription" data-label-en="Calendar subscription" data-label-zh="日历订阅" data-feed-type="{{ feed_type }}" data-feed-id="{{ feed_id }}">
+    <a class="feed-action" href="{{ links.google }}" data-feed-action="google-calendar" target="_blank" rel="noopener" aria-label="Subscribe in Google Calendar" data-label-en="Subscribe in Google Calendar" data-label-zh="订阅到 Google 日历"><span class="google-icon" aria-hidden="true">G</span>Google</a>
+    <a class="feed-action" href="{{ links.apple }}" data-feed-action="apple-calendar" aria-label="Subscribe in Apple Calendar" data-label-en="Subscribe in Apple Calendar" data-label-zh="订阅到 Apple 日历"><span class="icon calendar-icon" aria-hidden="true"></span>Apple</a>
+    <a class="feed-action" href="{{ links.url }}" data-copy-url data-feed-action="copyToClipboard" aria-label="Copy calendar link" data-label-en="Copy calendar link" data-label-zh="复制日历链接"><span class="icon copy-icon" aria-hidden="true"></span>{{ t("Copy link", "复制链接") }}</a>
+    <a class="feed-action" href="{{ root }}{{ path.lstrip('/') }}" download data-feed-action="download-ics" aria-label="Download ICS" data-label-en="Download ICS" data-label-zh="下载 ICS">ICS</a>
   </div>
 {%- endmacro %}
 
@@ -98,7 +98,7 @@
             <td class="points">{% if item.ranking and item.ranking.points is not none %}£{{ item.ranking.points_display }}{% else %}—{% endif %}</td>
             <td class="feed-cell">
               {% if player.id in feed_ids or item.match_count|default(0) %}
-                {{ subscriptions(player_feed_path(player.slug)) }}
+                {{ subscriptions(player_feed_path(player.slug), 'player', player.id, root) }}
               {% else %}
                 <span class="no-feed">{{ t("No feed yet", "暂无日历") }}</span>
               {% endif %}

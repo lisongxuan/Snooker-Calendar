@@ -22,7 +22,7 @@
     <p class="event-dates">
       {% if event.date_range %}{{ t(event.date_range, event.start_date|date_range_zh(event.end_date)) }}{% else %}{{ t("Dates TBC", "日期待定") }}{% endif %}
     </p>
-    {% if item.match_count %}{{ subscriptions(event_feed_path(event.slug)) }}{% endif %}
+    {% if item.match_count %}{{ subscriptions(event_feed_path(event.slug), 'event', event.id, root) }}{% endif %}
   </article>
 {%- endmacro %}
 

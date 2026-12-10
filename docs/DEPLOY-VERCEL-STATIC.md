@@ -26,6 +26,14 @@ not on the server.
 | `VERCEL_TOKEN` | Secret | Vercel access token, scoped to the team |
 | `VERCEL_SCOPE` | Secret or Variable | team slug (or personal username) |
 | `VERCEL_PROJECT` | Secret or Variable | Vercel project slug |
+| `VITE_UMAMI_SCRIPT_SRC` | Secret or Variable (optional) | Existing Umami tracker script URL |
+| `VITE_UMAMI_SCRIPT_DATA` | Secret or Variable (optional) | Existing Umami website ID |
+
+Set both Umami values to enable analytics in `--frontend new` builds. Reuse the
+website ID from the legacy frontend to continue the same reporting history.
+The build reads both values from its environment and writes them into the
+generated HTML. Set them in GitHub Actions for Vercel publishing or export
+them before starting a local or server build.
 
 The workflow uses `secrets.VERCEL_*`; if you prefer repository variables,
 change the workflow `env:` lines to `${{ vars.VERCEL_... }}`.

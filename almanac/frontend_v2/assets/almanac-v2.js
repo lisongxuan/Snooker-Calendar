@@ -2,6 +2,18 @@ const root = document.documentElement;
 const titleEn = document.title;
 const formatLocale = () => root.dataset.lang === 'zh' ? 'zh-CN' : 'en-GB';
 
+function trackEvent(name, data) {
+  window.umami?.track(name, data);
+}
+
+function trackSearch(name) {
+  let timer;
+  return (hasQuery, resultCount) => {
+    clearTimeout(timer);
+    if (hasQuery) timer = setTimeout(() => trackEvent(name, { result_count: resultCount }), 600);
+  };
+}
+
 function localize() {
   const zh = root.dataset.lang === 'zh';
   root.lang = zh ? 'zh-Hans' : 'en';
@@ -40,6 +52,7 @@ function setUpDirectory(section) {
   const defaultRows = ranked.length ? ranked : rows;
   const empty = section.querySelector('[data-empty]');
   const toggle = section.querySelector('[data-expand-rankings]');
+  const reportSearch = trackSearch('player-search');
   const previewSize = 16;
   let expanded = false;
 
@@ -58,9 +71,13 @@ function setUpDirectory(section) {
       toggle.querySelector('[data-expand-label]').hidden = expanded;
       toggle.querySelector('[data-collapse-label]').hidden = !expanded;
     }
+    return matches.length;
   }
 
-  input.addEventListener('input', render);
+  input.addEventListener('input', (event) => {
+    const resultCount = render();
+    reportSearch(!event.isComposing && Boolean(searchKey(input.value)), resultCount);
+  });
   toggle?.addEventListener('click', () => {
     expanded = !expanded;
     render();
@@ -68,6 +85,7 @@ function setUpDirectory(section) {
       ? defaultRows[previewSize].querySelector('.player-name')
       : section.querySelector('#directory-heading');
     target.focus();
+    if (expanded) trackEvent('expand-rankings');
   });
   render();
 }
@@ -81,14 +99,18 @@ if (eventSearch) {
   const empty = events.querySelector('[data-event-empty]');
   const details = events.querySelector('details');
   const summary = details.querySelector('summary');
-  eventSearch.addEventListener('input', () => {
+  const reportSearch = trackSearch('tournament-search');
+  eventSearch.addEventListener('input', (event) => {
     const query = searchKey(eventSearch.value).split(' ').filter(Boolean);
+    let resultCount = 0;
     cards.forEach((card) => {
       card.hidden = !query.every((part) => card.dataset.eventKey.includes(part));
+      if (!card.hidden) resultCount += 1;
     });
-    empty.hidden = cards.some((card) => !card.hidden);
+    empty.hidden = resultCount > 0;
     summary.hidden = query.length > 0;
     details.open = query.length > 0;
+    reportSearch(!event.isComposing && query.length > 0, resultCount);
   });
 }
 localize();
@@ -102,6 +124,7 @@ document.querySelector('[data-language-toggle]').addEventListener('click', () =>
   }
   localize();
   document.dispatchEvent(new Event('almanac:language-change'));
+  trackEvent('change-language', { language: root.dataset.lang });
 });
 
 const status = document.querySelector('[data-copy-status]');
@@ -112,8 +135,16 @@ let copyTrigger;
 dialog.addEventListener('close', () => copyTrigger?.focus());
 
 document.addEventListener('click', async (event) => {
-  const link = event.target.closest('[data-copy-url]');
-  if (!link || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  const link = event.target.closest('[data-feed-action]');
+  if (!link) return;
+  const copy = link.hasAttribute('data-copy-url');
+  if (copy && (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) return;
+  const { feedType, feedId } = link.closest('[data-feed-id]').dataset;
+  const data = { feed_type: feedType, [`${feedType}_id`]: Number(feedId) };
+  if (copy) data.content = link.href;
+  trackEvent(link.dataset.feedAction, data);
+
+  if (!copy) return;
   event.preventDefault();
   try {
     await navigator.clipboard.writeText(link.href);
