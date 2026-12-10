@@ -101,6 +101,7 @@ document.querySelector('[data-language-toggle]').addEventListener('click', () =>
     // The in-page language toggle also works without storage.
   }
   localize();
+  document.dispatchEvent(new Event('almanac:language-change'));
 });
 
 const status = document.querySelector('[data-copy-status]');

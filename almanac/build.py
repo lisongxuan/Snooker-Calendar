@@ -812,6 +812,33 @@ def _day_label(day: Any, offset: int) -> dict[str, str]:
     }
 
 
+def _calendar_data(contexts: Iterable[MatchContext], now: datetime) -> dict[str, Any]:
+    days: dict[str, list[dict[str, Any]]] = {}
+    undated: list[dict[str, Any]] = []
+    for ctx in sorted(contexts, key=lambda row: (
+        row.start_dt or datetime.max.replace(tzinfo=timezone.utc), row.uid
+    )):
+        local = _beijing_start(ctx)
+        players = []
+        for player, label in ((ctx.player1, ctx.player1_name), (ctx.player2, ctx.player2_name)):
+            chinese = player.name_zh if player else ""
+            players.append([label, chinese or ("待定" if label == "TBD" else label)])
+        match = {
+            "time": local.strftime("%H:%M") if local else "",
+            "event": [ctx.event.name, ctx.event.name_zh or ctx.event.name],
+            "slug": ctx.event.slug,
+            "players": players,
+            "round": [ctx.round_name, round_name_zh(ctx.round_name)],
+            "status": [ctx.match.status_text, status_zh(ctx.match.status_text)],
+            "score": ctx.display_score,
+        }
+        if local:
+            days.setdefault(local.date().isoformat(), []).append(match)
+        else:
+            undated.append(match)
+    return {"today": now.astimezone(BEIJING_TZ).date().isoformat(), "days": days, "undated": undated}
+
+
 def home_schedule(
     contexts: Iterable[MatchContext],
     now: datetime,
@@ -1173,6 +1200,26 @@ def build_site(
         ),
     )
     pages += 1
+
+    if use_new_frontend:
+        _atomic_write(
+            out / "calendar.html",
+            env.get_template("calendar.html").render(
+                site=site,
+                page={
+                    "title": f"Match calendar · {SITE_NAME}",
+                    "description": "Browse all matches in the snooker season snapshot by day.",
+                    "canonical": _abs_url(base, "calendar.html"),
+                    "og_type": "website",
+                    "robots": "noindex,follow",
+                },
+                root="",
+                calendar=_calendar_data(data.contexts, build_now),
+            ),
+        )
+        pages += 1
+    elif (out / "calendar.html").exists():
+        (out / "calendar.html").unlink()
 
     # ---- rankings ------------------------------------------------------
     rankings_page = {

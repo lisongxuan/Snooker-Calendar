@@ -21,6 +21,8 @@ python -m almanac serve --dir build/frontend-v2
 
 打开 <http://127.0.0.1:8091/>。首页提供世界排名、球员和赛事搜索，以及 Google 日历、Apple 日历和复制订阅链接。页面支持简体中文、英文和手机浏览。部署时用公开 HTTPS 地址（含部署子路径）作为 `--base-url`，让日历客户端能够读取订阅。
 
+导航中的「月历」是实验功能。月视图按北京时间归档比赛，选择任意日期可查看当天的完整清单。缺少开赛时间的比赛另列为待定。
+
 在发布任务的环境中设置 `SNOOKER_ALMANAC_FRONTEND=new`，后续更新即可持续发布新版。默认构建经典版，也可以通过 `--frontend classic` 显式选择。替换旧网页时，保留旧域名上 `/static/{player_id}.ics` 和 `/api/calendar/{player_id}` 的现有路由及更新任务。日历后端的切换见[迁移方案](docs/MIGRATION.md)。
 
 ## 当前真实数据（2026-12-03 快照）

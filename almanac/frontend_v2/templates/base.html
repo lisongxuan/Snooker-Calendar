@@ -17,6 +17,7 @@
   <script src="{{ root }}assets/almanac-v2-language.js"></script>
   <link rel="stylesheet" href="{{ root }}assets/almanac-v2.css">
   <script src="{{ root }}assets/almanac-v2.js" defer></script>
+  {% block head %}{% endblock %}
   {% if json_ld %}<script type="application/ld+json">{{ json_ld }}</script>{% endif %}
 </head>
 <body>
@@ -28,6 +29,7 @@
         <a href="{{ root }}index.html#players">{{ t("Players", "球员") }}</a>
         <a href="{{ root }}index.html#events">{{ t("Events", "赛事") }}</a>
         <a href="{{ root }}index.html#matches">{{ t("Matches", "赛程") }}</a>
+        <a href="{{ root }}calendar.html"{% if page.canonical.endswith("/calendar.html") %} aria-current="page"{% endif %}>{{ t("Calendar", "月历") }}</a>
         <a href="{{ root }}rankings.html"{% if page.og_type == "website" and page.canonical.endswith("/rankings.html") %} aria-current="page"{% endif %}>{{ t("Rankings", "排名") }}</a>
       </nav>
       <button type="button" class="language" data-language-toggle data-needs-js aria-label="Switch to Chinese" data-label-en="Switch to Chinese" data-label-zh="切换到英文"><span class="en" lang="zh-Hans">中文</span><span class="zh" lang="en">EN</span></button>

@@ -1,3 +1,5 @@
+import json
+import re
 from datetime import datetime, timezone
 from urllib.parse import quote
 
@@ -76,3 +78,18 @@ def test_tournaments_follow_current_then_future_then_completed_order(
     positions = [home.index(f'href="events/{slug}.html"') for slug in expected]
     assert positions == sorted(positions)
     assert positions[2] < home.index('class="all-events"') < positions[3]
+
+
+def test_match_calendar_includes_every_match_and_groups_by_beijing_date(tmp_path, ingested):
+    out = tmp_path / "new"
+    result = build.build_site(ingested.db_path, out, frontend="new")
+    html = (out / "calendar.html").read_text(encoding="utf-8")
+    payload = re.search(r'id="calendar-data">(.*?)</script>', html, re.S)
+    assert payload is not None
+    calendar = json.loads(payload[1])
+    assert sum(map(len, calendar["days"].values())) + len(calendar["undated"]) == result.matches
+    assert any(
+        match["time"] == "03:05" and match["slug"] == "2026-uk-championship"
+        for match in calendar["days"]["2026-12-02"]
+    )
+    assert 'href="calendar.html"' in (out / "index.html").read_text(encoding="utf-8")
