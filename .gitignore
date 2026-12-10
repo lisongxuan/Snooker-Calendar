@@ -18,6 +18,9 @@ build/
 *.ics
 !tests/fixtures/**/*.ics
 
+# Local testing and debugging notes
+/docs/_local/
+
 # Local configuration and machine-specific files
 config.txt
 AGENTS.md
