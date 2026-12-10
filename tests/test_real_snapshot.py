@@ -11,6 +11,7 @@ import copy
 import json
 import re
 import xml.etree.ElementTree as ET
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -67,7 +68,15 @@ def real_data() -> dict:
 
 
 @pytest.fixture
-def real_build(tmp_path, real_data) -> SimpleNamespace:
+def real_build(tmp_path, real_data, monkeypatch) -> SimpleNamespace:
+    captured_at = datetime.fromisoformat(real_data["generated_at"])
+
+    class FixtureClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return captured_at.astimezone(tz)
+
+    monkeypatch.setattr(build, "datetime", FixtureClock)
     return _ingest_and_build(tmp_path, real_data)
 
 

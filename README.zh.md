@@ -11,6 +11,11 @@
 - 日历：每个球员、每个赛事一条 ICS；同一场比赛 UID 稳定，更新不重复
 - 许可：非商业使用，页面保留 snooker.org 署名
 
+`backend/` 继续提供旧订阅服务，`frontend/` 保留原版 Vue 页面，
+`almanac/` 负责构建新版静态站。后端使用 `backend/requirements.lock`，
+新版构建使用根目录 `requirements.txt`，请分别安装在两个 Python 环境中。
+参见[原版项目说明](docs/legacy-calendar.md)和[发布及订阅迁移方案](docs/MIGRATION.md)。
+
 ## 预览独立新版前端
 
 ```bash
@@ -59,7 +64,6 @@ python -m almanac serve --dir build/frontend-v2
 ## 快速开始
 
 ```bash
-cd snooker-almanac
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 

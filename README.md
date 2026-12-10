@@ -8,6 +8,13 @@ A static Snooker Calendar site with **player pages**, **event pages**, and
 **subscribable ICS calendars**, generated from an offline snapshot. No runtime
 API calls, no database server, no JavaScript framework.
 
+The production subscription backend and the original Vue frontend live in
+`backend/` and `frontend/`. Use a separate Python environment for each backend
+test job. The existing FastAPI backend uses `backend/requirements.lock`, and
+the static site uses the root `requirements.txt`. See the
+[original Calendar README](docs/legacy-calendar.md) and the
+[website release and subscription migration plan](docs/MIGRATION.md).
+
 > **Rate-limit notice (2026-12)**
 > snooker.org now allows roughly **2 requests/minute per IP**, and the existing
 > production Snooker Calendar already spends part of that quota. Live fetching
@@ -196,9 +203,8 @@ fixtures/*.json  or  emergency live adapter (2 req/round, 30s gate)
   (build/serve/pages never touch upstream)
 ```
 
-The legacy `backend/` and `frontend/` directories are copied from the original
-Snooker Calendar for reference only. They are not imported by `almanac/`, are
-not part of the runtime, and the original repository was not modified.
+The static site builder reads SQLite and runs independently of the existing
+Calendar service in `backend/` and the Vue site in `frontend/`.
 
 ### Modules
 

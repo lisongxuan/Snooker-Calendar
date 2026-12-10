@@ -3,7 +3,8 @@ on:
   push:
   pull_request:
 jobs:
-  test:
+  almanac:
+    name: Static site and feeds
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,9 +12,36 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q
+      - run: python -m pytest -q tests
       - run: python -m almanac.cli ingest --fixture fixtures/sample_season.json --db /tmp/ci.db
-      - run: python -m almanac.cli build --db /tmp/ci.db --out /tmp/ci-dist
+      - run: python -m almanac.cli build --db /tmp/ci.db --out /tmp/ci-dist --frontend new
+      - run: test -s /tmp/ci-dist/calendar.html
       - run: python -m almanac.cli ingest --fixture fixtures/real_uk_2026.json --db /tmp/ci-real.db
-      - run: python -m almanac.cli build --db /tmp/ci-real.db --out /tmp/ci-real-dist --base-url https://snookeralmanac.arkady14.site
+      - run: python -m almanac.cli build --db /tmp/ci-real.db --out /tmp/ci-real-dist --frontend classic --base-url https://snooker.example.test
       - run: python -m almanac.cli doctor --db /tmp/ci-real.db
+
+  legacy-backend:
+    name: Legacy backend and subscriptions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r backend/requirements.lock
+      - name: Set up offline backend tests
+        run: |
+          mkdir -p backend/ics_calendars
+          cat > backend/config.txt <<'EOF'
+          [database]
+          user = test
+          password = test
+          host = 127.0.0.1
+          port = 1
+          database = test
+          [api]
+          request_delay_seconds = 45
+          x_requested_by = offline-tests
+          ranking_type = MoneyRankings
+          EOF
+      - run: python -m pytest -q backend

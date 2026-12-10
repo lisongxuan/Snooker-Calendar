@@ -56,12 +56,14 @@ def client(request):
 
 
 @pytest.fixture(autouse=True)
-def _clear_caches(request):
-    """Reset in-memory caches between tests (mock mode only)."""
+def _clear_caches(request, monkeypatch):
+    """Reset caches and stub database queries in mock mode."""
     if _is_live_mode(request):
         yield
         return
     import app as _app
+    monkeypatch.setattr(_app, "query_all_ranking_players", _mock_ranking_query)
+    monkeypatch.setattr(_app, "query_info_last_updated", lambda: [])
     _app._players_cache.clear()
     _app._last_updated_cache["data"] = None
     _app._last_updated_cache["ts"] = 0
@@ -101,6 +103,21 @@ def _make_player(position=1, player_id=1, first="Ronnie", last="O'Sullivan",
 def _make_players(n=5):
     return [_make_player(position=i, player_id=i, first=f"Player{i}", last=f"Last{i}")
             for i in range(1, n + 1)]
+
+
+def _mock_ranking_query(page, limit, search):
+    players = [
+        _make_player(),
+        _make_player(position=2, player_id=2, first="Judd", last="Trump"),
+        *_make_players(8)[2:],
+    ]
+    if search:
+        players = [
+            player for player in players
+            if search.casefold() in f"{player['firstname']} {player['lastname']}".casefold()
+        ]
+    start = (page - 1) * limit
+    return players[start:start + limit]
 
 
 # ===========================================================================
