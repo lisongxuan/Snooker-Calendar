@@ -159,7 +159,7 @@ def test_empty_player_feed_is_valid():
     payload = ics.build_player_feed(player, [])
     calendar = Calendar.from_ical(payload)
     assert len(calendar.walk("VEVENT")) == 0
-    assert str(calendar.get("X-WR-CALNAME")).startswith("Snooker Almanac")
+    assert str(calendar.get("X-WR-CALNAME")) == "Snooker Calendar — Nobody"
 
 
 def test_duplicate_uid_is_rejected(ingested):

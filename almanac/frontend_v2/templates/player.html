@@ -4,7 +4,7 @@
 {% macro fact(en, zh, value) -%}
   <div><dt>{{ t(en, zh) }}</dt><dd>{{ value }}</dd></div>
 {%- endmacro %}
-{% block title_zh %}{{ player.name_zh or player.name }} · 斯诺克年鉴{% endblock %}
+{% block title_zh %}{{ player.name_zh or player.name }} · {{ site_name_zh }}{% endblock %}
 {% block content %}
 <article class="inner-page">
   <a class="back-link text-link" href="../index.html#players">← {{ t("All players", "全部球员") }}</a>

@@ -11,7 +11,7 @@ import html
 import json
 import shutil
 from pathlib import Path
-from . import db
+from . import SITE_NAME, db
 from .models import Player
 
 
@@ -76,7 +76,7 @@ def publish_shadow_site(
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Snooker Almanac · Legacy shadow feeds</title>
+<title>{SITE_NAME} · Legacy shadow feeds</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.55}}code{{background:#f2f2f2;padding:.1rem .3rem}}.note{{color:#666}}</style>
 </head><body>
 <h1>Legacy shadow feeds</h1>

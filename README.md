@@ -1,12 +1,12 @@
-# Snooker Almanac
+# Snooker Calendar
 
 **在线测试预览（服务器，非本地，每日 23:30 CST 自动更新）：<https://snookerapis.arkady14.fun/almanac/>**
 
 [中文](README.zh.md)
 
-A static snooker almanac: **player pages**, **event pages**, and **subscribable
-ICS calendars**, generated from an offline snapshot. No runtime API calls, no
-database server, no JavaScript framework.
+A static Snooker Calendar site with **player pages**, **event pages**, and
+**subscribable ICS calendars**, generated from an offline snapshot. No runtime
+API calls, no database server, no JavaScript framework.
 
 > **Rate-limit notice (2026-12)**
 > snooker.org now allows roughly **2 requests/minute per IP**, and the existing
@@ -40,14 +40,16 @@ python -m almanac serve --dir build/frontend-v2
 
 Open <http://127.0.0.1:8091/>. The homepage has player and tournament search,
 world rankings, and direct Google Calendar, Apple Calendar and copy-link
-actions. English and Simplified Chinese share the same URLs. For a deployment,
-set `--base-url` (or the updater's configured site base) to the public HTTPS URL,
-including any subpath, so calendar clients can reach the feeds.
+actions. The homepage also links to the experimental month view, which lists
+each day's matches in Beijing time. English and Simplified Chinese share the
+same URLs. For a deployment, set `--base-url` (or the updater's configured site
+base) to the public HTTPS URL, including any subpath, so calendar clients can
+reach the feeds.
 
 Set `SNOOKER_ALMANAC_FRONTEND=new` in the scheduled publisher's environment
 to keep publishing the redesign. Classic remains the default and is also
 available explicitly via `--frontend classic`. The frontend selection uses the
-same Almanac feeds. When replacing the legacy webpage, preserve the existing
+same subscription feeds. When replacing the legacy webpage, preserve the existing
 host and routing for `/static/{player_id}.ics` and `/api/calendar/{player_id}`,
 and keep their updater running. See [the feed migration plan](docs/MIGRATION.md)
 for a separate cutover of the calendar backend.

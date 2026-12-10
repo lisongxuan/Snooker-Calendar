@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "snooker-almanac"
 version = "1.1.0"
-description = "A static snooker almanac: player pages, event pages, and calendar feeds"
+description = "Static Snooker Calendar site: player pages, event pages, and subscription feeds"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Non-commercial; data © snooker.org" }

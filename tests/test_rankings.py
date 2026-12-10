@@ -28,7 +28,7 @@ def _build_custom(tmp_path, data):
 
 def test_rankings_page_lists_players_in_position_order(site):
     html = (site.dist / "rankings.html").read_text(encoding="utf-8")
-    assert "<title>World rankings · Snooker Almanac</title>" in html
+    assert "<title>World rankings · Snooker Calendar</title>" in html
     assert "World rankings" in html
     assert "2026/27" in html
     rows = re.findall(

@@ -15,6 +15,11 @@ def test_new_frontend_keeps_feeds_and_links_to_them_from_home(tmp_path, ingested
 
     home = (new / "index.html").read_text(encoding="utf-8")
     assert "World rankings" in home and "世界排名" in home
+    assert 'property="og:site_name" content="Snooker Calendar"' in home
+    assert 'data-title-zh="斯诺克日历"' in home
+    actions = re.search(r'<div class="hero-actions">(.*?)</div>', home, re.S)
+    assert actions is not None
+    assert 'href="#players"' in actions[1] and 'href="calendar.html"' in actions[1]
     assert "assets/almanac-v2.css" in home
     assert 'class="brand-mark" src="assets/favicon.svg"' in home
     assert 'datetime="2026-12-03T10:00:00Z" data-local-time="snapshot"' in home

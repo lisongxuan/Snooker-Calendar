@@ -1,4 +1,4 @@
-"""Command-line interface for Snooker Almanac.
+"""Command-line interface for Snooker Calendar.
 
 Commands
 --------
@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from . import (
+    SITE_NAME,
     __version__,
     build,
     db,
@@ -590,7 +591,7 @@ def _check_feeds(data: db.SiteData, doctor: _Doctor) -> None:
 
 def cmd_doctor(args: argparse.Namespace) -> int:
     doctor = _Doctor()
-    print(f"Snooker Almanac doctor v{__version__}")
+    print(f"{SITE_NAME} doctor v{__version__}")
     print("-" * 52)
 
     if sys.version_info >= (3, 11):
@@ -763,7 +764,7 @@ def cmd_import_production(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m almanac",
-        description="Snooker Almanac: fixtures -> SQLite -> static pages + ICS",
+        description=f"{SITE_NAME}: fixtures -> SQLite -> static pages + ICS",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subparsers = parser.add_subparsers(dest="command", metavar="command")

@@ -19,8 +19,10 @@ from typing import Iterable, Mapping
 
 from icalendar import Calendar, Event as ICalEvent, vDuration
 
+from . import SITE_NAME
 from .models import MatchContext, Player, Event, iso_utc, to_utc
 
+# Keep the existing generator identifier for published feeds.
 PRODID = "-//Snooker Almanac//snooker-almanac 0.1//EN"
 UID_PREFIX = "snooker-"
 UID_SUFFIX = "@snooker-calendar"
@@ -313,7 +315,7 @@ def build_player_feed(
     cancelled: Iterable[MatchContext] = (),
 ) -> bytes:
     suffix = f" ({season_label})" if season_label else ""
-    title = f"Snooker Almanac — {player.name}{suffix}"
+    title = f"{SITE_NAME} — {player.name}{suffix}"
     description = (
         f"Snooker matches for {player.name}. "
         "Times are UTC; your calendar client will localise them. "
@@ -335,7 +337,7 @@ def build_event_feed(
     base_url: str = "",
     cancelled: Iterable[MatchContext] = (),
 ) -> bytes:
-    title = f"Snooker Almanac — {event.name}"
+    title = f"{SITE_NAME} — {event.name}"
     description = (
         f"{event.name} ({event.date_range})"
         + (f" at {event.location}" if event.location else "")

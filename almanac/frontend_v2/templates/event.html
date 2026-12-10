@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import t, name, subscriptions, match_list with context %}
-{% block title_zh %}{{ event.name_zh or event.name }} · 斯诺克年鉴{% endblock %}
+{% block title_zh %}{{ event.name_zh or event.name }} · {{ site_name_zh }}{% endblock %}
 {% block content %}
 <article class="inner-page">
   <a class="back-link text-link" href="../index.html#events">← {{ t("All tournaments", "全部赛事") }}</a>

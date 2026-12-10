@@ -54,8 +54,10 @@ html:not(.js) [data-needs-js], html:not(.js) [data-copy-url] { display: none !im
 .hero p { max-width: 355px; color: #e0eae0; line-height: 1.6; font-size: .97rem; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 10px 15px; border-radius: 8px; border: 0; font-size: .88rem; font-weight: 750; background: var(--lime); color: #17372a; }
 .button:hover { background: #e9f5cd; }
-.hero-button { margin-top: 21px; }
-.hero-button:focus-visible { outline-color: #eff9d3; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 21px; }
+.hero-actions .button:focus-visible { outline-color: #eff9d3; }
+.hero-secondary { border: 1px solid #b3c6b4; background: var(--green-dark); color: #fffcf0; }
+.hero-secondary:hover { background: var(--green); }
 .snapshot { min-height: 40px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; padding: 8px 3px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .78rem; }
 .snapshot-stale { display: flex; align-items: center; gap: 7px; }
 .snapshot-stale i { width: 6px; height: 6px; background: #ac691b; }
@@ -207,7 +209,7 @@ html:not(.js) [data-needs-js], html:not(.js) [data-copy-url] { display: none !im
   .hero-inner { padding: 25px 20px; }
   .hero h1 { font-size: clamp(3rem, 11vw, 4rem); }
   .hero p { max-width: 280px; font-size: .88rem; }
-  .hero-button { margin-top: 16px; }
+  .hero-actions { margin-top: 16px; }
   .snapshot { padding-inline: 0; }
   .home-grid { margin-top: 22px; gap: 26px; }
   .home-rail { grid-template-columns: minmax(0, 1fr); }

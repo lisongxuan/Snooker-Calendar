@@ -33,7 +33,10 @@
     <div class="hero-season"><i aria-hidden="true"></i><span>{{ site.season_label }} {{ t("season", "赛季") }}</span></div>
     <h1 id="hero-heading">{{ t("Snooker on", "斯诺克赛程") }}<br><em>{{ t("your calendar.", "随时掌握。") }}</em></h1>
     <p>{{ t("Follow players and tournaments. Subscribe once and get match updates in your calendar.", "关注球员与赛事，一次订阅，比赛更新自动同步到你的日历。") }}</p>
-    <a class="button hero-button" href="#players"><span class="icon calendar-icon" aria-hidden="true"></span>{{ t("Find a player calendar", "查找球员日历") }} <span aria-hidden="true">↓</span></a>
+    <div class="hero-actions">
+      <a class="button" href="#players"><span class="icon calendar-icon" aria-hidden="true"></span>{{ t("Find a player calendar", "查找球员日历") }} <span aria-hidden="true">↓</span></a>
+      <a class="button hero-secondary" href="{{ root }}calendar.html">{{ t("Month view", "查看月历") }} <span aria-hidden="true">↗</span></a>
+    </div>
   </div>
 </section>
 

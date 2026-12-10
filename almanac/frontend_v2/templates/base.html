@@ -1,6 +1,6 @@
 {% from "_ui.html" import t %}
 <!doctype html>
-<html lang="en" data-lang="en" data-title-zh="{% block title_zh %}斯诺克年鉴{% endblock %}">
+<html lang="en" data-lang="en" data-title-zh="{% block title_zh %}{{ site_name_zh }}{% endblock %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,6 +11,7 @@
   <meta property="og:title" content="{{ page.title }}">
   <meta property="og:description" content="{{ page.description }}">
   <meta property="og:type" content="{{ page.og_type }}">
+  <meta property="og:site_name" content="{{ site_name }}">
   <meta property="og:url" content="{{ page.canonical }}">
   {% if page.robots %}<meta name="robots" content="{{ page.robots }}">{% endif %}
   <link rel="icon" href="{{ root }}assets/favicon.svg" type="image/svg+xml">
@@ -24,7 +25,7 @@
   <a class="skip-link" href="#main">{{ t("Skip to content", "跳至正文") }}</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="{{ root }}index.html"><img class="brand-mark" src="{{ root }}assets/favicon.svg" alt="" width="34" height="34">{{ t("Snooker Almanac", "斯诺克年鉴") }}</a>
+      <a class="brand" href="{{ root }}index.html"><img class="brand-mark" src="{{ root }}assets/favicon.svg" alt="" width="34" height="34">{{ t(site_name, site_name_zh) }}</a>
       <nav aria-label="Main navigation" data-label-en="Main navigation" data-label-zh="主导航">
         <a href="{{ root }}index.html#players">{{ t("Players", "球员") }}</a>
         <a href="{{ root }}index.html#events">{{ t("Events", "赛事") }}</a>
@@ -40,7 +41,7 @@
   </main>
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <span class="footer-brand">{{ t("Snooker Almanac", "斯诺克年鉴") }}</span>
+      <span class="footer-brand">{{ t(site_name, site_name_zh) }}</span>
       <span>{{ t("Data source", "数据来源") }} <a href="{{ site.source_url }}">snooker.org</a></span>
     </div>
   </footer>
