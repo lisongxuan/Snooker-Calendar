@@ -1,17 +1,10 @@
-# Deploy Snooker Almanac (review before enabling)
+# Deploy the static website
 
-Recommended architecture: **production DB → snapshot JSON → static build → nginx**.
-The static site never calls snooker.org, so it cannot compete with the existing
-calendar's 2 req/min quota.
+[Developer guide](../docs/README.md) · [Data pipeline](DATA-PIPELINE.md) · [Subscription migration](../docs/MIGRATION.md)
 
-1. Copy the repo to `/srv/snooker-almanac`, create a venv (`python3 -m venv .venv`),
-   `pip install -r requirements.txt`.
-2. Export a snapshot JSON from the production DB (same schema as
-   `fixtures/real_uk_2026.json`; one-time/backend task, no upstream calls).
-3. `deploy/update-snapshot.sh /path/snapshot.json`.
-4. Install `deploy/nginx.conf`, run certbot for `snookeralmanac.arkady14.site`.
-5. Enable `snooker-almanac-build.timer` (daily 04:30 UTC; adjust to your DB export).
-6. Verify `deploy/healthcheck.sh`, then point DNS.
+1. Build the new frontend from a verified snapshot with the public HTTPS base URL. The base URL includes the path prefix if the site is mounted under one.
+2. Verify the candidate release's homepage, rankings, month view, assets, `health.json` and sample ICS files.
+3. Publish the generated directory using a versioned release directory and switch the site's document root atomically. Serve `/ics/` with the `text/calendar` content type. The included [nginx configuration](nginx.conf) is a starting point for a standalone static host.
+4. Keep the last verified release available for rollback. Keep existing subscription routes accessible as described in the [migration guide](../docs/MIGRATION.md).
 
-Rollback: keep the previous `dist` directory and symlink; `current` is atomic.
-Do not enable until the snapshot export and DNS/cert are reviewed.
+The build selection for recurring publishing is `SNOOKER_ALMANAC_FRONTEND=new`. The server scripts have host-specific defaults, so supply the destination, base URL and source appropriate to the deployment.
