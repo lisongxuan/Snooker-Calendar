@@ -1,0 +1,2 @@
+# Preserve the wire format of recorded iCalendar feeds, including folded lines.
+tests/fixtures/**/*.ics -text whitespace=cr-at-eol,-blank-at-eol

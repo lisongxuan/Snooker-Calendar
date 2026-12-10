@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Snooker Almanac build
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 UTC
+RandomizedDelaySec=600
+Persistent=true
+Unit=snooker-almanac-build.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{{ root }}index.html"><span class="lang-en">Home</span><span class="lang-zh">首页</span></a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page"><span class="lang-en">Rankings</span><span class="lang-zh">世界排名</span></span>
+</nav>
+
+<section class="rankings-hero">
+  <div class="rankings-hero-copy">
+    <p class="eyebrow">{{ site.season_label }} · <span class="lang-en">World rankings</span><span class="lang-zh">世界排名</span></p>
+    <h1><span class="lang-en">World rankings</span><span class="lang-zh">世界排名</span></h1>
+    <p class="lede lang-en">Every ranked player in the current snapshot, from world number one to the last paid place.</p>
+    <p class="lede lang-zh">当前快照中的全部有排名球员，从世界第一到最后一个保级位次。</p>
+    <p class="rankings-meta">
+      <span class="lang-en">{{ rankings|length }} ranked players{% if captured_on %} · as of {{ captured_on|human_date }}{% endif %}</span>
+      <span class="lang-zh">{{ rankings|length }} 名上榜球员{% if captured_on %} · 截至 {{ captured_on|human_date_zh }}{% endif %}</span>
+    </p>
+    <p class="small rankings-note">
+      <span class="lang-en">T means tied on position and prize money. Click a player to open their schedule and calendar feed.</span>
+      <span class="lang-zh">T 表示名次与奖金并列。点击球员可查看赛程和日历订阅。</span>
+    </p>
+  </div>
+</section>
+
+{% if rankings %}
+<div class="rankings-toolbar">
+  <label class="filter" for="rankings-filter">
+    <span><span class="lang-en">Search player or country</span><span class="lang-zh">搜索球员或国家/地区</span></span>
+    <input id="rankings-filter" type="search" placeholder="Type a name or country…" data-placeholder-en="Type a name, nickname or country…" data-placeholder-zh="输入球员中文名/绰号或国家/地区…" autocomplete="off" spellcheck="false" aria-controls="rankings-table" aria-describedby="rankings-count">
+  </label>
+  <p class="filter-status" id="rankings-count" role="status" aria-live="polite">
+    <span class="lang-en">{{ rankings|length }} players</span><span class="lang-zh">{{ rankings|length }} 名球员</span>
+  </p>
+</div>
+<p class="empty" id="rankings-empty" hidden role="status" aria-live="polite">
+  <span class="lang-en">No ranked player or country matches that search. Try a Chinese name, English name or nickname.</span>
+  <span class="lang-zh">没有匹配该搜索的球员或国家/地区，试试中文名、英文名或绰号。</span>
+</p>
+<div class="table-wrap rankings-table-wrap">
+  <table class="data-table rankings-table" id="rankings-table">
+    <thead>
+      <tr>
+        <th scope="col"><span class="lang-en">Rank</span><span class="lang-zh">排名</span></th>
+        <th scope="col"><span class="lang-en">Player</span><span class="lang-zh">球员</span></th>
+        <th scope="col"><span class="lang-en">Country</span><span class="lang-zh">国家/地区</span></th>
+        <th scope="col"><span class="lang-en">Points</span><span class="lang-zh">积分</span></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in rankings %}
+      <tr data-search="{{ (row.player.search_text ~ ' ' ~ (row.player.country_code or '') ~ ' ' ~ (row.player.nationality or '') ~ ' ' ~ ((row.player.country_code or row.player.nationality or '')|country_zh))|search_key }}">
+        <td class="nowrap"><span class="rank-badge{% if row.rank_label.startswith('T') %} tied{% endif %}">{{ row.rank_label }}</span></td>
+        <td>
+          <a href="{{ root }}players/{{ row.player.slug }}.html"><strong>{{ row.player.name }}</strong></a>
+          {% if row.player.name_zh %}<span class="zh-inline">{{ row.player.name_zh }}</span>{% endif %}
+        </td>
+        <td>
+          <span class="country">
+            <span class="lang-en">{{ row.player.country_code or row.player.nationality or "—" }}</span>
+            <span class="lang-zh">{{ (row.player.country_code or row.player.nationality)|country_zh or "—" }}</span>
+          </span>
+        </td>
+        <td class="nowrap ranking-points-cell">{{ row.ranking.points|points }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>
+(() => {
+  const input = document.getElementById('rankings-filter');
+  if (!input) return;
+  const rows = Array.from(document.querySelectorAll('#rankings-table tbody tr'));
+  const count = document.getElementById('rankings-count');
+  const empty = document.getElementById('rankings-empty');
+  const total = rows.length;
+
+  const fold = (value) => {
+    let text = String(value || '').normalize('NFKC').normalize('NFD');
+    try {
+      text = text.replace(/\p{M}+/gu, '');
+    } catch (_) {
+      text = text.replace(/[\u0300-\u036f]/g, '');
+    }
+    text = text
+      .replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/đ/g, 'd')
+      .replace(/ð/g, 'd').replace(/þ/g, 'th').replace(/ß/g, 'ss')
+      .replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ı/g, 'i');
+    let out = '';
+    for (const ch of text.toLowerCase()) {
+      out += /[\p{L}\p{N}]/u.test(ch) ? ch : ' ';
+    }
+    return out.split(/\s+/).filter(Boolean);
+  };
+
+  const lang = () => document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en';
+  const render = () => {
+    const tokens = fold(input.value);
+    let visible = 0;
+    for (const row of rows) {
+      const haystack = row.dataset.search || '';
+      const show = tokens.length === 0 || tokens.every((token) => haystack.includes(token));
+      row.hidden = !show;
+      if (show) visible += 1;
+    }
+    empty.hidden = visible !== 0;
+    if (lang() === 'zh') {
+      count.textContent = tokens.length ? `找到 ${visible} / ${total} 名球员` : `共 ${total} 名球员`;
+    } else {
+      count.textContent = tokens.length ? `${visible} of ${total} players match` : `${total} players`;
+    }
+  };
+
+  input.addEventListener('input', render);
+  document.addEventListener('sa:lang', render);
+})();
+</script>
+{% else %}
+<section class="card rankings-empty">
+  <p class="empty">
+    <span class="lang-en">No ranking data in this snapshot yet. Rankings are imported separately from match data; the next import will populate this page.</span>
+    <span class="lang-zh">当前快照还没有排名数据。排名与比赛数据分开导入，下一次导入后这里会显示榜单。</span>
+  </p>
+  <p class="back-link"><a class="text-link" href="{{ root }}index.html#players"><span class="lang-en">← Browse players</span><span class="lang-zh">← 浏览球员</span></a></p>
+</section>
+{% endif %}
+{% endblock %}

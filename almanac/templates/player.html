@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% from "_subscribe.html" import feed_box %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{{ root }}index.html"><span class="lang-en">Home</span><span class="lang-zh">首页</span></a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ root }}index.html#players"><span class="lang-en">Players</span><span class="lang-zh">球员</span></a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{{ player.name }}</span>
+</nav>
+
+<section class="profile-hero">
+  <div class="profile-main">
+    <p class="eyebrow"><span class="lang-en">Player</span><span class="lang-zh">球员</span>{% if player.country_code or player.nationality %} · <span class="lang-en">{{ player.country_code or player.nationality }}</span><span class="lang-zh">{{ (player.country_code or player.nationality)|country_zh }}</span>{% endif %}</p>
+    <h1>{{ player.name }}{% if player.name_zh %} <span class="zh">{{ player.name_zh }}</span>{% endif %}</h1>
+    {% set has_facts = player.born or player.first_season_as_pro or player.highest_rank or player.num_ranking_titles or player.num_maximums %}
+    {% if has_facts %}<ul class="facts">
+      {% if player.born %}<li><span><span class="lang-en">Born</span><span class="lang-zh">出生</span></span> <span class="lang-en">{{ player.born }}</span><span class="lang-zh">{{ player.born|human_date_zh }}</span></li>{% endif %}
+      {% if player.first_season_as_pro %}<li><span><span class="lang-en">Pro since</span><span class="lang-zh">转职业</span></span> {{ player.first_season_as_pro }}</li>{% endif %}
+      {% if player.highest_rank %}<li><span><span class="lang-en">Highest rank</span><span class="lang-zh">最高排名</span></span> #{{ player.highest_rank }}</li>{% endif %}
+      {% if player.num_ranking_titles %}<li><span><span class="lang-en">Ranking titles</span><span class="lang-zh">排名赛冠军</span></span> {{ player.num_ranking_titles }}</li>{% endif %}
+      {% if player.num_maximums %}<li><span><span class="lang-en">Maximums</span><span class="lang-zh">满分杆</span></span> {{ player.num_maximums }}</li>{% endif %}
+    </ul>{% endif %}
+    {% if player.wikipedia_url %}
+    <a class="text-link" href="{{ player.wikipedia_url }}" rel="noopener"><span class="lang-en">Wikipedia profile ↗</span><span class="lang-zh">维基百科资料 ↗</span></a>
+    {% endif %}
+    {% if schedule %}
+    <div class="actions hero-actions">
+      <a class="button gold" href="#player-subscribe"><span class="lang-en">Subscribe to this player’s schedule</span><span class="lang-zh">订阅此人赛程</span></a>
+      <span class="hero-benefit"><span class="lang-en">Free · no account · updates automatically</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></span>
+    </div>
+    {% endif %}
+  </div>
+  <aside class="ranking-card" aria-label="Current ranking">
+    <p class="eyebrow"><span class="lang-en">World ranking</span><span class="lang-zh">世界排名</span></p>
+    {% if ranking and ranking.position %}
+    <p class="ranking-number">{{ rank_label or ("#" ~ ranking.position) }}</p>
+    {% if ranking.points is not none %}<p class="ranking-points"><span class="lang-en">{{ ranking.points|points }} points</span><span class="lang-zh">{{ ranking.points|points }} 积分</span></p>{% endif %}
+    {% if ranking.captured_on %}<p class="ranking-date"><span class="lang-en">as of</span><span class="lang-zh">截至</span> <span class="lang-en">{{ ranking.captured_on }}</span><span class="lang-zh">{{ ranking.captured_on|human_date_zh }}</span></p>{% endif %}
+    {% else %}
+    <p class="ranking-number muted" aria-hidden="true">—</p>
+    <p class="ranking-points"><span class="lang-en">No ranking data in this snapshot</span><span class="lang-zh">当前快照没有排名数据</span></p>
+    <p class="ranking-date"><span class="lang-en">Rankings are imported separately from match data.</span><span class="lang-zh">排名与比赛数据分开导入。</span></p>
+    {% endif %}
+  </aside>
+</section>
+
+<div class="layout">
+  <div class="main-column">
+    <section class="card next-match-card" aria-labelledby="next-heading">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow"><span class="lang-en">On the table</span><span class="lang-zh">比赛</span></p>
+          <h2 id="next-heading"><span class="lang-en">{{ "Live match" if next_match and next_match.is_live else "Next match" }}</span><span class="lang-zh">{{ "正在进行" if next_match and next_match.is_live else "下一场" }}</span></h2>
+        </div>
+        {% if next_match %}<span class="pill {{ 'live' if next_match.is_live else 'upcoming' }}"><span class="lang-en">{{ "Live" if next_match.is_live else "Upcoming" }}</span><span class="lang-zh">{{ "进行中" if next_match.is_live else "即将开始" }}</span></span>{% endif %}
+      </div>
+      {% if next_match %}
+      {% set opponent = next_match.opponent_of(player.id) %}
+      <p class="next-time"><time datetime="{{ next_match.start_at }}">{{ next_match.start_dt|human_datetime }}</time></p>
+      <p class="next-matchup">
+        <strong>{{ player.name }}</strong>
+        <span class="vs"><span class="lang-en">vs</span><span class="lang-zh">对阵</span></span>
+        {% if opponent and not opponent.is_placeholder %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}
+      </p>
+      <p class="next-meta">
+        <a href="{{ root }}events/{{ next_match.event.slug }}.html">{{ next_match.event.name }}</a>
+        · <span class="lang-en">{{ next_match.round_name }}</span><span class="lang-zh">{{ next_match.round_name|round_name_zh }}</span>
+        {% if next_match.match.table_no %}· <span class="lang-en">Table {{ next_match.match.table_no }}</span><span class="lang-zh">第 {{ next_match.match.table_no }} 桌</span>{% endif %}
+        {% if next_match.match.estimated %}· <span class="muted"><span class="lang-en">time estimated</span><span class="lang-zh">时间待定</span></span>{% endif %}
+      </p>
+      {% if schedule %}
+      <div class="actions">
+        <a class="button" href="#player-subscribe"><span class="lang-en">Subscribe to the schedule</span><span class="lang-zh">订阅赛程</span></a>
+        <span class="hero-benefit"><span class="lang-en">Free · no account · automatic updates</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></span>
+      </div>
+      {% endif %}
+      {% else %}
+      <p class="empty"><span class="lang-en">No upcoming match in this snapshot.{% if schedule %} The feed will update when the next match is scheduled.{% else %} A calendar will appear once this player has a match in the snapshot.{% endif %}</span><span class="lang-zh">当前快照没有即将开始的比赛。{% if schedule %}下一场比赛排定后，订阅会自动更新。{% else %}球员有比赛进入快照后，这里会出现日历。{% endif %}</span></p>
+      {% if schedule %}
+      <div class="actions">
+        <a class="button" href="#player-subscribe"><span class="lang-en">Subscribe to this player’s schedule</span><span class="lang-zh">订阅此人赛程</span></a>
+      </div>
+      {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="record-heading">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">{{ site.season_label }}</p>
+          <h2 id="record-heading"><span class="lang-en">Season record</span><span class="lang-zh">赛季战绩</span></h2>
+        </div>
+        {% if stats.form %}
+        <p class="form" aria-label="Recent form">
+          {% for result in stats.form %}<span class="form-dot {{ 'win' if result == 'W' else ('draw' if result == 'D' else 'loss') }}">{{ result }}</span>{% endfor %}
+        </p>
+        {% endif %}
+      </div>
+      <dl class="stat-grid">
+        <div><dt><span class="lang-en">Played</span><span class="lang-zh">出场</span></dt><dd>{{ stats.played }}</dd></div>
+        <div><dt><span class="lang-en">Won</span><span class="lang-zh">胜</span></dt><dd>{{ stats.wins }}</dd></div>
+        <div><dt><span class="lang-en">Lost</span><span class="lang-zh">负</span></dt><dd>{{ stats.losses }}</dd></div>
+        {% if stats.draws %}<div><dt><span class="lang-en">Drawn</span><span class="lang-zh">平</span></dt><dd>{{ stats.draws }}</dd></div>{% endif %}
+        <div><dt><span class="lang-en">Win rate</span><span class="lang-zh">胜率</span></dt><dd>{{ stats.win_rate }}%</dd></div>
+        <div><dt><span class="lang-en">Frames won</span><span class="lang-zh">胜局</span></dt><dd>{{ stats.frames_won }}</dd></div>
+        <div><dt><span class="lang-en">Frames lost</span><span class="lang-zh">负局</span></dt><dd>{{ stats.frames_lost }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="recent-heading">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow"><span class="lang-en">Results</span><span class="lang-zh">结果</span></p>
+          <h2 id="recent-heading"><span class="lang-en">Recent matches</span><span class="lang-zh">近期比赛</span></h2>
+        </div>
+      </div>
+      {% if recent %}
+      <div class="table-wrap player-table-wrap player-recent-wrap">
+        <table class="data-table compact player-recent-table">
+          <thead>
+            <tr>
+              <th scope="col"><span class="lang-en">Date</span><span class="lang-zh">日期</span></th>
+              <th scope="col"><span class="lang-en">Event</span><span class="lang-zh">赛事</span></th>
+              <th scope="col"><span class="lang-en">Opponent</span><span class="lang-zh">对手</span></th>
+              <th scope="col"><span class="lang-en">Result</span><span class="lang-zh">结果</span></th>
+              <th scope="col"><span class="lang-en">Score</span><span class="lang-zh">比分</span></th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for ctx in recent %}
+            {% set opponent = ctx.opponent_of(player.id) %}
+            <tr>
+              <td class="cell-date nowrap"><time datetime="{{ ctx.start_at[:10] }}">{{ ctx.start_dt|human_date }}</time></td>
+              <td class="cell-event"><a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ ctx.event.short_name or ctx.event.name }}</a></td>
+              <td class="cell-opponent">{% if opponent and not opponent.is_placeholder %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}</td>
+              <td class="cell-result">
+                {% if ctx.match.winner_id == player.id %}<span class="result win">W</span>
+                {% elif ctx.match.winner_id %}<span class="result loss">L</span>
+                {% else %}<span class="result">—</span>{% endif %}
+              </td>
+              <td class="cell-score"><strong>{{ ctx.display_score_for(player.id) }}</strong></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty"><span class="lang-en">No completed matches in this snapshot.</span><span class="lang-zh">当前快照没有已完成的比赛。</span></p>
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="schedule-heading">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow"><span class="lang-en">Full schedule</span><span class="lang-zh">完整赛程</span></p>
+          <h2 id="schedule-heading"><span class="lang-en">Matches by event</span><span class="lang-zh">按赛事查看比赛</span></h2>
+        </div>
+      </div>
+      {% if schedule %}
+        {% for group in schedule %}
+        <div class="schedule-group">
+          <div class="schedule-group-head">
+            <h3><a href="{{ root }}events/{{ group.event.slug }}.html">{{ group.event.name }}</a></h3>
+            <span class="pill {{ group.status_class }}"><span class="lang-en">{{ group.status_label }}</span><span class="lang-zh">{{ group.status_label|status_zh }}</span></span>
+          </div>
+          {% for round in group.rounds %}
+          <h4 class="round-title"><span class="lang-en">{{ round.name }}</span><span class="lang-zh">{{ round.name|round_name_zh }}</span></h4>
+          <div class="table-wrap player-table-wrap player-schedule-wrap">
+            <table class="data-table compact player-schedule-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span class="lang-en">When</span><span class="lang-zh">时间</span></th>
+                  <th scope="col"><span class="lang-en">Opponent</span><span class="lang-zh">对手</span></th>
+                  <th scope="col"><span class="lang-en">Score</span><span class="lang-zh">比分</span></th>
+                  <th scope="col"><span class="lang-en">Status</span><span class="lang-zh">状态</span></th>
+                </tr>
+              </thead>
+              <tbody>
+              {% for ctx in round.matches %}
+                {% set opponent = ctx.opponent_of(player.id) %}
+                {% set row_status = "No result" if (status_label is defined and status_label == "Completed" and ctx.is_upcoming) else ctx.match.status_text %}
+                <tr>
+                  <td class="cell-date nowrap"><time datetime="{{ ctx.start_at }}">{{ ctx.start_dt|human_datetime }}</time></td>
+                  <td class="cell-opponent">{% if opponent and not opponent.is_placeholder %}<a href="{{ root }}players/{{ opponent.slug }}.html">{{ opponent.name }}</a>{% else %}TBD{% endif %}</td>
+                  <td class="cell-score">{{ ctx.display_score_for(player.id) }}</td>
+                  <td class="cell-status"><span class="status-text"><span class="lang-en">{{ row_status }}</span><span class="lang-zh">{{ row_status|status_zh }}</span></span></td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      {% else %}
+      <p class="empty"><span class="lang-en">No matches in this snapshot.</span><span class="lang-zh">当前快照没有比赛。</span></p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="side-column">
+    <section class="card subscribe-card" id="player-subscribe" aria-labelledby="subscribe-heading">
+      <h2 id="subscribe-heading"><span class="lang-en">Subscribe</span><span class="lang-zh">订阅</span></h2>
+      {% if schedule %}
+      <p><span class="lang-en">Every {{ player.name }} match, with scores, times and table numbers, in your calendar.</span><span class="lang-zh">{{ player.name }} 的每场比赛，包含比分、时间和球桌号，直接进入你的日历。</span></p>
+      <p class="small feed-benefit"><span class="lang-en">Free · no account · updates automatically</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></p>
+      {{ feed_box(feed_url, feed_path, feed_webcal, google_calendar_url, root) }}
+      {% else %}
+      <p><span class="lang-en">No matches for {{ player.name }} in this snapshot, so there is no calendar to subscribe to yet.</span><span class="lang-zh">当前快照中 {{ player.name }} 还没有比赛，因此暂时没有可订阅的日历。</span></p>
+      <p class="small"><span class="lang-en">The next snapshot import will create the feed automatically.</span><span class="lang-zh">下一次快照导入后会自动创建订阅源。</span></p>
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="h2h-heading">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow"><span class="lang-en">Head to head</span><span class="lang-zh">交手记录</span></p>
+          <h2 id="h2h-heading"><span class="lang-en">Frequent opponents</span><span class="lang-zh">常遇对手</span></h2>
+        </div>
+      </div>
+      {% if h2h %}
+      <div class="table-wrap player-h2h-wrap">
+        <table class="data-table compact h2h-table">
+          <thead>
+            <tr>
+              <th scope="col"><span class="lang-en">Opponent</span><span class="lang-zh">对手</span></th>
+              <th scope="col"><span class="lang-en">P</span><span class="lang-zh">场次</span></th>
+              <th scope="col"><span class="lang-en">W–L</span><span class="lang-zh">胜–负</span></th>
+              <th scope="col"><span class="lang-en">Last</span><span class="lang-zh">最近</span></th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for row in h2h %}
+            <tr>
+              <td>{% if not row.player.is_placeholder %}<a href="{{ root }}players/{{ row.player.slug }}.html">{{ row.player.name }}</a>{% else %}TBD{% endif %}</td>
+              <td>{{ row.played }}</td>
+              <td>{{ row.wins }}–{{ row.losses }}</td>
+              <td class="nowrap"><time datetime="{{ row.last }}">{{ row.last|human_date }}</time></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty"><span class="lang-en">No completed matches yet.</span><span class="lang-zh">还没有已完成的比赛。</span></p>
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="events-heading">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow"><span class="lang-en">This season</span><span class="lang-zh">本赛季</span></p>
+          <h2 id="events-heading"><span class="lang-en">Events</span><span class="lang-zh">赛事</span></h2>
+        </div>
+      </div>
+      {% if events %}
+      <ul class="link-list">
+        {% for item in events %}
+        <li>
+          <a href="{{ root }}events/{{ item.event.slug }}.html">{{ item.event.name }}</a>
+          <span class="pill small {{ item.status_class }}"><span class="lang-en">{{ item.status_label }}</span><span class="lang-zh">{{ item.status_label|status_zh }}</span></span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty"><span class="lang-en">No events in this snapshot.</span><span class="lang-zh">当前快照没有赛事。</span></p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

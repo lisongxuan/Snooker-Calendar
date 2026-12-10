@@ -1,0 +1,58 @@
+{% from "_ui.html" import t %}
+<!doctype html>
+<html lang="en" data-lang="en" data-title-zh="{% block title_zh %}{{ site_name_zh }}{% endblock %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5ef">
+  <title>{{ page.title }}</title>
+  <meta name="description" content="{{ page.description }}">
+  <link rel="canonical" href="{{ page.canonical }}">
+  <meta property="og:title" content="{{ page.title }}">
+  <meta property="og:description" content="{{ page.description }}">
+  <meta property="og:type" content="{{ page.og_type }}">
+  <meta property="og:site_name" content="{{ site_name }}">
+  <meta property="og:url" content="{{ page.canonical }}">
+  {% if page.robots %}<meta name="robots" content="{{ page.robots }}">{% endif %}
+  <link rel="icon" href="{{ root }}assets/favicon.svg" type="image/svg+xml">
+  <script src="{{ root }}assets/almanac-v2-language.js"></script>
+  <link rel="stylesheet" href="{{ root }}assets/almanac-v2.css">
+  <script src="{{ root }}assets/almanac-v2.js" defer></script>
+  {% block head %}{% endblock %}
+  {% if json_ld %}<script type="application/ld+json">{{ json_ld }}</script>{% endif %}
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ t("Skip to content", "跳至正文") }}</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="{{ root }}index.html"><img class="brand-mark" src="{{ root }}assets/favicon.svg" alt="" width="34" height="34">{{ t(site_name, site_name_zh) }}</a>
+      <nav aria-label="Main navigation" data-label-en="Main navigation" data-label-zh="主导航">
+        <a href="{{ root }}index.html#players">{{ t("Players", "球员") }}</a>
+        <a href="{{ root }}index.html#events">{{ t("Events", "赛事") }}</a>
+        <a href="{{ root }}index.html#matches">{{ t("Matches", "赛程") }}</a>
+        <a href="{{ root }}calendar.html"{% if page.canonical.endswith("/calendar.html") %} aria-current="page"{% endif %}>{{ t("Calendar", "月历") }}</a>
+        <a href="{{ root }}rankings.html"{% if page.og_type == "website" and page.canonical.endswith("/rankings.html") %} aria-current="page"{% endif %}>{{ t("Rankings", "排名") }}</a>
+      </nav>
+      <button type="button" class="language" data-language-toggle data-needs-js aria-label="Switch to Chinese" data-label-en="Switch to Chinese" data-label-zh="切换到英文"><span class="en" lang="zh-Hans">中文</span><span class="zh" lang="en">EN</span></button>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span class="footer-brand">{{ t(site_name, site_name_zh) }}</span>
+      <span>{{ t("Data source", "数据来源") }} <a href="{{ site.source_url }}">snooker.org</a></span>
+    </div>
+  </footer>
+  <div class="copy-status" role="status" data-copy-status></div>
+  <dialog class="copy-dialog" data-copy-dialog aria-labelledby="copy-heading">
+    <form method="dialog">
+      <h2 id="copy-heading">{{ t("Calendar link", "日历链接") }}</h2>
+      <p>{{ t("Copy this URL into your calendar app’s subscription settings.", "复制此链接，并在日历应用中使用网址订阅。") }}</p>
+      <input type="url" class="manual-copy" readonly aria-labelledby="copy-heading">
+      <button class="button" value="close">{{ t("Done", "完成") }}</button>
+    </form>
+  </dialog>
+</body>
+</html>

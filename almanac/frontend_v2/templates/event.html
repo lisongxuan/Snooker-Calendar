@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_ui.html" import t, name, subscriptions, match_list with context %}
+{% block title_zh %}{{ event.name_zh or event.name }} · {{ site_name_zh }}{% endblock %}
+{% block content %}
+<article class="inner-page">
+  <a class="back-link text-link" href="../index.html#events">← {{ t("All tournaments", "全部赛事") }}</a>
+  <header class="detail-hero">
+    <div>
+      <h1>{{ name(event) }}</h1>
+      <p>{% if event.date_range %}{{ t(event.date_range, event.start_date|date_range_zh(event.end_date)) }}{% endif %}{% if event.location %}{% if event.date_range %} · {% endif %}{{ event.location }}{% endif %}</p>
+    </div>
+    {% if match_count %}{{ subscriptions(feed_path) }}{% endif %}
+  </header>
+  <section class="score-grid">
+    <div>
+      <div class="section-head"><h2>{{ t("Draw & results", "签表与赛果") }}</h2></div>
+      {% for round in rounds %}
+        <details class="round"{% if loop.first %} open{% endif %}>
+          <summary>{{ t(round.name, round.name|round_name_zh) }}</summary>
+          {{ match_list(round.matches, root) }}
+        </details>
+      {% else %}
+        <p class="empty">{{ t("No matches in this snapshot.", "当前快照暂无比赛。") }}</p>
+      {% endfor %}
+    </div>
+  </section>
+</article>
+{% endblock %}

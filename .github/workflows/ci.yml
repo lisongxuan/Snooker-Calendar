@@ -1,0 +1,19 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python -m almanac.cli ingest --fixture fixtures/sample_season.json --db /tmp/ci.db
+      - run: python -m almanac.cli build --db /tmp/ci.db --out /tmp/ci-dist
+      - run: python -m almanac.cli ingest --fixture fixtures/real_uk_2026.json --db /tmp/ci-real.db
+      - run: python -m almanac.cli build --db /tmp/ci-real.db --out /tmp/ci-real-dist --base-url https://snookeralmanac.arkady14.site
+      - run: python -m almanac.cli doctor --db /tmp/ci-real.db
