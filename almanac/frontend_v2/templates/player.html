@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_ui.html" import t, name, date, subscriptions, match_list with context %}
+
+{% macro fact(en, zh, value) -%}
+  <div><dt>{{ t(en, zh) }}</dt><dd>{{ value }}</dd></div>
+{%- endmacro %}
+{% block title_zh %}{{ player.name_zh or player.name }} · 斯诺克年鉴{% endblock %}
+{% block content %}
+<article class="inner-page">
+  <a class="back-link text-link" href="../index.html#players">← {{ t("All players", "全部球员") }}</a>
+  <header class="detail-hero">
+    <div>
+      <h1>{{ name(player) }}</h1>
+      {% if player.nationality %}<p>{{ t(player.nationality, player.nationality|country_zh) }}{% if player.name_zh %} · {{ t(player.name_zh, player.name) }}{% endif %}</p>{% endif %}
+    </div>
+    {% if rank_label %}
+    <div class="detail-stat"><strong>{{ rank_label }}</strong><span>{{ t("World ranking", "世界排名") }}</span></div>
+    {% endif %}
+    {% if schedule %}{{ subscriptions(feed_path) }}{% endif %}
+  </header>
+  {% if player.born or player.first_season_as_pro or player.highest_rank or player.num_ranking_titles or player.num_maximums or stats.played %}
+  <div class="score-grid player-overview">
+    {% if player.born or player.first_season_as_pro or player.highest_rank or player.num_ranking_titles or player.num_maximums %}
+    <section aria-labelledby="career-heading">
+      <div class="section-head"><h2 id="career-heading">{{ t("Career", "球员生涯") }}</h2></div>
+      <dl class="player-facts">
+        {% if player.born %}{{ fact("Born", "出生日期", date(player.born)) }}{% endif %}
+        {% if player.first_season_as_pro %}{{ fact("Turned professional", "转职业年份", player.first_season_as_pro) }}{% endif %}
+        {% if player.highest_rank %}{{ fact("Career-high ranking", "生涯最高排名", '#' ~ player.highest_rank) }}{% endif %}
+        {% if player.num_ranking_titles %}{{ fact("Ranking titles", "排名赛冠军", player.num_ranking_titles) }}{% endif %}
+        {% if player.num_maximums %}{{ fact("147 breaks", "147 满分杆", player.num_maximums) }}{% endif %}
+      </dl>
+    </section>
+    {% endif %}
+    {% if stats.played %}
+    <section aria-labelledby="record-heading">
+      <div class="section-head"><h2 id="record-heading">{{ t("Season record", "赛季战绩") }}</h2></div>
+      <dl class="player-facts">
+        {{ fact("Matches played", "已完赛", stats.played) }}
+        {{ fact("Wins", "胜场", stats.wins) }}
+        {{ fact("Losses", "负场", stats.losses) }}
+        {% if stats.draws %}{{ fact("Draws", "平局", stats.draws) }}{% endif %}
+        {{ fact("Frames won", "获胜局数", stats.frames_won) }}
+        {{ fact("Frames lost", "失利局数", stats.frames_lost) }}
+      </dl>
+    </section>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if upcoming or recent %}
+  <div class="score-grid">
+    {% if upcoming %}<section>
+      <div class="section-head"><h2>{{ t("Live & upcoming matches", "进行中与即将开赛") }}</h2></div>
+      {{ match_list(upcoming, root, show_event=true, show_status=true) }}
+    </section>{% endif %}
+    {% if recent %}<section>
+      <div class="section-head"><h2>{{ t("Recent results", "近期赛果") }}</h2></div>
+      {{ match_list(recent, root, show_event=true) }}
+    </section>{% endif %}
+  </div>
+  {% endif %}
+  <section class="score-grid">
+    <div>
+      <div class="section-head"><h2>{{ t("Season matches", "赛季比赛") }}</h2></div>
+      {% for group in schedule %}
+        <details class="round"{% if loop.first %} open{% endif %}>
+          <summary>{{ name(group.event) }} <a href="../events/{{ group.event.slug }}.html">{{ t("Event details", "赛事详情") }} ↗</a></summary>
+          {{ match_list(group.matches, root) }}
+        </details>
+      {% else %}
+        <p class="empty">{{ t("No matches in this snapshot.", "当前快照暂无比赛。") }}</p>
+      {% endfor %}
+    </div>
+  </section>
+</article>
+{% endblock %}

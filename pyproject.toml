@@ -21,7 +21,13 @@ dev = ["pytest>=9,<10"]
 include = ["almanac*"]
 
 [tool.setuptools.package-data]
-almanac = ["templates/*.html", "static/*.css"]
+almanac = [
+  "templates/*.html",
+  "static/*.css",
+  "static/*.svg",
+  "frontend_v2/templates/*.html",
+  "frontend_v2/assets/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

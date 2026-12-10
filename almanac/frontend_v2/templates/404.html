@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "_ui.html" import t %}
+{% set root = site.base_url ~ "/" %}
+{% block title_zh %}页面未找到 · 斯诺克年鉴{% endblock %}
+{% block content %}
+<section class="inner-page not-found">
+  <p>404</p>
+  <h1>{{ t("Page not found", "页面未找到") }}</h1>
+  <a class="button" href="{{ root }}index.html">← {{ t("Back to home", "返回首页") }}</a>
+</section>
+{% endblock %}

@@ -28,6 +28,32 @@ and 328 ICS feeds. See [deploy/DATA-PIPELINE.md](deploy/DATA-PIPELINE.md).
 
 ## What you get
 
+### Alternate frontend preview
+
+Build the redesigned frontend into a separate directory using the bundled production snapshot.
+
+```bash
+python -m almanac snapshot import --fixture fixtures/production_snapshot.json --db data/frontend-preview.db
+python -m almanac build --frontend new --db data/frontend-preview.db --out build/frontend-v2
+python -m almanac serve --dir build/frontend-v2
+```
+
+Open <http://127.0.0.1:8091/>. The homepage has player and tournament search,
+world rankings, and direct Google Calendar, Apple Calendar and copy-link
+actions. English and Simplified Chinese share the same URLs. For a deployment,
+set `--base-url` (or the updater's configured site base) to the public HTTPS URL,
+including any subpath, so calendar clients can reach the feeds.
+
+Set `SNOOKER_ALMANAC_FRONTEND=new` in the scheduled publisher's environment
+to keep publishing the redesign. Classic remains the default and is also
+available explicitly via `--frontend classic`. The frontend selection uses the
+same Almanac feeds. When replacing the legacy webpage, preserve the existing
+host and routing for `/static/{player_id}.ics` and `/api/calendar/{player_id}`,
+and keep their updater running. See [the feed migration plan](docs/MIGRATION.md)
+for a separate cutover of the calendar backend.
+
+### Classic frontend
+
 - `dist/index.html` — season overview, a Beijing-time **Tonight / This week**
   block, upcoming matches, players and events.
 - `dist/rankings.html` — all 128 ranked players in position order, with

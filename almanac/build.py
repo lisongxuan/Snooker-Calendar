@@ -38,6 +38,7 @@ from .models import (
     Ranking,
     human_date,
     human_datetime,
+    iso_utc,
     short_date,
     status_label,
     utc_now_iso,
@@ -50,6 +51,8 @@ SOURCE_URL = "https://www.snooker.org/"
 BUILD_MARKER = ".almanac-build"
 _ASSET_DIR = Path(__file__).with_name("static")
 _TEMPLATE_DIR = Path(__file__).with_name("templates")
+_FRONTEND_V2 = Path(__file__).with_name("frontend_v2")
+FRONTENDS = ("classic", "new")
 
 # Home-page "Tonight / This week" block.  Everything there is rendered in
 # Beijing time (UTC+8), regardless of the reader's device time zone.
@@ -166,9 +169,9 @@ def _json_ld(payload: dict[str, Any]) -> Markup:
     return Markup(text)
 
 
-def _environment() -> Environment:
+def _environment(template_dir: Path = _TEMPLATE_DIR) -> Environment:
     env = Environment(
-        loader=FileSystemLoader(str(_TEMPLATE_DIR)),
+        loader=FileSystemLoader(str(template_dir)),
         autoescape=select_autoescape(["html", "xml"]),
         trim_blocks=True,
         lstrip_blocks=True,
@@ -194,12 +197,12 @@ def _environment() -> Environment:
     return env
 
 
-def _copy_assets(out_dir: Path) -> int:
+def _copy_assets(out_dir: Path, asset_dir: Path = _ASSET_DIR) -> int:
     target = out_dir / "assets"
     target.mkdir(parents=True, exist_ok=True)
     count = 0
-    if _ASSET_DIR.exists():
-        for source in sorted(_ASSET_DIR.iterdir()):
+    if asset_dir.exists():
+        for source in sorted(asset_dir.iterdir()):
             if source.is_file():
                 shutil.copy2(source, target / source.name)
                 count += 1
@@ -964,9 +967,13 @@ def build_site(
     *,
     base_url: str | None = None,
     sitemap: bool = True,
+    frontend: str | None = None,
 ) -> BuildResult:
     started = time.perf_counter()
     base = normalize_base_url(base_url)
+    frontend = frontend or os.environ.get("SNOOKER_ALMANAC_FRONTEND") or "classic"
+    if frontend not in FRONTENDS:
+        raise BuildError(f"unknown frontend {frontend!r}; choose one of {', '.join(FRONTENDS)}")
     conn = db.open_db(db_path, must_exist=True)
     try:
         data = db.load_site_data(conn)
@@ -980,14 +987,34 @@ def build_site(
     out = Path(out_dir)
     _prepare_out_dir(out)
     _clean_generated(out)
-    env = _environment()
+    use_new_frontend = frontend == "new"
+    env = _environment(_FRONTEND_V2 / "templates") if use_new_frontend else _environment()
     site = _site_meta(data, base)
+    if use_new_frontend:
+        def calendar_links(path: str) -> dict[str, str]:
+            url = _abs_url(base, path)
+            return {
+                "url": url,
+                "apple": _abs_url(site["webcal_base"], path),
+                "google": _google_calendar_url(url),
+            }
+
+        env.globals.update(
+            calendar_links=calendar_links,
+            player_feed_path=ics.player_feed_path,
+            event_feed_path=ics.event_feed_path,
+        )
     build_now = datetime.now(timezone.utc)
     ranking_counts: dict[int, int] = {}
     for ranking in data.rankings.values():
         if ranking.position:
             ranking_counts[ranking.position] = ranking_counts.get(ranking.position, 0) + 1
     as_of = data.meta.get("as_of", "")
+    site["snapshot_date"] = as_of
+    source_generated_at = data.meta.get("source_generated_at", "")
+    site["snapshot_updated_at"] = (
+        iso_utc(source_generated_at) if "T" in source_generated_at else ""
+    )
     contexts_by_event: dict[int, list[MatchContext]] = {}
     for context in data.contexts:
         contexts_by_event.setdefault(context.event.id, []).append(context)
@@ -1018,23 +1045,31 @@ def build_site(
         _event_summary(event, contexts_by_event.get(event.id, []), as_of)
         for event in data.events
     ]
-    # Relevance order: currently-running events, then recently finished
-    # (newest first), then future events (soonest first). This keeps December's
-    # UK Championship above June qualifiers without putting a future event first.
+    # The redesigned calendar groups all events relative to today's date.
+    event_sort_date = build_now.astimezone(BEIJING_TZ).date().isoformat() if use_new_frontend else as_of
     current_events: list[dict[str, Any]] = []
     past_events: list[dict[str, Any]] = []
     future_events: list[dict[str, Any]] = []
+    undated_events: list[dict[str, Any]] = []
     for item in event_summaries:
         event = item["event"]
         start = event.start_date or ""
         end = event.end_date or start
-        if as_of and start and end and start <= as_of <= end:
+        if event_sort_date and start and end and start <= event_sort_date <= end:
             current_events.append(item)
-        elif as_of and end and end < as_of:
+        elif event_sort_date and end and end < event_sort_date:
             past_events.append(item)
+        elif use_new_frontend and not start:
+            undated_events.append(item)
         else:
             future_events.append(item)
-    current_events.sort(key=lambda item: (item["event"].start_date, item["event"].name))
+    current_events.sort(
+        key=lambda item: (
+            (item["event"].end_date or item["event"].start_date)
+            if use_new_frontend else item["event"].start_date,
+            item["event"].name,
+        )
+    )
     past_events.sort(
         key=lambda item: (
             item["event"].end_date or item["event"].start_date,
@@ -1046,7 +1081,8 @@ def build_site(
     future_events.sort(
         key=lambda item: (item["event"].start_date, item["event"].name)
     )
-    event_summaries = current_events + future_events + past_events
+    undated_events.sort(key=lambda item: item["event"].name)
+    event_summaries = current_events + future_events + past_events + undated_events
     player_summaries = []
     for player in site_players:
         player_contexts = [
@@ -1082,7 +1118,7 @@ def build_site(
             and (as_of_dt is None or context.start_dt is None or context.start_dt >= as_of_dt - timedelta(days=1))
         ],
         key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
-    )[:4]
+    )
     # Filter before slicing: stale status=0 rows from old events used to
     # occupy the first slots and hide every real upcoming match.
     upcoming = sorted(
@@ -1093,8 +1129,8 @@ def build_site(
             and (as_of_dt is None or (context.start_dt is not None and context.start_dt >= as_of_dt))
         ],
         key=lambda ctx: ctx.start_dt or datetime.max.replace(tzinfo=timezone.utc),
-    )[:8]
-    on_table = live + upcoming
+    )
+    on_table = live[:4] + upcoming[:8]
     recent = sorted(
         [context for context in data.contexts if context.is_finished and context.match.has_result],
         key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
@@ -1127,10 +1163,13 @@ def build_site(
             active_players=[item for item in player_summaries if item["match_count"] > 0],
             events=event_summaries,
             on_table=on_table,
+            live_matches=live,
+            upcoming_matches=upcoming,
             recent=recent,
             tonight_matches=schedule["tonight"],
             week_days=schedule["week_days"],
             has_week_matches=schedule["has_week_matches"],
+            rankings_captured_on=rankings_captured_on,
         ),
     )
     pages += 1
@@ -1155,6 +1194,7 @@ def build_site(
             root="",
             rankings=ranking_rows,
             captured_on=rankings_captured_on,
+            feed_player_ids=active_player_ids,
         ),
     )
     pages += 1
@@ -1366,6 +1406,8 @@ def build_site(
 
     # ---- static assets / sitemap / robots ------------------------------
     _copy_assets(out)
+    if use_new_frontend:
+        _copy_assets(out, _FRONTEND_V2 / "assets")
     if sitemap:
         # Thin, match-less player pages stay reachable from the index but are
         # not advertised to search engines.

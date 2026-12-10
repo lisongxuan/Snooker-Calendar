@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_ui.html" import t, name, date, subscriptions, directory, match_list with context %}
+
+{% macro schedule_group(matches, heading_en, heading_zh, label_en, label_zh) -%}
+  <div class="schedule-group">
+    <h3>{{ t(heading_en, heading_zh) }} <span class="schedule-count">({{ matches|length }})</span></h3>
+    {{ match_list(matches[:3], root, show_event=true, show_status=true) }}
+    {% if matches|length > 3 %}
+    <details class="schedule-more">
+      <summary>{{ t(label_en, label_zh) }} ({{ matches|length - 3 }})</summary>
+      {{ match_list(matches[3:], root, show_event=true, show_status=true) }}
+    </details>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro event_card(item) -%}
+  {% set event = item.event %}
+  <article class="event-item" data-event-key="{{ event.search_text|search_key }}">
+    {% if event.type %}<div class="event-type">{{ t(event.type, event.type|event_type_zh) }}</div>{% endif %}
+    <h3><a href="events/{{ event.slug }}.html">{{ name(event) }} <span aria-hidden="true">↗</span></a></h3>
+    <p class="event-dates">
+      {% if event.date_range %}{{ t(event.date_range, event.start_date|date_range_zh(event.end_date)) }}{% else %}{{ t("Dates TBC", "日期待定") }}{% endif %}
+    </p>
+    {% if item.match_count %}{{ subscriptions(event_feed_path(event.slug)) }}{% endif %}
+  </article>
+{%- endmacro %}
+
+{% block content %}
+<section class="hero" aria-labelledby="hero-heading">
+  <div class="hero-art" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <div class="hero-season"><i aria-hidden="true"></i><span>{{ site.season_label }} {{ t("season", "赛季") }}</span></div>
+    <h1 id="hero-heading">{{ t("Snooker on", "斯诺克赛程") }}<br><em>{{ t("your calendar.", "随时掌握。") }}</em></h1>
+    <p>{{ t("Follow players and tournaments. Subscribe once and get match updates in your calendar.", "关注球员与赛事，一次订阅，比赛更新自动同步到你的日历。") }}</p>
+    <a class="button hero-button" href="#players"><span class="icon calendar-icon" aria-hidden="true"></span>{{ t("Find a player calendar", "查找球员日历") }} <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+
+<div class="snapshot">
+  <span>
+    {% if site.snapshot_updated_at %}
+      {{ t("Snapshot updated", "快照更新") }} <span aria-hidden="true">·</span>
+      <time datetime="{{ site.snapshot_updated_at }}" data-local-time="snapshot">{{ site.snapshot_updated_at|human_datetime }}</time>
+    {% elif site.snapshot_date %}
+      {{ t("Snapshot date", "快照日期") }} <span aria-hidden="true">·</span> {{ date(site.snapshot_date) }}
+    {% endif %}
+  </span>
+  {% if site.data_stale %}<span class="snapshot-stale"><i aria-hidden="true"></i>{{ t("Schedules may have changed", "赛程可能已有变动") }}</span>{% endif %}
+</div>
+
+<div class="home-grid">
+  {{ directory(players, (), root, captured_on=rankings_captured_on) }}
+  <aside class="home-rail">
+    <section id="events" aria-labelledby="events-heading" data-events>
+      <div class="section-head">
+        <div><h2 id="events-heading">{{ t("Tournaments", "赛事日历") }}</h2>
+        <p>{{ t("Subscribe to a tournament’s matches.", "订阅单项赛事的所有比赛。") }}</p></div>
+      </div>
+      {% if events %}
+      <div class="event-panel">
+        {% if events|length > 3 %}
+        <div class="event-search" data-needs-js>
+          <div class="search">
+            <span class="icon search-icon" aria-hidden="true"></span>
+            <input type="search" autocomplete="off" placeholder="Find a tournament" aria-label="Find a tournament" data-label-en="Find a tournament" data-label-zh="搜索赛事" data-placeholder-en="Find a tournament" data-placeholder-zh="搜索赛事">
+          </div>
+        </div>
+        {% endif %}
+        {% for item in events[:3] %}{{ event_card(item) }}{% endfor %}
+        {% if events|length > 3 %}
+        <details class="all-events">
+          <summary>{{ t("All season tournaments", "本赛季全部赛事") }}</summary>
+          {% for item in events[3:] %}{{ event_card(item) }}{% endfor %}
+        </details>
+        <p class="empty" data-event-empty role="status" hidden>{{ t("No tournaments match your search.", "没有符合条件的赛事。") }}</p>
+        {% endif %}
+      </div>
+      {% else %}
+      <p class="empty event-panel">{{ t("No tournaments in this snapshot.", "当前快照暂无赛事。") }}</p>
+      {% endif %}
+    </section>
+
+    <section id="matches" class="scores" aria-labelledby="scores-heading">
+      <div class="section-head"><h2 id="scores-heading">{{ t("Matches", "比赛动态") }}</h2></div>
+      {% if live_matches %}{{ schedule_group(live_matches, "In progress", "正在进行", "More live matches", "更多进行中的比赛") }}{% endif %}
+      {% if upcoming_matches %}{{ schedule_group(upcoming_matches, "Upcoming", "即将开始", "More upcoming matches", "更多即将开始的比赛") }}{% endif %}
+      {% if not live_matches and not upcoming_matches %}
+        <p class="schedule-note">{{ t("No live or upcoming matches in this snapshot.", "当前快照暂无进行中或即将开始的比赛。") }}</p>
+        {% if recent %}{{ schedule_group(recent, "Latest results", "最新赛果", "More results", "更多赛果") }}{% endif %}
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

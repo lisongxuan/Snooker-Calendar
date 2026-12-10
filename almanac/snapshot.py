@@ -967,8 +967,7 @@ def ingest_snapshot(
         db.set_meta(conn, "season", season)
         db.set_meta(conn, "season_label", season_label)
         db.set_meta(conn, "as_of", as_of)
-        if data.get("generated_at"):
-            db.set_meta(conn, "source_generated_at", str(data["generated_at"]))
+        db.set_meta(conn, "source_generated_at", str(data.get("generated_at") or ""))
         db.set_meta(conn, "match_count", conn.execute("SELECT COUNT(*) FROM matches").fetchone()[0])
 
         stats.finished_at = utc_now_iso()

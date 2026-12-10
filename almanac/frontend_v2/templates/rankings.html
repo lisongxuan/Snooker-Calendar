@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "_ui.html" import directory with context %}
+{% block title_zh %}世界排名 · 斯诺克年鉴{% endblock %}
+{% block content %}
+<div class="inner-page rankings-page">
+  {{ directory(rankings, feed_player_ids, root, ranked_only=true, captured_on=captured_on) }}
+</div>
+{% endblock %}

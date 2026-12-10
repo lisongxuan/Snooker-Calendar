@@ -433,6 +433,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         args.db,
         args.out,
         base_url=args.base_url,
+        frontend=args.frontend,
     )
     print(result.summary())
     print(f"  index:      {Path(result.out_dir) / 'index.html'}")
@@ -887,6 +888,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--base-url",
         default=None,
         help=f"absolute site URL (default: {build.DEFAULT_BASE_URL})",
+    )
+    build_parser.add_argument(
+        "--frontend",
+        choices=build.FRONTENDS,
+        help="site design (defaults to SNOOKER_ALMANAC_FRONTEND or classic)",
     )
     build_parser.set_defaults(func=cmd_build)
 
