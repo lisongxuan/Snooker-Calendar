@@ -1,0 +1,567 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Snooker Calendar Generator//snooker-calendar//
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALDESC:Snooker matches for Mark Williams. Data source: snooker.org
+NAME:Snooker Matches - Mark Williams (2026)
+X-WR-CALNAME:Snooker Matches - Mark Williams (2026)
+REFRESH-INTERVAL;VALUE=DURATION:PT3H
+X-PUBLISHED-TTL:PT3H
+X-SNOOKER-CONTENT-HASH:6452728297fcbb15
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Chris Wakelin | 6 - 5 | Shanghai Masters | Round 
+ 2
+DTSTART:20260728T054112Z
+DTEND:20260728T093552Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2764-r8-p1-p1044@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Chris Wakelin\nNationality: England\nBorn: 1992-03-16\n\nEven
+ t: Shanghai Masters\nSeason: 2026\nVenue: Luwan Gymnasium\nLocation: Shang
+ hai\, China\n\nRound: Round 2\nMatch Distance: 6 frames\nDetails: https://
+ www.wst.tv/match-centre/cb7586be-65e0-426f-9276-1ad67de4b8fd\nStatus: Winn
+ er: Mark Williams\nLive: https://www.wst.tv/match-centre/cb7586be-65e0-426
+ f-9276-1ad67de4b8fd\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Kyren Wilson vs Mark Williams | 6 - 5 | Shanghai Masters | Quarter
+ finals
+DTSTART:20260730T055201Z
+DTEND:20260730T092156Z
+DTSTAMP:20261129T154748Z
+UID:snooker-e2764-r13-p1-p39@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Kyren Wilson\nNationality: England\nBorn: 1991-12-23
+ \n\nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n\nEvent
+ : Shanghai Masters\nSeason: 2026\nVenue: Luwan Gymnasium\nLocation: Shangh
+ ai\, China\n\nRound: Quarterfinals\nMatch Distance: 6 frames\nDetails: htt
+ ps://www.wst.tv/match-centre/3641ba00-215a-4e57-bf35-16f944d64a79\nStatus:
+  Winner: Kyren Wilson\nLive: https://www.wst.tv/match-centre/3641ba00-215a
+ -4e57-bf35-16f944d64a79\nData source: snooker.org
+LAST-MODIFIED:20261129T154748Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Zhou\, Yuelong | 3 - 6 | China Open | Round 1
+DTSTART:20260808T055745Z
+DTEND:20260808T090105Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2755-r7-p1-p906@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Zhou\, Yuelong\nNationality: China\nBorn: 1998-01-24\n\nEvent
+ : China Open\nSeason: 2026\nVenue: Sports Centre\nLocation: Taiyuan\, Chin
+ a\n\nRound: Round 1\nMatch Distance: 6 frames\nDetails: https://www.wst.tv
+ /match-centre/81eb8ddf-175a-411e-86db-9c87ed162265\nStatus: Winner: Zhou\,
+  Yuelong\nLive: https://www.wst.tv/match-centre/81eb8ddf-175a-411e-86db-9c
+ 87ed162265\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Robbie Williams | 0 - 0 | Wuhan Open Qualifiers |
+  Round 1
+DTSTART:20260819T075602Z
+DTEND:20260819T075602Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2758-r7-p1-p96@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Robbie Williams\nNationality: England\nBorn: 1986-12-28\n\nEv
+ ent: Wuhan Open Qualifiers\nSeason: 2026\nVenue: Mattioli Arena\nLocation:
+  Leicester\, England\n\nRound: Round 1\nMatch Distance: 5 frames\nStatus: 
+ Winner: Mark Williams\, Walkover: Mark Williams\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:David Gilbert vs Mark Williams | 3 - 5 | Wuhan Open | Round 2
+DTSTART:20260824T113116Z
+DTEND:20260824T143405Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2757-r8-p1-p118@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: David Gilbert\nNationality: England\nBorn: 1981-06-1
+ 2\n\nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n\nEven
+ t: Wuhan Open\nSeason: 2026\nVenue: Optics Valley Gymnasium of HUST\nLocat
+ ion: Wuhan\, China\n\nRound: Round 2\nMatch Distance: 5 frames\nDetails: h
+ ttps://www.wst.tv/match-centre/453d6664-1c94-41de-a0ca-319a03db57c4\nStatu
+ s: Winner: Mark Williams\nLive: https://www.wst.tv/match-centre/453d6664-1
+ c94-41de-a0ca-319a03db57c4\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Daniel Wells vs Mark Williams | 2 - 5 | Wuhan Open | Round 3
+DTSTART:20260826T113520Z
+DTEND:20260826T140119Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2757-r9-p1-p32@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Daniel Wells\nNationality: Wales\nBorn: 1988-07-31\n
+ \nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n\nEvent: 
+ Wuhan Open\nSeason: 2026\nVenue: Optics Valley Gymnasium of HUST\nLocation
+ : Wuhan\, China\n\nRound: Round 3\nMatch Distance: 5 frames\nDetails: http
+ s://www.wst.tv/match-centre/35104ae9-aa22-40db-8a87-b7d6bb17dfc8\nStatus: 
+ Winner: Mark Williams\nLive: https://www.wst.tv/match-centre/35104ae9-aa22
+ -40db-8a87-b7d6bb17dfc8\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Xiao\, Guodong vs Mark Williams | 5 - 3 | Wuhan Open | Quarterfina
+ ls
+DTSTART:20260827T113217Z
+DTEND:20260827T141922Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2757-r13-p1-p24@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Xiao\, Guodong\nNationality: China\nBorn: 1989-02-10
+ \n\nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n\nEvent
+ : Wuhan Open\nSeason: 2026\nVenue: Optics Valley Gymnasium of HUST\nLocati
+ on: Wuhan\, China\n\nRound: Quarterfinals\nMatch Distance: 5 frames\nDetai
+ ls: https://www.wst.tv/match-centre/a85b503b-da30-4fd8-80d2-0a1cd7d101ba\n
+ Status: Winner: Xiao\, Guodong\nLive: https://www.wst.tv/match-centre/a85b
+ 503b-da30-4fd8-80d2-0a1cd7d101ba\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs David Gilbert | 0 - 4 | British Open Qualifiers |
+  Qual Round 1
+DTSTART:20260831T115733Z
+DTEND:20260831T133048Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2767-r1-p1-p118@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: David Gilbert\nNationality: England\nBorn: 1981-06-12\n\nEven
+ t: British Open Qualifiers\nSeason: 2026\nVenue: Mattioli Arena\nLocation:
+  Leicester\, England\n\nRound: Qual Round 1\nMatch Distance: 4 frames\nDet
+ ails: https://www.wst.tv/match-centre/e3e12c6f-1bef-4940-b5c5-9841682bf33c
+ \nStatus: Winner: David Gilbert\nLive: https://www.wst.tv/match-centre/e3e
+ 12c6f-1bef-4940-b5c5-9841682bf33c\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Thanawat Tirapongpaiboon | 4 - 3 | English Open |
+  Round 1
+DTSTART:20260908T135939Z
+DTEND:20260908T170958Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2546-r7-p1-p216@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Thanawat Tirapongpaiboon\nNationality: Thailand\nBorn: 1993-1
+ 2-14\n\nEvent: English Open\nSeason: 2026\nVenue: Brentwood Leisure Centre
+ \nLocation: Brentwood\, England\n\nRound: Round 1\nPrize Money: 3600.0 GBP
+ \nMatch Distance: 4 frames\nTIME IS ESTIMATED\nDetails: https://www.wst.tv
+ /match-centre/e96f5b61-043f-4bdf-8752-993c4fb916f3\nStatus: Winner: Mark W
+ illiams\nLive: https://www.wst.tv/match-centre/e96f5b61-043f-4bdf-8752-993
+ c4fb916f3\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Matthew Selt | 4 - 3 | English Open | Round 2
+DTSTART:20260909T200351Z
+DTEND:20260909T222001Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2546-r8-p1-p47@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Matthew Selt\nNationality: England\nBorn: 1985-03-07\n\nEvent
+ : English Open\nSeason: 2026\nVenue: Brentwood Leisure Centre\nLocation: B
+ rentwood\, England\n\nRound: Round 2\nPrize Money: 5400.0 GBP\nMatch Dista
+ nce: 4 frames\nTIME IS ESTIMATED\nDetails: https://www.wst.tv/match-centre
+ /1ea0cded-6c3e-4619-a938-1816c4bf69f5\nStatus: Winner: Mark Williams\nLive
+ : https://www.wst.tv/match-centre/1ea0cded-6c3e-4619-a938-1816c4bf69f5\nDa
+ ta source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Barry Hawkins | 4 - 1 | English Open | Round 3
+DTSTART:20260910T214354Z
+DTEND:20260910T231130Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2546-r9-p1-p16@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Barry Hawkins\nNationality: England\nBorn: 1979-04-23\n\nEven
+ t: English Open\nSeason: 2026\nVenue: Brentwood Leisure Centre\nLocation: 
+ Brentwood\, England\n\nRound: Round 3\nPrize Money: 9000.0 GBP\nMatch Dist
+ ance: 4 frames\nTIME IS ESTIMATED\nDetails: https://www.wst.tv/match-centr
+ e/28add023-b2ef-495a-8dbd-1b922dac7744\nStatus: Winner: Mark Williams\nLiv
+ e: https://www.wst.tv/match-centre/28add023-b2ef-495a-8dbd-1b922dac7744\nD
+ ata source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Liam Davies | 6 - 3 | English Open | Quarterfinal
+ s
+DTSTART:20260911T175918Z
+DTEND:20260911T214516Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2546-r13-p1-p2438@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Liam Davies\nNationality: Wales\nBorn: 2006-06-28\n\nEvent: E
+ nglish Open\nSeason: 2026\nVenue: Brentwood Leisure Centre\nLocation: Bren
+ twood\, England\n\nRound: Quarterfinals\nPrize Money: 13200.0 GBP\nMatch D
+ istance: 6 frames\nDetails: https://www.wst.tv/match-centre/30cd071a-8bc5-
+ 4eae-b8fa-589ebae84cbe\nStatus: Winner: Mark Williams\nLive: https://www.w
+ st.tv/match-centre/30cd071a-8bc5-4eae-b8fa-589ebae84cbe\nData source: snoo
+ ker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Shaun Murphy vs Mark Williams | 5 - 6 | English Open | Semifinals
+DTSTART:20260912T180035Z
+DTEND:20260912T220928Z
+DTSTAMP:20261129T154701Z
+UID:snooker-e2546-r14-p1-p97@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Shaun Murphy\nNationality: England\nBorn: 1982-08-10
+ \n\nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n\nEvent
+ : English Open\nSeason: 2026\nVenue: Brentwood Leisure Centre\nLocation: B
+ rentwood\, England\n\nRound: Semifinals\nPrize Money: 21000.0 GBP\nMatch D
+ istance: 6 frames\nDetails: https://www.wst.tv/match-centre/a29eff03-faa2-
+ 4724-adf4-0fca19042766\nStatus: Winner: Mark Williams\nLive: https://www.w
+ st.tv/match-centre/a29eff03-faa2-4724-adf4-0fca19042766\nData source: snoo
+ ker.org
+LAST-MODIFIED:20261129T154701Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ali Carter vs Mark Williams | 9 - 6 | English Open | Final
+DTSTART:20260913T120804Z
+DTEND:20260913T205710Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2546-r15-p1-p158@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ali Carter\nNationality: England\nBorn: 1979-07-25\n
+ \nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n\nEvent: 
+ English Open\nSeason: 2026\nVenue: Brentwood Leisure Centre\nLocation: Bre
+ ntwood\, England\n\nRound: Final\nPrize Money: 45000.0 GBP\nMatch Distance
+ : 9 frames\nDetails: https://www.wst.tv/match-centre/0f8ee6d8-4f8f-47ce-aa
+ aa-8ca40e6c5ca1\nStatus: Winner: Ali Carter\nLive: https://www.wst.tv/matc
+ h-centre/0f8ee6d8-4f8f-47ce-aaaa-8ca40e6c5ca1\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Andrew Higginson | 6 - 4 | International Champion
+ ship Qualifiers | Qual Round 2
+DTSTART:20260918T133544Z
+DTEND:20260918T164409Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2771-r2-p1-p25@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Andrew Higginson\nNationality: England\nBorn: 1977-12-13\n\nE
+ vent: International Championship Qualifiers\nSeason: 2026\nVenue: Mattioli
+  Arena\nLocation: Leicester\, England\n\nRound: Qual Round 2\nMatch Distan
+ ce: 6 frames\nDetails: https://www.wst.tv/match-centre/f2306c1a-0f70-4778-
+ 9eb5-f9dd4152d6b0\nStatus: Winner: Mark Williams\nLive: https://www.wst.tv
+ /match-centre/f2306c1a-0f70-4778-9eb5-f9dd4152d6b0\nData source: snooker.o
+ rg
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Fan\, Zhengyi | 4 - 5 | Shenzhen Open Qualifiers 
+ | Round 1
+DTSTART:20260928T013445Z
+DTEND:20260928T051123Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2768-r7-p1-p1417@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Fan\, Zhengyi\nNationality: China\nBorn: 2001-01-27\n\nEvent:
+  Shenzhen Open Qualifiers\nSeason: 2026\nVenue: Mattioli Arena\nLocation: 
+ Leicester\, England\n\nRound: Round 1\nPrize Money: 4700.0 GBP\nMatch Dist
+ ance: 5 frames\nDetails: https://www.wst.tv/match-centre/891136ae-25d3-435
+ 5-8f9c-baad59389a13\nStatus: Winner: Fan\, Zhengyi\nLive: https://www.wst.
+ tv/match-centre/891136ae-25d3-4355-8f9c-baad59389a13\nData source: snooker
+ .org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Robbie Williams | 4 - 2 | Northern Ireland Open |
+  Round 1
+DTSTART:20261020T085556Z
+DTEND:20261020T104121Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2548-r7-p1-p96@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Robbie Williams\nNationality: England\nBorn: 1986-12-28\n\nEv
+ ent: Northern Ireland Open\nSeason: 2026\nVenue: Waterfront Hall\nLocation
+ : Belfast\, Northern Ireland\n\nRound: Round 1\nPrize Money: 3600.0 GBP\nM
+ atch Distance: 4 frames\nDetails: https://www.wst.tv/match-centre/398a6be3
+ -18c1-490b-b3ed-b184a5d08b2d\nStatus: Winner: Mark Williams\nLive: https:/
+ /www.wst.tv/match-centre/398a6be3-18c1-490b-b3ed-b184a5d08b2d\nData source
+ : snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Zhang\, Anda vs Mark Williams | 2 - 4 | Northern Ireland Open | Ro
+ und 2
+DTSTART:20261021T145024Z
+DTEND:20261021T165448Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2548-r8-p1-p81@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Zhang\, Anda\nNationality: China\nBorn: 1991-12-25\n
+ \nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n\nEvent: 
+ Northern Ireland Open\nSeason: 2026\nVenue: Waterfront Hall\nLocation: Bel
+ fast\, Northern Ireland\n\nRound: Round 2\nPrize Money: 5400.0 GBP\nMatch 
+ Distance: 4 frames\nTIME IS ESTIMATED\nDetails: https://www.wst.tv/match-c
+ entre/480e5abf-5766-44ad-9918-f822ceefd4a5\nStatus: Winner: Mark Williams\
+ nLive: https://www.wst.tv/match-centre/480e5abf-5766-44ad-9918-f822ceefd4a
+ 5\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Martin O'Donnell | 4 - 0 | Northern Ireland Open 
+ | Round 3
+DTSTART:20261022T175728Z
+DTEND:20261022T191922Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2548-r9-p1-p120@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Martin O'Donnell\nNationality: England\nBorn: 1986-06-04\n\nE
+ vent: Northern Ireland Open\nSeason: 2026\nVenue: Waterfront Hall\nLocatio
+ n: Belfast\, Northern Ireland\n\nRound: Round 3\nPrize Money: 9000.0 GBP\n
+ Match Distance: 4 frames\nDetails: https://www.wst.tv/match-centre/eeff6e2
+ d-f800-4831-a326-29a0e9e3cf6f\nStatus: Winner: Mark Williams\nLive: https:
+ //www.wst.tv/match-centre/eeff6e2d-f800-4831-a326-29a0e9e3cf6f\nData sourc
+ e: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:David Gilbert vs Mark Williams | 4 - 6 | Northern Ireland Open | Q
+ uarterfinals
+DTSTART:20261023T180612Z
+DTEND:20261023T212549Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2548-r13-p1-p118@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: David Gilbert\nNationality: England\nBorn: 1981-06-1
+ 2\n\nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n\nEven
+ t: Northern Ireland Open\nSeason: 2026\nVenue: Waterfront Hall\nLocation: 
+ Belfast\, Northern Ireland\n\nRound: Quarterfinals\nPrize Money: 13200.0 G
+ BP\nMatch Distance: 6 frames\nDetails: https://www.wst.tv/match-centre/190
+ 48b0d-aaf4-4691-ad10-15b1b707f622\nStatus: Winner: Mark Williams\nLive: ht
+ tps://www.wst.tv/match-centre/19048b0d-aaf4-4691-ad10-15b1b707f622\nData s
+ ource: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Jak Jones | 5 - 6 | Northern Ireland Open | Semif
+ inals
+DTSTART:20261024T175957Z
+DTEND:20261024T235533Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2548-r14-p1-p90@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Jak Jones\nNationality: Wales\nBorn: 1993-07-29\n\nEvent: Nor
+ thern Ireland Open\nSeason: 2026\nVenue: Waterfront Hall\nLocation: Belfas
+ t\, Northern Ireland\n\nRound: Semifinals\nPrize Money: 21000.0 GBP\nMatch
+  Distance: 6 frames\nDetails: https://www.wst.tv/match-centre/52c4eaec-905
+ 6-44dc-a984-e8bb6f8db3d2\nStatus: Winner: Jak Jones\nLive: https://www.wst
+ .tv/match-centre/52c4eaec-9056-44dc-a984-e8bb6f8db3d2\nData source: snooke
+ r.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ishpreet Chadha vs Mark Williams | 2 - 6 | International Champions
+ hip | Round 2
+DTSTART:20261101T014716Z
+DTEND:20261101T040933Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2762-r8-p1-p2066@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ishpreet Chadha\nNationality: India\nBorn: 1996-05-3
+ 0\n\nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n\nEven
+ t: International Championship\nSeason: 2026\nVenue: SNC National Fitness C
+ enter\nLocation: Nanjing\, China\n\nRound: Round 2\nMatch Distance: 6 fram
+ es\nDetails: https://www.wst.tv/match-centre/e221d1c6-fbb1-4f4b-b995-9bba7
+ ead09f0\nStatus: Winner: Mark Williams\nLive: https://www.wst.tv/match-cen
+ tre/e221d1c6-fbb1-4f4b-b995-9bba7ead09f0\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Thepchaiya Un-Nooh vs Mark Williams | 3 - 6 | International Champi
+ onship | Round 3
+DTSTART:20261102T012051Z
+DTEND:20261102T035531Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2762-r9-p1-p217@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Thepchaiya Un-Nooh\nNationality: Thailand\nBorn: 198
+ 5-04-18\n\nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\n
+ \nEvent: International Championship\nSeason: 2026\nVenue: SNC National Fit
+ ness Center\nLocation: Nanjing\, China\n\nRound: Round 3\nMatch Distance: 
+ 6 frames\nDetails: https://www.wst.tv/match-centre/daf7a0fa-2841-4de7-9961
+ -f6a7c2c2fa24\nStatus: Winner: Mark Williams\nLive: https://www.wst.tv/mat
+ ch-centre/daf7a0fa-2841-4de7-9961-f6a7c2c2fa24\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs John Higgins | 5 - 6 | International Championship
+  | Round 4
+DTSTART:20261103T112909Z
+DTEND:20261103T152638Z
+DTSTAMP:20261129T154618Z
+UID:snooker-e2762-r10-p1-p237@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: John Higgins\nNationality: Scotland\nBorn: 1975-05-18\n\nEven
+ t: International Championship\nSeason: 2026\nVenue: SNC National Fitness C
+ enter\nLocation: Nanjing\, China\n\nRound: Round 4\nMatch Distance: 6 fram
+ es\nDetails: https://www.wst.tv/match-centre/a3145310-8e40-4027-aaed-30f93
+ 5d15604\nStatus: Winner: John Higgins\nLive: https://www.wst.tv/match-cent
+ re/a3145310-8e40-4027-aaed-30f935d15604\nData source: snooker.org
+LAST-MODIFIED:20261129T154618Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Stephen Maguire | 6 - 5 | UK Championship | Round
+  1
+DTSTART:20261128T131414Z
+DTEND:20261128T183808Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2561-r7-p1-p2@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Stephen Maguire\nNationality: Scotland\nBorn: 1981-03-13\n\nE
+ vent: UK Championship\nSeason: 2026\nVenue: Barbican Centre\nLocation: Yor
+ k\, England\n\nRound: Round 1\nMatch Distance: 6 frames\nDetails: https://
+ www.wst.tv/match-centre/ea511462-53c9-4ea1-817e-884f9967077c\nStatus: Winn
+ er: Mark Williams\nLive: https://www.wst.tv/match-centre/ea511462-53c9-4ea
+ 1-817e-884f9967077c\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Kyren Wilson | 6 - 4 | UK Championship | Round 2
+DTSTART:20261202T124920Z
+DTEND:20261202T174306Z
+DTSTAMP:20261202T200609Z
+UID:snooker-e2561-r8-p1-p39@snooker-calendar
+SEQUENCE:4
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ n\nPlayer 2: Kyren Wilson\nNationality: England\nBorn: 1991-12-23\n\nEvent
+ : UK Championship\nSeason: 2026\nVenue: Barbican Centre\nLocation: York\, 
+ England\n\nRound: Round 2\nMatch Distance: 6 frames\nDetails: https://www.
+ wst.tv/match-centre/519b5cd9-1d47-4cea-a75b-02b24b4c0e7e\nStatus: Winner: 
+ Mark Williams\nLive: https://www.wst.tv/match-centre/519b5cd9-1d47-4cea-a7
+ 5b-02b24b4c0e7e\nData source: snooker.org
+LAST-MODIFIED:20261202T200609Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Chang\, Bingyu vs Mark Williams | 0 - 0 | UK Championship | Quarte
+ rfinals
+DTSTART:20261204T130000Z
+DTEND:20261204T160000Z
+DTSTAMP:20261202T230652Z
+UID:snooker-e2561-r13-p1-p1981@snooker-calendar
+SEQUENCE:2
+DESCRIPTION:Player 1: Chang\, Bingyu\nNationality: China\nBorn: 2002-08-08
+ \nRanking Titles: 1\nWorld Ranking: 16\n\nPlayer 2: Mark Williams\nNationa
+ lity: Wales\nBorn: 1975-03-21\nRanking Titles: 27\nWorld Ranking: 9\n\nEve
+ nt: UK Championship\nSeason: 2026\nVenue: Barbican Centre\nLocation: York\
+ , England\n\nRound: Quarterfinals\nMatch Distance: 6 frames\nDetails: http
+ s://www.wst.tv/match-centre/e85cf3a7-a755-41f2-b2d3-21ee70cd8e56\nLive: ht
+ tps://www.wst.tv/match-centre/e85cf3a7-a755-41f2-b2d3-21ee70cd8e56\nData s
+ ource: snooker.org
+LAST-MODIFIED:20261202T230652Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Pang\, Junxu vs Mark Williams | 0 - 0 | Shoot Out | Round 1
+DTSTART:20261210T220000Z
+DTEND:20261211T010000Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2574-r7-p1-p1257@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Pang\, Junxu\nNationality: China\nBorn: 2000-02-15\n
+ World Ranking: 29\n\nPlayer 2: Mark Williams\nNationality: Wales\nBorn: 19
+ 75-03-21\nRanking Titles: 27\nWorld Ranking: 9\n\nEvent: Shoot Out\nSeason
+ : 2026\nVenue: Tower Circus\nLocation: Blackpool\, England\n\nRound: Round
+  1\nPrize Money: 250.0 GBP\nTIME IS ESTIMATED\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Scott Donaldson | 0 - 0 | Scottish Open | Round 1
+DTSTART:20261214T210000Z
+DTEND:20261214T230000Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2756-r7-p1-p894@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ nRanking Titles: 27\nWorld Ranking: 9\n\nPlayer 2: Scott Donaldson\nNation
+ ality: Scotland\nBorn: 1994-03-19\nWorld Ranking: 59\n\nEvent: Scottish Op
+ en\nSeason: 2026\nVenue: Meadowbank Sports Centre\nLocation: Edinburgh\, S
+ cotland\n\nRound: Round 1\nPrize Money: 3600.0 GBP\nMatch Distance: 4 fram
+ es\nTIME IS ESTIMATED\nDetails: https://www.wst.tv/match-centre/161ffb20-0
+ 98a-407a-b19e-4c2b6a6268c2\nLive: https://www.wst.tv/match-centre/161ffb20
+ -098a-407a-b19e-4c2b6a6268c2\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Mark Davis | 0 - 0 | British Seniors Open | Quart
+ erfinals
+DTSTART:20261227T150000Z
+DTEND:20261227T180000Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2801-r13-p1-p15@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ nRanking Titles: 27\nWorld Ranking: 9\n\nPlayer 2: Mark Davis\nNationality
+ : England\nBorn: 1972-08-12\n\nEvent: British Seniors Open\nSeason: 2026\n
+ Venue: Vaillant Live\nLocation: Derby\, England\n\nRound: Quarterfinals\nT
+ IME IS ESTIMATED\nData source: snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Williams vs Ricky Walden | 0 - 0 | German Masters Qualifiers 
+ | Round 1
+DTSTART:20270125T140000Z
+DTEND:20270125T163000Z
+DTSTAMP:20261129T154830Z
+UID:snooker-e2773-r7-p1-p62@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Williams\nNationality: Wales\nBorn: 1975-03-21\
+ nRanking Titles: 27\nWorld Ranking: 9\n\nPlayer 2: Ricky Walden\nNationali
+ ty: England\nBorn: 1982-11-11\nRanking Titles: 3\nWorld Ranking: 50\n\nEve
+ nt: German Masters Qualifiers\nSeason: 2026\nVenue: Robin Park\nLocation: 
+ Wigan\, England\n\nRound: Round 1\nMatch Distance: 5 frames\nData source: 
+ snooker.org
+LAST-MODIFIED:20261129T154830Z
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR

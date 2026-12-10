@@ -1,0 +1,67 @@
+[
+  {
+    "type": 1,
+    "firstname": "Xintong",
+    "lastname": "Zhao",
+    "surname_first": true,
+    "nationality": "China",
+    "born": "1997-04-03",
+    "num_ranking_titles": 6,
+    "position": 1,
+    "player_id": 946,
+    "sum_value": 1287550.0,
+    "last_updated": "2026-12-03T14:01:13Z"
+  },
+  {
+    "type": 1,
+    "firstname": "Mark",
+    "lastname": "Williams",
+    "surname_first": false,
+    "nationality": "Wales",
+    "born": "1975-03-21",
+    "num_ranking_titles": 27,
+    "position": 9,
+    "player_id": 1,
+    "sum_value": 755200.0,
+    "last_updated": "2026-12-03T14:07:05Z"
+  },
+  {
+    "type": 1,
+    "firstname": "Chris",
+    "lastname": "Wakelin",
+    "surname_first": false,
+    "nationality": "England",
+    "born": "1992-03-16",
+    "num_ranking_titles": 2,
+    "position": 12,
+    "player_id": 1044,
+    "sum_value": 505150.0,
+    "last_updated": "2026-12-03T14:09:20Z"
+  },
+  {
+    "type": 1,
+    "firstname": "Ronnie",
+    "lastname": "O'Sullivan",
+    "surname_first": false,
+    "nationality": "England",
+    "born": "1975-12-05",
+    "num_ranking_titles": 41,
+    "position": 13,
+    "player_id": 5,
+    "sum_value": 504750.0,
+    "last_updated": "2026-12-03T14:09:57Z"
+  },
+  {
+    "type": 1,
+    "firstname": "Igor",
+    "lastname": "Figueiredo",
+    "surname_first": false,
+    "nationality": "Brazil",
+    "born": "1977-10-11",
+    "num_ranking_titles": 0,
+    "position": 128,
+    "player_id": 18,
+    "sum_value": 0.0,
+    "last_updated": null
+  }
+]

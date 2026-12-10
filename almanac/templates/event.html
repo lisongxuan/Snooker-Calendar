@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_subscribe.html" import feed_box %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{{ root }}index.html"><span class="lang-en">Home</span><span class="lang-zh">首页</span></a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ root }}index.html#events"><span class="lang-en">Events</span><span class="lang-zh">赛事</span></a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{{ event.name }}</span>
+</nav>
+
+{% if event.data_conflict %}
+<div class="wrap"><p class="stale-banner" role="status"><span class="lang-en">Some matches in this event have conflicting source rows; only the later result is shown.</span><span class="lang-zh">本赛事存在冲突的源数据，当前仅保留较晚一轮的结果。</span></p></div>
+{% endif %}
+<section class="event-hero">
+  <div class="event-main">
+    <p class="eyebrow"><span class="lang-en">Event · {{ event.season }} · {{ event.type or "Snooker" }}</span><span class="lang-zh">赛事 · {{ event.season }} · {{ (event.type or "Snooker")|event_type_zh }}</span></p>
+    <h1>{{ event.name }}{% if event.name_zh %} <span class="zh">{{ event.name_zh }}</span>{% endif %}</h1>
+    <p class="event-dates"><span class="lang-en">{{ event.date_range }}</span><span class="lang-zh">{{ event.start_date|date_range_zh(event.end_date) }}</span></p>
+    <ul class="facts">
+      {% if event.venue %}<li><span><span class="lang-en">Venue</span><span class="lang-zh">场馆</span></span> {{ event.venue }}</li>{% endif %}
+      {% if event.city or event.country %}<li><span><span class="lang-en">Location</span><span class="lang-zh">地点</span></span> <span class="lang-en">{{ event.location }}</span><span class="lang-zh">{{ [event.city, event.country|country_zh]|select|join(" · ") }}</span></li>{% endif %}
+      {% if event.defending_champion and event.defending_champion|string != "0" %}<li><span><span class="lang-en">Defending champion</span><span class="lang-zh">卫冕冠军</span></span> {{ event.defending_champion }}</li>{% endif %}
+      {% if event.num_competitors %}<li><span><span class="lang-en">Competitors</span><span class="lang-zh">参赛人数</span></span> {{ event.num_competitors }}</li>{% endif %}
+      {% if event.tour %}<li><span><span class="lang-en">Tour</span><span class="lang-zh">巡回赛</span></span> {{ event.tour }}</li>{% endif %}
+    </ul>
+    <p class="status-line"><span class="pill {{ status_class }}"><span class="lang-en">{{ status_label }}</span><span class="lang-zh">{{ status_label|status_zh }}</span></span>
+      {% if match_count %}<span class="muted">
+        <span class="lang-en">{{ match_count }} match{{ "" if match_count == 1 else "es" }} · {{ finished_count }} completed{% if no_result_count %} · {{ no_result_count }} no result{% endif %}{% if live_count %} · {{ live_count }} in progress{% endif %} · {{ upcoming_count }} upcoming</span>
+        <span class="lang-zh">{{ match_count }} 场 · {{ finished_count }} 场已结束{% if no_result_count %} · {{ no_result_count }} 场无结果{% endif %}{% if live_count %} · {{ live_count }} 场进行中{% endif %} · {{ upcoming_count }} 场即将开始</span>
+      </span>{% else %}<span class="muted"><span class="lang-en">No matches in this snapshot</span><span class="lang-zh">当前快照没有比赛</span></span>{% endif %}
+    </p>
+    {% if match_count %}
+    <div class="actions hero-actions">
+      <a class="button gold" href="#event-subscribe"><span class="lang-en">Subscribe to this tournament</span><span class="lang-zh">订阅整项赛事</span></a>
+      <span class="hero-benefit"><span class="lang-en">Free · no account · updates automatically</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></span>
+    </div>
+    {% endif %}
+  </div>
+  <aside class="event-subscribe" id="event-subscribe">
+    <p class="eyebrow"><span class="lang-en">Event feed</span><span class="lang-zh">赛事订阅</span></p>
+    {% if match_count %}
+    <p><span class="lang-en">Subscribe to the whole tournament. Match times and scores update automatically without creating duplicates.</span><span class="lang-zh">订阅整项赛事。比赛时间或比分变化后会自动更新，不会重复添加。</span></p>
+    <p class="small feed-benefit"><span class="lang-en">Free · no account · updates automatically</span><span class="lang-zh">免费 · 无需账号 · 自动更新</span></p>
+    {{ feed_box(feed_url, feed_path, feed_webcal, google_calendar_url, root) }}
+    {% else %}
+    <p><span class="lang-en">No matches are scheduled yet, so the event feed is not advertised. It will appear after the next snapshot import.</span><span class="lang-zh">还没有安排比赛，因此暂不提供赛事订阅；下一次快照导入后会出现。</span></p>
+    {% endif %}
+  </aside>
+</section>
+
+{% if rounds %}
+<div class="round-stack">
+  {% for round in rounds %}
+  {% set round_best_of = round.info.best_of if round.info and round.info.best_of else "" %}
+  {% if round_best_of and "women" in event.name|lower and ("group" in round.name|lower or "round-robin" in round.name|lower) %}
+    {% set round_best_of = "Best of 3" %}
+  {% endif %}
+  <section class="card" aria-labelledby="round-{{ round.round }}-heading">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">
+          <span class="lang-en">{% if round_best_of %}{{ round_best_of }}{% else %}Round {{ round.round }}{% endif %}</span>
+          <span class="lang-zh">{% if round_best_of %}{{ round_best_of|best_of_zh }}{% else %}第 {{ round.round }} 轮{% endif %}</span>
+        </p>
+        <h2 id="round-{{ round.round }}-heading"><span class="lang-en">{{ round.name }}</span><span class="lang-zh">{{ round.name|round_name_zh }}</span></h2>
+      </div>
+      <span class="pill"><span class="lang-en">{{ round.matches|length }} match{{ "" if round.matches|length == 1 else "es" }}</span><span class="lang-zh">{{ round.matches|length }} 场</span></span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table event-table">
+        <thead>
+          <tr>
+            <th scope="col"><span class="lang-en">When</span><span class="lang-zh">时间</span></th>
+            <th scope="col"><span class="lang-en">Match</span><span class="lang-zh">比赛</span></th>
+            <th scope="col"><span class="lang-en">Score</span><span class="lang-zh">比分</span></th>
+            <th scope="col"><span class="lang-en">Status</span><span class="lang-zh">状态</span></th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for ctx in round.matches %}
+          {% set row_status = "No result" if (status_label is defined and status_label == "Completed" and ctx.is_upcoming) else ctx.match.status_text %}
+          <tr>
+            <td class="nowrap"><time datetime="{{ ctx.start_at }}">{{ ctx.start_dt|human_datetime }}</time></td>
+            <td>
+              {% if ctx.player1 and not ctx.player1.is_placeholder %}<a href="{{ root }}players/{{ ctx.player1.slug }}.html">{{ ctx.player1.name }}</a>{% else %}{{ ctx.player1_name }}{% endif %}
+              <span class="vs">vs</span>
+              {% if ctx.player2 and not ctx.player2.is_placeholder %}<a href="{{ root }}players/{{ ctx.player2.slug }}.html">{{ ctx.player2.name }}</a>{% else %}{{ ctx.player2_name }}{% endif %}
+              {% if ctx.match.estimated %}<span class="muted small"><span class="lang-en">estimated time</span><span class="lang-zh">时间待定</span></span>{% endif %}
+            </td>
+            <td class="cell-score"><strong>{{ ctx.display_score }}</strong></td>
+            <td><span class="status-text"><span class="lang-en">{{ row_status }}</span><span class="lang-zh">{{ row_status|status_zh }}</span></span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card"><p class="empty"><span class="lang-en">No matches have been scheduled for this event yet.</span><span class="lang-zh">这项赛事还没有安排比赛。</span></p></section>
+{% endif %}
+
+<section class="section" aria-labelledby="participants-heading">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow"><span class="lang-en">In the draw</span><span class="lang-zh">签表</span></p>
+      <h2 id="participants-heading"><span class="lang-en">Players</span><span class="lang-zh">球员</span></h2>
+    </div>
+    <p class="section-note"><span class="lang-en">{{ participants|length }} player{{ "" if participants|length == 1 else "s" }} in this snapshot.</span><span class="lang-zh">当前快照共 {{ participants|length }} 名球员。</span></p>
+  </div>
+  {% if participants %}
+  <div class="participant-grid">
+    {% for item in participants %}
+    <a class="participant-card" href="{{ root }}players/{{ item.player.slug }}.html">
+      {% if item.ranking and item.ranking.position %}<span class="rank-badge">{{ item.rank_label or ("#" ~ item.ranking.position) }}</span>{% endif %}
+      <span>
+        <strong>{{ item.player.name }}</strong>
+        {% if item.player.name_zh %}<small>{{ item.player.name_zh }}</small>{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty"><span class="lang-en">No players are attached to this event yet.</span><span class="lang-zh">这项赛事还没有关联球员。</span></p>
+  {% endif %}
+</section>
+
+<p class="back-link"><a class="text-link" href="{{ root }}index.html#events"><span class="lang-en">← All events</span><span class="lang-zh">← 全部赛事</span></a></p>
+{% endblock %}

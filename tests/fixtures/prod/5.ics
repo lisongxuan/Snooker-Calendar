@@ -1,0 +1,330 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Snooker Calendar Generator//snooker-calendar//
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALDESC:Snooker matches for Ronnie O'Sullivan. Data source: snooker.o
+ rg
+NAME:Snooker Matches - Ronnie O'Sullivan (2026)
+X-WR-CALNAME:Snooker Matches - Ronnie O'Sullivan (2026)
+REFRESH-INTERVAL;VALUE=DURATION:PT3H
+X-PUBLISHED-TTL:PT3H
+X-SNOOKER-CONTENT-HASH:ba31e53a06a9c221
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Liu\, Linhao | 6 - 1 | Shanghai Masters | Rou
+ nd 1
+DTSTART:20260727T114002Z
+DTEND:20260727T132930Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2764-r7-p5-p4710@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\n\nPlayer 2: Liu\, Linhao\nNationality: China\nBorn: 2007-08-24\n\nE
+ vent: Shanghai Masters\nSeason: 2026\nVenue: Luwan Gymnasium\nLocation: Sh
+ anghai\, China\n\nRound: Round 1\nMatch Distance: 6 frames\nDetails: https
+ ://www.wst.tv/match-centre/57461091-1416-4191-a453-756a15a22894\nStatus: W
+ inner: Ronnie O'Sullivan\nLive: https://www.wst.tv/match-centre/57461091-1
+ 416-4191-a453-756a15a22894\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Liam Davies | 0 - 0 | English Open | Round 1
+DTSTART:20260727T144316Z
+DTEND:20260727T144316Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2546-r7-p5-p2438@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\n\nPlayer 2: Liam Davies\nNationality: Wales\nBorn: 2006-06-28\n\nEv
+ ent: English Open\nSeason: 2026\nVenue: Brentwood Leisure Centre\nLocation
+ : Brentwood\, England\n\nRound: Round 1\nPrize Money: 3600.0 GBP\nMatch Di
+ stance: 4 frames\nTIME IS ESTIMATED\nStatus: Winner: Liam Davies\, Walkove
+ r: Liam Davies\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Kyren Wilson vs Ronnie O'Sullivan | 6 - 4 | Shanghai Masters | Rou
+ nd 2
+DTSTART:20260728T113540Z
+DTEND:20260728T145744Z
+DTSTAMP:20261129T154748Z
+UID:snooker-e2764-r8-p5-p39@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Kyren Wilson\nNationality: England\nBorn: 1991-12-23
+ \n\nPlayer 2: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-12-05\n\
+ nEvent: Shanghai Masters\nSeason: 2026\nVenue: Luwan Gymnasium\nLocation: 
+ Shanghai\, China\n\nRound: Round 2\nMatch Distance: 6 frames\nDetails: htt
+ ps://www.wst.tv/match-centre/9587d3d3-0acb-4239-8fc3-d590e5579d91\nStatus:
+  Winner: Kyren Wilson\nLive: https://www.wst.tv/match-centre/9587d3d3-0acb
+ -4239-8fc3-d590e5579d91\nData source: snooker.org
+LAST-MODIFIED:20261129T154748Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Jackson Page | 6 - 2 | China Open | Round 1
+DTSTART:20260809T113533Z
+DTEND:20260809T134013Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2755-r7-p5-p2166@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\n\nPlayer 2: Jackson Page\nNationality: Wales\nBorn: 2001-08-08\n\nE
+ vent: China Open\nSeason: 2026\nVenue: Sports Centre\nLocation: Taiyuan\, 
+ China\n\nRound: Round 1\nMatch Distance: 6 frames\nDetails: https://www.ws
+ t.tv/match-centre/a26e6c6a-a5a0-4695-8ed2-a26408210272\nStatus: Winner: Ro
+ nnie O'Sullivan\nLive: https://www.wst.tv/match-centre/a26e6c6a-a5a0-4695-
+ 8ed2-a26408210272\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Noppon Saengkham vs Ronnie O'Sullivan | 6 - 4 | China Open | Round
+  2
+DTSTART:20260812T113622Z
+DTEND:20260812T143257Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2755-r8-p5-p208@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Noppon Saengkham\nNationality: Thailand\nBorn: 1992-
+ 07-15\n\nPlayer 2: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-12-
+ 05\n\nEvent: China Open\nSeason: 2026\nVenue: Sports Centre\nLocation: Tai
+ yuan\, China\n\nRound: Round 2\nMatch Distance: 6 frames\nDetails: https:/
+ /www.wst.tv/match-centre/2f4f9e2a-eda2-48d5-9c58-06e7c3e7c644\nStatus: Win
+ ner: Noppon Saengkham\nLive: https://www.wst.tv/match-centre/2f4f9e2a-eda2
+ -48d5-9c58-06e7c3e7c644\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Ashley Carty | 5 - 2 | Wuhan Open Qualifiers 
+ | Round 1
+DTSTART:20260824T010807Z
+DTEND:20260824T034330Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2758-r7-p5-p724@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\n\nPlayer 2: Ashley Carty\nNationality: England\nBorn: 1995-07-17\n\
+ nEvent: Wuhan Open Qualifiers\nSeason: 2026\nVenue: Mattioli Arena\nLocati
+ on: Leicester\, England\n\nRound: Round 1\nMatch Distance: 5 frames\nDetai
+ ls: https://www.wst.tv/match-centre/2eaefc03-d94a-4108-8311-97fff617b190\n
+ Status: Winner: Ronnie O'Sullivan\nLive: https://www.wst.tv/match-centre/2
+ eaefc03-d94a-4108-8311-97fff617b190\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Yao\, Pengcheng vs Ronnie O'Sullivan | 1 - 5 | Wuhan Open | Round 
+ 2
+DTSTART:20260825T055623Z
+DTEND:20260825T074915Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2757-r8-p5-p1160@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Yao\, Pengcheng\nNationality: China\nBorn: 1997-01-0
+ 3\n\nPlayer 2: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-12-05\n
+ \nEvent: Wuhan Open\nSeason: 2026\nVenue: Optics Valley Gymnasium of HUST\
+ nLocation: Wuhan\, China\n\nRound: Round 2\nMatch Distance: 5 frames\nDeta
+ ils: https://www.wst.tv/match-centre/e11269da-94d6-49b7-b3cc-24ccd71e3d67\
+ nStatus: Winner: Ronnie O'Sullivan\nLive: https://www.wst.tv/match-centre/
+ e11269da-94d6-49b7-b3cc-24ccd71e3d67\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Stephen Maguire | 5 - 2 | Wuhan Open | Round 
+ 3
+DTSTART:20260826T055728Z
+DTEND:20260826T080935Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2757-r9-p2-p5@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\n\nPlayer 2: Stephen Maguire\nNationality: Scotland\nBorn: 1981-03-1
+ 3\n\nEvent: Wuhan Open\nSeason: 2026\nVenue: Optics Valley Gymnasium of HU
+ ST\nLocation: Wuhan\, China\n\nRound: Round 3\nMatch Distance: 5 frames\nD
+ etails: https://www.wst.tv/match-centre/d60eb86d-4c61-4cff-9cfd-75c0d106dd
+ fd\nStatus: Winner: Ronnie O'Sullivan\nLive: https://www.wst.tv/match-cent
+ re/d60eb86d-4c61-4cff-9cfd-75c0d106ddfd\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Mark Selby vs Ronnie O'Sullivan | 3 - 5 | Wuhan Open | Quarterfina
+ ls
+DTSTART:20260827T060120Z
+DTEND:20260827T082933Z
+DTSTAMP:20261129T154443Z
+UID:snooker-e2757-r13-p5-p17@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Mark Selby\nNationality: England\nBorn: 1983-06-19\n
+ \nPlayer 2: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-12-05\n\nE
+ vent: Wuhan Open\nSeason: 2026\nVenue: Optics Valley Gymnasium of HUST\nLo
+ cation: Wuhan\, China\n\nRound: Quarterfinals\nMatch Distance: 5 frames\nD
+ etails: https://www.wst.tv/match-centre/2a610e28-ed6b-4a77-aa95-6de0e79403
+ c7\nStatus: Winner: Ronnie O'Sullivan\nLive: https://www.wst.tv/match-cent
+ re/2a610e28-ed6b-4a77-aa95-6de0e79403c7\nData source: snooker.org
+LAST-MODIFIED:20261129T154443Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Chang\, Bingyu vs Ronnie O'Sullivan | 6 - 3 | Wuhan Open | Semifin
+ als
+DTSTART:20260828T054858Z
+DTEND:20260828T085652Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2757-r14-p5-p1981@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Chang\, Bingyu\nNationality: China\nBorn: 2002-08-08
+ \n\nPlayer 2: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-12-05\n\
+ nEvent: Wuhan Open\nSeason: 2026\nVenue: Optics Valley Gymnasium of HUST\n
+ Location: Wuhan\, China\n\nRound: Semifinals\nMatch Distance: 6 frames\nDe
+ tails: https://www.wst.tv/match-centre/680feb02-01c0-4624-9465-d56d7fadaac
+ 8\nStatus: Winner: Chang\, Bingyu\nLive: https://www.wst.tv/match-centre/6
+ 80feb02-01c0-4624-9465-d56d7fadaac8\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Jiang\, Jun | 2 - 5 | Shenzhen Open Qualifier
+ s | Round 1
+DTSTART:20260928T112848Z
+DTEND:20260928T140407Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2768-r7-p5-p2640@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\n\nPlayer 2: Jiang\, Jun\nNationality: China\nBorn: 2005-08-28\n\nEv
+ ent: Shenzhen Open Qualifiers\nSeason: 2026\nVenue: Mattioli Arena\nLocati
+ on: Leicester\, England\n\nRound: Round 1\nPrize Money: 4700.0 GBP\nMatch 
+ Distance: 5 frames\nDetails: https://www.wst.tv/match-centre/884f2025-1618
+ -4178-9fd8-e5b1f16188b4\nStatus: Winner: Jiang\, Jun\nLive: https://www.ws
+ t.tv/match-centre/884f2025-1618-4178-9fd8-e5b1f16188b4\nData source: snook
+ er.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Cheung\, Ka Wai | 3 - 4 | Northern Ireland Op
+ en | Round 1
+DTSTART:20261019T145845Z
+DTEND:20261019T164609Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2548-r7-p5-p1893@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\n\nPlayer 2: Cheung\, Ka Wai\nNationality: Hong Kong\nBorn: 1999-02-
+ 17\n\nEvent: Northern Ireland Open\nSeason: 2026\nVenue: Waterfront Hall\n
+ Location: Belfast\, Northern Ireland\n\nRound: Round 1\nPrize Money: 3600.
+ 0 GBP\nMatch Distance: 4 frames\nTIME IS ESTIMATED\nDetails: https://www.w
+ st.tv/match-centre/a0a7caa8-2938-4f3f-aafe-2172ec61b212\nStatus: Winner: C
+ heung\, Ka Wai\nLive: https://www.wst.tv/match-centre/a0a7caa8-2938-4f3f-a
+ afe-2172ec61b212\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Shaun Murphy vs Ronnie O'Sullivan | 4 - 0 | Champion of Champions 
+ | Round 1
+DTSTART:20261111T130233Z
+DTEND:20261111T145031Z
+DTSTAMP:20261129T154701Z
+UID:snooker-e2723-r7-p5-p97@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Shaun Murphy\nNationality: England\nBorn: 1982-08-10
+ \n\nPlayer 2: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-12-05\n\
+ nEvent: Champion of Champions\nSeason: 2026\nVenue: Mattioli Arena\nLocati
+ on: Leicester\, England\n\nRound: Round 1\nDetails: https://www.wst.tv/mat
+ ch-centre/c111840c-ec37-4488-aa4a-d16481f12b79\nStatus: Winner: Shaun Murp
+ hy\nLive: https://www.wst.tv/match-centre/c111840c-ec37-4488-aa4a-d16481f1
+ 2b79\nData source: snooker.org
+LAST-MODIFIED:20261129T154701Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Jack Lisowski | 6 - 4 | UK Championship | Rou
+ nd 1
+DTSTART:20261129T125735Z
+DTEND:20261129T163149Z
+DTSTAMP:20261129T185128Z
+UID:snooker-e2561-r7-p5-p85@snooker-calendar
+SEQUENCE:1
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\n\nPlayer 2: Jack Lisowski\nNationality: England\nBorn: 1991-06-25\n
+ \nEvent: UK Championship\nSeason: 2026\nVenue: Barbican Centre\nLocation: 
+ York\, England\n\nRound: Round 1\nMatch Distance: 6 frames\nDetails: https
+ ://www.wst.tv/match-centre/3041b475-ef64-4705-be87-0e1bdb5dd40a\nStatus: W
+ inner: Ronnie O'Sullivan\nLive: https://www.wst.tv/match-centre/3041b475-e
+ f64-4705-be87-0e1bdb5dd40a\nData source: snooker.org
+LAST-MODIFIED:20261129T185128Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Neil Robertson | 6 - 3 | UK Championship | Ro
+ und 2
+DTSTART:20261202T190807Z
+DTEND:20261202T221332Z
+DTSTAMP:20261202T230222Z
+UID:snooker-e2561-r8-p5-p154@snooker-calendar
+SEQUENCE:2
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\n\nPlayer 2: Neil Robertson\nNationality: Australia\nBorn: 1982-02-1
+ 1\n\nEvent: UK Championship\nSeason: 2026\nVenue: Barbican Centre\nLocatio
+ n: York\, England\n\nRound: Round 2\nMatch Distance: 6 frames\nDetails: ht
+ tps://www.wst.tv/match-centre/d7696d44-55f8-45bd-bca7-d2fde3602d28\nStatus
+ : Winner: Ronnie O'Sullivan\nLive: https://www.wst.tv/match-centre/d7696d4
+ 4-55f8-45bd-bca7-d2fde3602d28\nData source: snooker.org
+LAST-MODIFIED:20261202T230222Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:TBD   vs Ronnie O'Sullivan | 0 - 0 | UK Championship | Quarterfina
+ ls
+DTSTART:20261204T130000Z
+DTEND:20261204T160000Z
+DTSTAMP:20261202T230951Z
+UID:snooker-e2561-r13-p5-p376@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: TBD  \n\nPlayer 2: Ronnie O'Sullivan\nNationality: E
+ ngland\nBorn: 1975-12-05\nRanking Titles: 41\nWorld Ranking: 13\n\nEvent: 
+ UK Championship\nSeason: 2026\nVenue: Barbican Centre\nLocation: York\, En
+ gland\n\nRound: Quarterfinals\nMatch Distance: 6 frames\nData source: snoo
+ ker.org
+LAST-MODIFIED:20261202T230951Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ken Doherty vs Ronnie O'Sullivan | 0 - 0 | British Seniors Open | 
+ Quarterfinals
+DTSTART:20261227T130000Z
+DTEND:20261227T160000Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2801-r13-p5-p170@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ken Doherty\nNationality: Ireland\nBorn: 1969-09-17\
+ nRanking Titles: 6\n\nPlayer 2: Ronnie O'Sullivan\nNationality: England\nB
+ orn: 1975-12-05\nRanking Titles: 41\nWorld Ranking: 13\n\nEvent: British S
+ eniors Open\nSeason: 2026\nVenue: Vaillant Live\nLocation: Derby\, England
+ \n\nRound: Quarterfinals\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Ronnie O'Sullivan vs Sam Craigie | 0 - 0 | German Masters Qualifie
+ rs | Round 1
+DTSTART:20270125T190000Z
+DTEND:20270125T213000Z
+DTSTAMP:20261129T155131Z
+UID:snooker-e2773-r7-p5-p109@snooker-calendar
+SEQUENCE:0
+DESCRIPTION:Player 1: Ronnie O'Sullivan\nNationality: England\nBorn: 1975-
+ 12-05\nRanking Titles: 41\nWorld Ranking: 13\n\nPlayer 2: Sam Craigie\nNat
+ ionality: England\nBorn: 1993-12-29\nWorld Ranking: 63\n\nEvent: German Ma
+ sters Qualifiers\nSeason: 2026\nVenue: Robin Park\nLocation: Wigan\, Engla
+ nd\n\nRound: Round 1\nMatch Distance: 5 frames\nData source: snooker.org
+LAST-MODIFIED:20261129T155131Z
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR

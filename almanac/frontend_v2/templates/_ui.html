@@ -1,0 +1,125 @@
+{% macro t(en, zh) -%}
+<span class="en" lang="en">{{ en }}</span><span class="zh" lang="zh-Hans">{{ zh }}</span>
+{%- endmacro %}
+
+{% macro name(item) -%}
+  {%- if item.name_zh -%}{{ t(item.name, item.name_zh) }}{%- else -%}{{ item.name }}{%- endif -%}
+{%- endmacro %}
+
+{% macro date(value) -%}
+  {%- if value -%}<time datetime="{{ value }}">{{ t(value|human_date, value|human_date_zh) }}</time>{%- endif -%}
+{%- endmacro %}
+
+{% macro match_time(value) -%}
+  {%- if value -%}
+  <time datetime="{{ value }}" data-local-time>{{ value|human_datetime }}</time>
+  {%- else -%}{{ t("Time TBC", "时间待定") }}{%- endif -%}
+{%- endmacro %}
+
+{% macro subscriptions(path) -%}
+  {% set links = calendar_links(path) %}
+  <div class="feed-actions" role="group" aria-label="Calendar subscription" data-label-en="Calendar subscription" data-label-zh="日历订阅">
+    <a class="feed-action" href="{{ links.google }}" target="_blank" rel="noopener" aria-label="Subscribe in Google Calendar" data-label-en="Subscribe in Google Calendar" data-label-zh="订阅到 Google 日历"><span class="google-icon" aria-hidden="true">G</span>Google</a>
+    <a class="feed-action" href="{{ links.apple }}" aria-label="Subscribe in Apple Calendar" data-label-en="Subscribe in Apple Calendar" data-label-zh="订阅到 Apple 日历"><span class="icon calendar-icon" aria-hidden="true"></span>Apple</a>
+    <a class="feed-action" href="{{ links.url }}" data-copy-url aria-label="Copy calendar link" data-label-en="Copy calendar link" data-label-zh="复制日历链接"><span class="icon copy-icon" aria-hidden="true"></span>{{ t("Copy link", "复制链接") }}</a>
+    <noscript><a class="feed-action" href="{{ links.url }}">ICS</a></noscript>
+  </div>
+{%- endmacro %}
+
+{% macro player_link(player, fallback, root) -%}
+  {%- if player and not player.is_placeholder -%}
+    <a href="{{ root }}players/{{ player.slug }}.html">{{ name(player) }}</a>
+  {%- elif fallback == "TBD" -%}
+    {{ t("TBD", "待定") }}
+  {%- else -%}
+    {{ fallback }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro match_list(matches, root, show_event=false, show_status=false) -%}
+<ul class="match-list">
+  {% for ctx in matches %}
+  <li>
+    <div class="match-meta">
+      {{ match_time(ctx.start_at) }}
+      {% if show_event %}<a href="{{ root }}events/{{ ctx.event.slug }}.html">{{ name(ctx.event) }}</a>{% endif %}
+      {% if not show_event or show_status %}<span>{{ t(ctx.match.status_text, ctx.match.status_text|status_zh) }}</span>{% endif %}
+    </div>
+    <div class="match-line">
+      <span>{{ player_link(ctx.player1, ctx.player1_name, root) }}</span>
+      <strong class="match-score">{% if ctx.display_score == "w/o" %}{{ t("w/o", "退赛") }}{% else %}{{ ctx.display_score }}{% endif %}</strong>
+      <span>{{ player_link(ctx.player2, ctx.player2_name, root) }}</span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{% macro directory(rows, feed_ids, root, ranked_only=false, captured_on="") -%}
+  <section id="players" class="directory" data-directory aria-labelledby="directory-heading">
+    <div class="section-head directory-head">
+      <div>
+        {% if ranked_only %}
+        <h1 id="directory-heading" tabindex="-1">{{ t("World rankings", "世界排名") }}</h1>
+        {% else %}
+        <h2 id="directory-heading" tabindex="-1">{{ t("World rankings", "世界排名") }}</h2>
+        {% endif %}
+        {% if captured_on %}<p>{{ t("Ranking date", "排名日期") }} <span aria-hidden="true">·</span> {{ date(captured_on) }}</p>{% endif %}
+      </div>
+      {% if rows %}
+      <div class="search" data-needs-js>
+        <span class="icon search-icon" aria-hidden="true"></span>
+        <input type="search" id="player-search" autocomplete="off" placeholder="Find a player" aria-label="Find a player" data-label-en="Find a player" data-label-zh="搜索球员" data-placeholder-en="Find a player" data-placeholder-zh="搜索球员">
+      </div>
+      {% endif %}
+    </div>
+    {% if rows %}
+    <div class="directory-panel">
+      <table class="ranking-table" role="table" aria-labelledby="directory-heading">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col">{{ t("Rank", "排名") }}</th>
+            <th scope="col">{{ t("Player", "球员") }}</th>
+            <th scope="col" class="points">{{ t("Prize money", "排名奖金") }}</th>
+            <th scope="col" class="feed-heading">{{ t("Calendar", "订阅日历") }}</th>
+          </tr>
+        </thead>
+        <tbody id="player-rows" role="rowgroup">
+        {% for item in rows %}
+          {% set player = item.player %}
+          <tr role="row" data-player-key="{{ player.search_text|search_key }}" data-ranked="{{ 'true' if item.rank_label else 'false' }}">
+            <td class="rank-cell">
+              <span class="rank-marker{% if item.ranking and item.ranking.position in (1, 2, 3) %} rank-leading{% endif %}">{{ item.rank_label or '—' }}</span>
+            </td>
+            <th scope="row" class="player-cell">
+              <a class="player-name" href="{{ root }}players/{{ player.slug }}.html">{{ name(player) }}</a>
+              {% if player.nationality %}<span class="player-country">{{ t(player.nationality, player.nationality|country_zh) }}</span>{% endif %}
+            </th>
+            <td class="points">{% if item.ranking and item.ranking.points is not none %}£{{ item.ranking.points_display }}{% else %}—{% endif %}</td>
+            <td class="feed-cell">
+              {% if player.id in feed_ids or item.match_count|default(0) %}
+                {{ subscriptions(player_feed_path(player.slug)) }}
+              {% else %}
+                <span class="no-feed">{{ t("No feed yet", "暂无日历") }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="empty" data-empty hidden>{{ t("No players match your search.", "没有符合条件的球员。") }}</p>
+      {% if not ranked_only %}
+      <div class="directory-tools">
+        <button type="button" class="expand-rankings" data-expand-rankings data-needs-js aria-expanded="false" aria-controls="player-rows" hidden>
+          <span data-expand-label>{{ t("Show more players", "展开更多球员") }}</span>
+          <span data-collapse-label hidden>{{ t("Collapse list", "收起列表") }}</span>
+        </button>
+        <a class="text-link" href="{{ root }}rankings.html">{{ t("Full rankings", "完整排名") }} <span aria-hidden="true">↗</span></a>
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="empty directory-panel">{{ t("No rankings in this snapshot.", "当前快照暂无排名。") }}</p>
+    {% endif %}
+  </section>
+{%- endmacro %}

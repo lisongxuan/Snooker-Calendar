@@ -1,0 +1,1522 @@
+"""Static site builder: pages, JSON-LD, sitemap, robots and ICS files.
+
+Builds are pure projections of SQLite.  There is no network call on this path;
+the live adapter is never imported here.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import tempfile
+import time
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Iterable
+from urllib.parse import quote, urlparse
+from xml.sax.saxutils import escape as xml_escape
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
+
+from . import SITE_NAME, SITE_NAME_ZH, db, ics, name_zh as zh_names
+from .labels import (
+    best_of_zh,
+    country_zh,
+    date_range_zh,
+    event_type_zh,
+    human_date_zh,
+    round_name_zh,
+    search_key,
+    status_zh,
+)
+from .models import (
+    Event,
+    MatchContext,
+    Player,
+    Ranking,
+    human_date,
+    human_datetime,
+    iso_utc,
+    short_date,
+    status_label,
+    utc_now_iso,
+)
+
+SITE_VERSION = "1.1.2"
+DEFAULT_BASE_URL = "http://127.0.0.1:8091"
+SOURCE_URL = "https://www.snooker.org/"
+BUILD_MARKER = ".almanac-build"
+_ASSET_DIR = Path(__file__).with_name("static")
+_TEMPLATE_DIR = Path(__file__).with_name("templates")
+_FRONTEND_V2 = Path(__file__).with_name("frontend_v2")
+FRONTENDS = ("classic", "new")
+
+# Home-page "Tonight / This week" block.  Everything there is rendered in
+# Beijing time (UTC+8), regardless of the reader's device time zone.
+BEIJING_TZ = timezone(timedelta(hours=8))
+TONIGHT_START_HOUR = 18
+TONIGHT_END_HOUR = 6
+SCHEDULE_LIMIT = 12
+WEEK_DAY_COUNT = 7
+_WEEKDAYS_EN = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+_WEEKDAYS_ZH = ("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+_MONTHS_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+              "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+class BuildError(RuntimeError):
+    """The build cannot proceed safely."""
+
+
+@dataclass
+class BuildResult:
+    out_dir: Path
+    players: int
+    events: int
+    matches: int
+    ics_files: int
+    files: int
+    elapsed_seconds: float
+    base_url: str
+
+    def summary(self) -> str:
+        return (
+            f"built {self.out_dir} in {self.elapsed_seconds:.2f}s: "
+            f"{self.players} player pages, {self.events} event pages, "
+            f"{self.ics_files} ICS feeds, {self.matches} matches, "
+            f"{self.files} files total"
+        )
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+def normalize_base_url(value: str | None) -> str:
+    base = (value or os.environ.get("SNOOKER_ALMANAC_BASE_URL") or DEFAULT_BASE_URL).strip()
+    parsed = urlparse(base)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise BuildError(
+            f"base URL must be an absolute http(s) URL, got {base!r}"
+        )
+    return base.rstrip("/")
+
+
+def webcal_base(base_url: str) -> str:
+    parsed = urlparse(base_url)
+    return f"webcal://{parsed.netloc}{parsed.path}".rstrip("/")
+
+
+def _abs_url(base_url: str, path: str) -> str:
+    return f"{base_url.rstrip('/')}/{path.lstrip('/')}"
+
+
+def _atomic_write(path: Path, data: str | bytes) -> None:
+    payload = data.encode("utf-8") if isinstance(data, str) else data
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
+    )
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def _clean_generated(out_dir: Path) -> None:
+    resolved = out_dir.resolve()
+    if resolved == Path("/") or resolved == Path.home().resolve():
+        raise BuildError(f"refusing to build into {resolved}")
+    for name in ("players", "events", "ics", "assets"):
+        target = out_dir / name
+        if target.exists():
+            shutil.rmtree(target)
+
+
+def _prepare_out_dir(out_dir: Path) -> None:
+    if out_dir.exists():
+        if out_dir.is_file():
+            raise BuildError(f"output path is a file: {out_dir}")
+        entries = list(out_dir.iterdir())
+        if entries and not (out_dir / BUILD_MARKER).exists():
+            raise BuildError(
+                f"output directory {out_dir} is not empty and is not a previous "
+                f"Almanac build (missing {BUILD_MARKER}); choose an empty "
+                "directory or remove it first"
+            )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / BUILD_MARKER).write_text(
+        f"Generated by {SITE_NAME}. This directory is disposable.\n",
+        encoding="utf-8",
+    )
+
+
+def _json_ld(payload: dict[str, Any]) -> Markup:
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    # Prevent a name containing </script> from closing the script element.
+    text = text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+    return Markup(text)
+
+
+def _environment(template_dir: Path = _TEMPLATE_DIR) -> Environment:
+    env = Environment(
+        loader=FileSystemLoader(str(template_dir)),
+        autoescape=select_autoescape(["html", "xml"]),
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    env.filters["human_datetime"] = human_datetime
+    env.filters["human_date"] = human_date
+    env.filters["short_date"] = short_date
+    env.filters["status_label"] = status_label
+    env.filters["status_zh"] = status_zh
+    env.filters["round_name_zh"] = round_name_zh
+    env.filters["best_of_zh"] = best_of_zh
+    env.filters["country_zh"] = country_zh
+    env.filters["event_type_zh"] = event_type_zh
+    env.filters["human_date_zh"] = human_date_zh
+    env.filters["date_range_zh"] = date_range_zh
+    env.filters["search_key"] = search_key
+    env.filters["points"] = lambda value: f"{value:,.0f}" if value is not None else "—"
+    env.globals.update(
+        site_name=SITE_NAME,
+        site_name_zh=SITE_NAME_ZH,
+        site_version=SITE_VERSION,
+        source_url=SOURCE_URL,
+    )
+    return env
+
+
+def _copy_assets(out_dir: Path, asset_dir: Path = _ASSET_DIR) -> int:
+    target = out_dir / "assets"
+    target.mkdir(parents=True, exist_ok=True)
+    count = 0
+    if asset_dir.exists():
+        for source in sorted(asset_dir.iterdir()):
+            if source.is_file():
+                shutil.copy2(source, target / source.name)
+                count += 1
+    return count
+
+
+# ---------------------------------------------------------------------------
+# Derived view models
+# ---------------------------------------------------------------------------
+def player_stats(contexts: Iterable[MatchContext], player_id: int) -> dict[str, Any]:
+    played = wins = losses = draws = frames_won = frames_lost = 0
+    results: list[dict[str, Any]] = []
+    for context in contexts:
+        match = context.match
+        if not match.is_finished or not match.has_result or match.is_cancelled:
+            continue
+        played += 1
+        won = match.winner_id == player_id
+        if won:
+            wins += 1
+        elif match.winner_id:
+            losses += 1
+        else:
+            draws += 1
+        if match.player1_id == player_id:
+            frames_won += match.score1
+            frames_lost += match.score2
+        else:
+            frames_won += match.score2
+            frames_lost += match.score1
+        results.append({"won": won, "draw": not won and not match.winner_id, "context": context})
+    results.sort(
+        key=lambda item: item["context"].start_dt or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True,
+    )
+    return {
+        "played": played,
+        "wins": wins,
+        "losses": losses,
+        "draws": draws,
+        "frames_won": frames_won,
+        "frames_lost": frames_lost,
+        "win_rate": round(100 * wins / (wins + losses)) if wins + losses else 0,
+        "form": ["W" if item["won"] else ("D" if item.get("draw") else "L") for item in results[:5]],
+    }
+
+
+def head_to_head(
+    contexts: Iterable[MatchContext], player_id: int
+) -> list[dict[str, Any]]:
+    table: dict[int, dict[str, Any]] = {}
+    for context in contexts:
+        match = context.match
+        if not match.has_result or match.is_cancelled:
+            continue
+        opponent = context.opponent_of(player_id)
+        if opponent is None:
+            continue
+        entry = table.setdefault(
+            opponent.id,
+            {
+                "player": opponent,
+                "played": 0,
+                "wins": 0,
+                "losses": 0,
+                "last": "",
+            },
+        )
+        entry["played"] += 1
+        if match.winner_id == player_id:
+            entry["wins"] += 1
+        elif match.winner_id:
+            entry["losses"] += 1
+        day = (context.match.start_at or "")[:10]
+        if day > entry["last"]:
+            entry["last"] = day
+    return sorted(
+        table.values(),
+        key=lambda row: (-row["played"], row["player"].name),
+    )[:8]
+
+
+def event_status(
+    event: Event, contexts: list[MatchContext], as_of: str = ""
+) -> tuple[str, str]:
+    # The calendar date is authoritative. A stale/unplayed match row in an event
+    # that ended yesterday must not make the whole event look live.
+    if as_of:
+        if event.end_date and event.end_date < as_of:
+            return "Completed", "completed"
+        if event.start_date and event.start_date > as_of:
+            return "Upcoming", "upcoming"
+    if any(context.is_live for context in contexts):
+        return "Live", "live"
+    has_upcoming = any(context.is_upcoming for context in contexts)
+    has_finished = any(context.is_finished for context in contexts)
+    if has_upcoming and has_finished:
+        return "In progress", "live"
+    if has_upcoming:
+        return "Upcoming", "upcoming"
+    if contexts and all(
+        context.is_finished or context.is_cancelled or context.is_no_result
+        for context in contexts
+    ):
+        return "Completed", "completed"
+    if as_of:
+        if event.start_date and event.end_date and event.start_date <= as_of <= event.end_date:
+            return "In progress", "live"
+    return "Upcoming", "upcoming"
+
+
+def _event_rounds(
+    contexts: Iterable[MatchContext], rounds: dict[tuple[int, int], Any]
+) -> list[dict[str, Any]]:
+    grouped: dict[int, list[MatchContext]] = {}
+    for context in contexts:
+        grouped.setdefault(context.match.round, []).append(context)
+    result = []
+    for round_no in sorted(grouped):
+        matches = sorted(
+            grouped[round_no],
+            key=lambda ctx: (
+                ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
+                ctx.match.match_no,
+            ),
+        )
+        info = matches[0].round_info or rounds.get((matches[0].event.id, round_no))
+        result.append(
+            {
+                "round": round_no,
+                "name": info.display_name if info else f"Round {round_no}",
+                "info": info,
+                "matches": matches,
+            }
+        )
+    return result
+
+
+def _group_by_event(
+    contexts: Iterable[MatchContext], as_of: str
+) -> list[dict[str, Any]]:
+    grouped: dict[int, list[MatchContext]] = {}
+    for context in contexts:
+        grouped.setdefault(context.event.id, []).append(context)
+    groups = []
+    for event_id, matches in grouped.items():
+        event = matches[0].event
+        label, css_class = event_status(event, matches, as_of)
+        groups.append(
+            {
+                "event": event,
+                "status_label": label,
+                "status_class": css_class,
+                "rounds": _event_rounds(matches, {}),
+                "matches": sorted(
+                    matches,
+                    key=lambda ctx: ctx.start_dt
+                    or datetime.min.replace(tzinfo=timezone.utc),
+                ),
+            }
+        )
+    groups.sort(key=lambda group: (group["event"].start_date, group["event"].name))
+    return groups
+
+
+def _event_summary(
+    event: Event, contexts: list[MatchContext], as_of: str
+) -> dict[str, Any]:
+    label, css_class = event_status(event, contexts, as_of)
+    players = {
+        player.id: player
+        for context in contexts
+        for player in (context.player1, context.player2)
+        if player is not None and not player.is_placeholder
+    }
+    completed = label == "Completed"
+    return {
+        "event": event,
+        "status_label": label,
+        "status_class": css_class,
+        "match_count": len(contexts),
+        "finished_count": sum(1 for ctx in contexts if ctx.is_finished),
+        "no_result_count": sum(1 for ctx in contexts if ctx.is_no_result),
+        "upcoming_count": 0 if completed else sum(1 for ctx in contexts if ctx.is_upcoming),
+        "participants": len(players),
+    }
+
+
+def _rank_label(ranking: Ranking | None, counts: dict[int, int]) -> str:
+    if ranking is None or not ranking.position:
+        return ""
+    tied = counts.get(ranking.position, 0) > 1
+    return f"T{ranking.position}" if tied else f"#{ranking.position}"
+
+
+def _ranking_rows(
+    data: db.SiteData,
+    site_players: Iterable[Player],
+    ranking_counts: dict[int, int],
+) -> tuple[list[dict[str, Any]], str]:
+    """Published ranked players, ordered by rank then name.
+
+    ``data.rankings`` already holds one latest row per player.  Filtering to
+    published profiles keeps every row linkable and avoids surfacing a ranking
+    for a placeholder that has no page.
+    """
+    published = {player.id: player for player in site_players}
+    rows: list[dict[str, Any]] = []
+    capture_days: dict[str, int] = {}
+    for player_id, ranking in data.rankings.items():
+        if not ranking.position:
+            continue
+        player = published.get(player_id)
+        if player is None:
+            continue
+        rows.append(
+            {
+                "player": player,
+                "ranking": ranking,
+                "rank_label": _rank_label(ranking, ranking_counts),
+            }
+        )
+        if ranking.captured_on:
+            capture_days[ranking.captured_on] = (
+                capture_days.get(ranking.captured_on, 0) + 1
+            )
+    # A single late-captured row should not relabel the whole table; the most
+    # common capture day is the date most of the positions refer to.
+    captured_on = max(capture_days, key=capture_days.get) if capture_days else ""
+    rows.sort(
+        key=lambda row: (
+            row["ranking"].position or 9999,
+            row["player"].name.casefold(),
+        )
+    )
+    return rows, captured_on
+
+
+def _rankings_json_ld(
+    rows: list[dict[str, Any]], data: db.SiteData, base_url: str
+) -> dict[str, Any]:
+    url = _abs_url(base_url, "rankings.html")
+    return {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": f"World snooker rankings {data.season_label}",
+        "url": url,
+        "numberOfItems": len(rows),
+        "itemListOrder": "https://schema.org/ItemListOrderAscending",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": index,
+                "item": {
+                    "@type": "Person",
+                    "name": row["player"].name,
+                    "url": _abs_url(
+                        base_url, f"players/{row['player'].slug}.html"
+                    ),
+                    **(
+                        {"alternateName": row["player"].name_zh}
+                        if row["player"].name_zh
+                        else {}
+                    ),
+                },
+            }
+            for index, row in enumerate(rows, start=1)
+        ],
+    }
+
+
+def _google_calendar_url(feed_url: str) -> str:
+    return (
+        "https://calendar.google.com/calendar/render?cid="
+        + quote(feed_url, safe="")
+    )
+
+
+def _player_public(
+    player: Player,
+    ranking: Ranking | None,
+    contexts: list[MatchContext],
+    *,
+    as_of: str,
+    now: datetime | None = None,
+    ranking_counts: dict[int, int] | None = None,
+) -> dict[str, Any]:
+    cutoff = now
+    if cutoff is None and as_of:
+        try:
+            cutoff = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+            if cutoff.tzinfo is None:
+                cutoff = cutoff.replace(tzinfo=timezone.utc)
+        except ValueError:
+            cutoff = None
+    upcoming = sorted(
+        [
+            context for context in contexts
+            if (context.is_upcoming or context.is_live)
+            and (
+                cutoff is None
+                or context.start_dt is None
+                or (
+                    context.is_live
+                    and context.start_dt >= cutoff - timedelta(days=1)
+                )
+                or (
+                    context.is_upcoming
+                    and context.start_dt >= cutoff
+                )
+            )
+        ],
+        key=lambda ctx: ctx.start_dt
+        or datetime.max.replace(tzinfo=timezone.utc),
+    )
+    next_match = upcoming[0] if upcoming else None
+    opponent = None
+    if next_match is not None:
+        opponent = next_match.opponent_of(player.id)
+    event_ids = {context.event.id for context in contexts}
+    return {
+        "player": player,
+        "ranking": ranking,
+        "rank_label": _rank_label(ranking, ranking_counts or {}),
+        "next_match": next_match,
+        "next_opponent": opponent,
+        "event_count": len(event_ids),
+        "match_count": len(contexts),
+    }
+
+
+def _person_json_ld(
+    player: Player, ranking: Ranking | None, base_url: str
+) -> dict[str, Any]:
+    url = _abs_url(base_url, f"players/{player.slug}.html")
+    payload: dict[str, Any] = {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": player.name,
+        "url": url,
+        "jobTitle": "Professional snooker player",
+    }
+    if player.name_zh:
+        payload["alternateName"] = player.name_zh
+    if player.nationality:
+        payload["nationality"] = {"@type": "Country", "name": player.nationality}
+    if player.born:
+        payload["birthDate"] = player.born
+    if player.wikipedia_url or player.bio_page:
+        payload["sameAs"] = [
+            link for link in (player.wikipedia_url, player.bio_page) if link
+        ]
+    payload["memberOf"] = {
+        "@type": "SportsOrganization",
+        "name": "World Snooker Tour",
+    }
+    description = f"{player.name} is a professional snooker player"
+    if player.nationality:
+        description += f" from {player.nationality}"
+    if ranking is not None and ranking.position is not None:
+        description += f". Current world ranking: #{ranking.position}"
+    payload["description"] = description + "."
+    return payload
+
+
+def _sports_event_json_ld(
+    event: Event,
+    contexts: list[MatchContext],
+    participants: list[dict[str, Any]],
+    status_label: str,
+    base_url: str,
+) -> dict[str, Any]:
+    url = _abs_url(base_url, f"events/{event.slug}.html")
+    payload: dict[str, Any] = {
+        "@context": "https://schema.org",
+        "@type": "SportsEvent",
+        "name": event.name,
+        "url": url,
+        "sport": "Snooker",
+        "eventStatus": (
+            "https://schema.org/EventCancelled"
+            if status_label == "Cancelled"
+            else "https://schema.org/EventScheduled"
+        ),
+        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+        "organizer": {
+            "@type": "Organization",
+            "name": "snooker.org",
+            "url": SOURCE_URL,
+        },
+    }
+    if event.start_date:
+        payload["startDate"] = event.start_date
+    if event.end_date:
+        payload["endDate"] = event.end_date
+    if event.name_zh:
+        payload["alternateName"] = event.name_zh
+    location: dict[str, Any] = {"@type": "Place"}
+    if event.venue:
+        location["name"] = event.venue
+    address: dict[str, Any] = {"@type": "PostalAddress"}
+    if event.city:
+        address["addressLocality"] = event.city
+    if event.country:
+        address["addressCountry"] = event.country
+    if len(address) > 1:
+        location["address"] = address
+    if len(location) > 1:
+        payload["location"] = location
+    if participants:
+        payload["competitor"] = [
+            {
+                "@type": "Person",
+                "name": item["player"].name,
+                "url": _abs_url(
+                    base_url, f"players/{item['player'].slug}.html"
+                ),
+                **(
+                    {"alternateName": item["player"].name_zh}
+                    if item["player"].name_zh
+                    else {}
+                ),
+            }
+            for item in participants
+        ]
+    description_parts = [event.name]
+    if event.date_range:
+        description_parts.append(event.date_range)
+    if event.location:
+        description_parts.append(event.location)
+    if event.defending_champion and str(event.defending_champion) != "0":
+        description_parts.append(f"Defending champion: {event.defending_champion}")
+    payload["description"] = ". ".join(description_parts) + "."
+    return payload
+
+
+def _website_json_ld(data: db.SiteData, base_url: str) -> dict[str, Any]:
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": SITE_NAME,
+        "url": f"{base_url}/",
+        "description": (
+            "Snooker player pages, event pages and subscribable calendars "
+            f"for the {data.season_label} season."
+        ),
+        "inLanguage": "en",
+        "publisher": {
+            "@type": "Organization",
+            "name": SITE_NAME,
+            "url": f"{base_url}/",
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# Chinese display names (in-memory overlay only)
+# ---------------------------------------------------------------------------
+def _compact_cjk(value: str) -> tuple[str, ...]:
+    """``罗尼·奥沙利文`` -> also index ``罗尼奥沙利文``.
+
+    Mobile users rarely type the interpunct.  The compact variant is appended
+    to the haystack; the displayed name keeps the conventional punctuation.
+    """
+    compact = value.replace("·", "").replace("・", "").replace(" ", "")
+    return (compact,) if compact and compact != value else ()
+
+
+def _merge_aliases(*groups: Iterable[str]) -> tuple[str, ...]:
+    seen: set[str] = set()
+    merged: list[str] = []
+    for group in groups:
+        for item in group:
+            text = str(item or "").strip()
+            if text and text not in seen:
+                seen.add(text)
+                merged.append(text)
+    return tuple(merged)
+
+
+def _localise_player(player: Player) -> Player:
+    entry = zh_names.player_entry(player.name)
+    stored = (player.name_zh or "").strip()
+    # Curated data is the display authority; an explicit snapshot name remains
+    # searchable and is used whenever the curated table has no entry.
+    name_zh = entry.name_zh if entry is not None else stored
+    aliases: list[str] = []
+    if entry is not None:
+        aliases.extend(entry.aliases)
+    if stored and stored != name_zh:
+        aliases.append(stored)
+    aliases.extend(_compact_cjk(name_zh))
+    for alias in tuple(aliases):
+        aliases.extend(_compact_cjk(alias))
+    return replace(
+        player,
+        name_zh=name_zh,
+        search_aliases=_merge_aliases(aliases),
+    )
+
+
+def _localise_event(event: Event) -> Event:
+    entry = zh_names.event_entry(event.name)
+    stored = (event.name_zh or "").strip()
+    name_zh = entry.name_zh if entry is not None else stored
+    aliases: list[str] = []
+    if entry is not None:
+        aliases.extend(entry.aliases)
+    if stored and stored != name_zh:
+        aliases.append(stored)
+    aliases.extend(_compact_cjk(name_zh))
+    for alias in tuple(aliases):
+        aliases.extend(_compact_cjk(alias))
+    return replace(
+        event,
+        name_zh=name_zh,
+        search_aliases=_merge_aliases(aliases),
+    )
+
+
+def _localise_site_data(data: db.SiteData) -> db.SiteData:
+    """Copy curated Chinese names/aliases onto in-memory model objects.
+
+    SQLite, slugs, ICS titles and all English text stay untouched.  Contexts are
+    rebuilt so the same localised Player/Event object is seen by the index,
+    player pages, event pages and JSON-LD.
+    """
+    players = {player.id: _localise_player(player) for player in data.players}
+    events = {event.id: _localise_event(event) for event in data.events}
+
+    def localise_context(context: MatchContext) -> MatchContext:
+        return replace(
+            context,
+            event=events.get(context.event.id, context.event),
+            player1=(
+                players.get(context.player1.id, context.player1)
+                if context.player1 is not None
+                else None
+            ),
+            player2=(
+                players.get(context.player2.id, context.player2)
+                if context.player2 is not None
+                else None
+            ),
+        )
+
+    return replace(
+        data,
+        players=list(players.values()),
+        events=list(events.values()),
+        contexts=[localise_context(context) for context in data.contexts],
+        cancelled_contexts=[
+            localise_context(context) for context in data.cancelled_contexts
+        ],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Home-page schedule in Beijing time (Tonight / This week)
+# ---------------------------------------------------------------------------
+def _beijing_start(context: MatchContext) -> datetime | None:
+    start = context.start_dt
+    if start is None:
+        return None
+    return start.astimezone(BEIJING_TZ)
+
+
+def _schedule_entry(context: MatchContext) -> dict[str, Any]:
+    """Project one match into the display fields used by the home page.
+
+    Times are converted once, in the build, so the template never depends on
+    the visitor's device time zone (the rest of the site is client-zone based;
+    this block is explicitly Beijing time).
+    """
+    local = _beijing_start(context)
+    assert local is not None  # callers only pass contexts with a start time
+    round_name = context.round_name
+    status_en = context.match.status_text
+    return {
+        "start_at": context.start_at,
+        "time": local.strftime("%H:%M"),
+        "date": local.date().isoformat(),
+        "player1": context.player1,
+        "player2": context.player2,
+        "player1_name": context.player1_name,
+        "player2_name": context.player2_name,
+        "event": context.event,
+        "round_en": round_name,
+        "round_zh": round_name_zh(round_name),
+        "status_en": status_en,
+        "status_zh": status_zh(status_en),
+        "is_live": context.is_live,
+    }
+
+
+def _day_label(day: Any, offset: int) -> dict[str, str]:
+    relative_en = {0: "Today", 1: "Tomorrow"}.get(offset, "")
+    relative_zh = {0: "今天", 1: "明天"}.get(offset, "")
+    return {
+        "date": day.isoformat(),
+        "weekday_en": _WEEKDAYS_EN[day.weekday()],
+        "weekday_zh": _WEEKDAYS_ZH[day.weekday()],
+        "label_en": f"{day.day} {_MONTHS_EN[day.month - 1]}",
+        "label_zh": f"{day.month}月{day.day}日",
+        "relative_en": relative_en,
+        "relative_zh": relative_zh,
+    }
+
+
+def _calendar_data(contexts: Iterable[MatchContext], now: datetime) -> dict[str, Any]:
+    days: dict[str, list[dict[str, Any]]] = {}
+    undated: list[dict[str, Any]] = []
+    for ctx in sorted(contexts, key=lambda row: (
+        row.start_dt or datetime.max.replace(tzinfo=timezone.utc), row.uid
+    )):
+        local = _beijing_start(ctx)
+        players = []
+        for player, label in ((ctx.player1, ctx.player1_name), (ctx.player2, ctx.player2_name)):
+            chinese = player.name_zh if player else ""
+            players.append([label, chinese or ("待定" if label == "TBD" else label)])
+        match = {
+            "time": local.strftime("%H:%M") if local else "",
+            "event": [ctx.event.name, ctx.event.name_zh or ctx.event.name],
+            "slug": ctx.event.slug,
+            "players": players,
+            "round": [ctx.round_name, round_name_zh(ctx.round_name)],
+            "status": [ctx.match.status_text, status_zh(ctx.match.status_text)],
+            "score": ctx.display_score,
+        }
+        if local:
+            days.setdefault(local.date().isoformat(), []).append(match)
+        else:
+            undated.append(match)
+    return {"today": now.astimezone(BEIJING_TZ).date().isoformat(), "days": days, "undated": undated}
+
+
+def home_schedule(
+    contexts: Iterable[MatchContext],
+    now: datetime,
+    *,
+    limit: int = SCHEDULE_LIMIT,
+) -> dict[str, Any]:
+    """Build the Beijing-time "Tonight / This week" projection.
+
+    ``now`` is the build instant.  Only matches that are upcoming or live and
+    start at or after ``now`` are eligible, so stale ``status=0`` rows from
+    finished events cannot leak into the block.
+
+    Tonight is the half-open window ``[today 18:00, tomorrow 06:00)`` Beijing
+    time.  Week days are the next seven natural Beijing dates, each a half-open
+    ``[00:00, 24:00)`` window.  Both lists are sorted by start time and capped
+    at ``limit`` entries.
+    """
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    now = now.astimezone(timezone.utc)
+
+    eligible = sorted(
+        (
+            context
+            for context in contexts
+            if (context.is_live or context.is_upcoming)
+            and context.start_dt is not None
+            and context.start_dt >= now
+        ),
+        key=lambda context: (context.start_dt, context.uid),
+    )
+
+    today = now.astimezone(BEIJING_TZ).date()
+    tonight_start = datetime(
+        today.year, today.month, today.day, TONIGHT_START_HOUR, tzinfo=BEIJING_TZ
+    )
+    tomorrow = today + timedelta(days=1)
+    tonight_end = datetime(
+        tomorrow.year, tomorrow.month, tomorrow.day, TONIGHT_END_HOUR,
+        tzinfo=BEIJING_TZ,
+    )
+    tonight = [
+        _schedule_entry(context)
+        for context in eligible
+        if tonight_start <= context.start_dt.astimezone(BEIJING_TZ) < tonight_end
+    ][:limit]
+
+    week_days: list[dict[str, Any]] = []
+    for offset in range(WEEK_DAY_COUNT):
+        day = today + timedelta(days=offset)
+        day_start = datetime(day.year, day.month, day.day, tzinfo=BEIJING_TZ)
+        day_end = day_start + timedelta(days=1)
+        matches = [
+            _schedule_entry(context)
+            for context in eligible
+            if day_start <= context.start_dt.astimezone(BEIJING_TZ) < day_end
+        ][:limit]
+        week_days.append({**_day_label(day, offset), "matches": matches})
+
+    return {
+        "tonight": tonight,
+        "week_days": week_days,
+        "has_week_matches": any(day["matches"] for day in week_days),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Build
+# ---------------------------------------------------------------------------
+def _site_meta(data: db.SiteData, base_url: str) -> dict[str, Any]:
+    last = data.meta.get("last_ingest_at", "")
+    if not last and data.contexts:
+        last = max(
+            (context.match.last_modified for context in data.contexts),
+            default="",
+        )
+    snapshot_date = data.meta.get("as_of", "")
+    stale = False
+    age_hours = 0.0
+    reference = snapshot_date or last
+    if reference:
+        try:
+            parsed = datetime.fromisoformat(reference.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            age_hours = max(0.0, (datetime.now(timezone.utc) - parsed).total_seconds() / 3600)
+            stale = age_hours > 36
+        except ValueError:
+            stale = False
+    return {
+        "name": SITE_NAME,
+        "version": SITE_VERSION,
+        "base_url": base_url,
+        "webcal_base": webcal_base(base_url),
+        "source_url": SOURCE_URL,
+        "season_label": data.season_label,
+        "data_updated": last,
+        "data_updated_human": human_datetime(last) if last else "never",
+        "data_stale": stale,
+        "data_age_hours": int(age_hours),
+        "data_snapshot_human": human_datetime(snapshot_date) if snapshot_date else (
+            human_datetime(last) if last else "never"
+        ),
+        "description": (
+            "Player pages, event pages and "
+            "subscribable ICS calendars."
+        ),
+    }
+
+
+def _sitemap(
+    data: db.SiteData,
+    base_url: str,
+    players: list[Player] | None = None,
+    events: list[Event] | None = None,
+) -> str:
+    lastmod = (
+        data.meta.get("as_of", "")
+        or data.meta.get("last_ingest_at", "")[:10]
+    )
+    if players is None:
+        players = [player for player in data.players if not player.is_placeholder]
+    paths = ["", "rankings.html"]
+    paths.extend(f"players/{player.slug}.html" for player in players)
+    paths.extend(f"events/{event.slug}.html" for event in (events if events is not None else data.events))
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for path in paths:
+        loc = xml_escape(_abs_url(base_url, path))
+        lines.append("  <url>")
+        lines.append(f"    <loc>{loc}</loc>")
+        if lastmod:
+            lines.append(f"    <lastmod>{xml_escape(lastmod)}</lastmod>")
+        lines.append("  </url>")
+    lines.append("</urlset>")
+    return "\n".join(lines) + "\n"
+
+
+def _robots(base_url: str) -> str:
+    return (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "\n"
+        f"Sitemap: {_abs_url(base_url, 'sitemap.xml')}\n"
+    )
+
+
+def build_site(
+    db_path: str | Path,
+    out_dir: str | Path,
+    *,
+    base_url: str | None = None,
+    sitemap: bool = True,
+    frontend: str | None = None,
+) -> BuildResult:
+    started = time.perf_counter()
+    base = normalize_base_url(base_url)
+    frontend = frontend or os.environ.get("SNOOKER_ALMANAC_FRONTEND") or "classic"
+    if frontend not in FRONTENDS:
+        raise BuildError(f"unknown frontend {frontend!r}; choose one of {', '.join(FRONTENDS)}")
+    conn = db.open_db(db_path, must_exist=True)
+    try:
+        data = db.load_site_data(conn)
+    finally:
+        conn.close()
+
+    # Display/search overlay only: no database write and no change to English
+    # page titles, slugs, UIDs or ICS text.
+    data = _localise_site_data(data)
+
+    out = Path(out_dir)
+    _prepare_out_dir(out)
+    _clean_generated(out)
+    use_new_frontend = frontend == "new"
+    env = _environment(_FRONTEND_V2 / "templates") if use_new_frontend else _environment()
+    site = _site_meta(data, base)
+    if use_new_frontend:
+        def calendar_links(path: str) -> dict[str, str]:
+            url = _abs_url(base, path)
+            return {
+                "url": url,
+                "apple": _abs_url(site["webcal_base"], path),
+                "google": _google_calendar_url(url),
+            }
+
+        env.globals.update(
+            calendar_links=calendar_links,
+            player_feed_path=ics.player_feed_path,
+            event_feed_path=ics.event_feed_path,
+        )
+    build_now = datetime.now(timezone.utc)
+    ranking_counts: dict[int, int] = {}
+    for ranking in data.rankings.values():
+        if ranking.position:
+            ranking_counts[ranking.position] = ranking_counts.get(ranking.position, 0) + 1
+    as_of = data.meta.get("as_of", "")
+    site["snapshot_date"] = as_of
+    source_generated_at = data.meta.get("source_generated_at", "")
+    site["snapshot_updated_at"] = (
+        iso_utc(source_generated_at) if "T" in source_generated_at else ""
+    )
+    contexts_by_event: dict[int, list[MatchContext]] = {}
+    for context in data.contexts:
+        contexts_by_event.setdefault(context.event.id, []).append(context)
+    # Upstream's "TBD"/"Player 123" rows stay usable for match labels but do
+    # not get pages, feeds, counts or sitemap entries.
+    # Keep ranked profiles even with no match yet, but avoid publishing
+    # unranked, match-less duplicates created by qualifier name collisions.
+    active_player_ids = {
+        context.player1.id for context in data.contexts if context.player1 is not None
+    } | {
+        context.player2.id for context in data.contexts if context.player2 is not None
+    }
+    site_players = [
+        player
+        for player in data.players
+        if not player.is_placeholder
+        and (player.id in active_player_ids or player.id in data.rankings)
+    ]
+
+    pages = 0
+    ics_files = 0
+    ranking_rows, rankings_captured_on = _ranking_rows(
+        data, site_players, ranking_counts
+    )
+
+    # ---- index ---------------------------------------------------------
+    event_summaries = [
+        _event_summary(event, contexts_by_event.get(event.id, []), as_of)
+        for event in data.events
+    ]
+    # The redesigned calendar groups all events relative to today's date.
+    event_sort_date = build_now.astimezone(BEIJING_TZ).date().isoformat() if use_new_frontend else as_of
+    current_events: list[dict[str, Any]] = []
+    past_events: list[dict[str, Any]] = []
+    future_events: list[dict[str, Any]] = []
+    undated_events: list[dict[str, Any]] = []
+    for item in event_summaries:
+        event = item["event"]
+        start = event.start_date or ""
+        end = event.end_date or start
+        if event_sort_date and start and end and start <= event_sort_date <= end:
+            current_events.append(item)
+        elif event_sort_date and end and end < event_sort_date:
+            past_events.append(item)
+        elif use_new_frontend and not start:
+            undated_events.append(item)
+        else:
+            future_events.append(item)
+    current_events.sort(
+        key=lambda item: (
+            (item["event"].end_date or item["event"].start_date)
+            if use_new_frontend else item["event"].start_date,
+            item["event"].name,
+        )
+    )
+    past_events.sort(
+        key=lambda item: (
+            item["event"].end_date or item["event"].start_date,
+            item["event"].start_date,
+            item["event"].name,
+        ),
+        reverse=True,
+    )
+    future_events.sort(
+        key=lambda item: (item["event"].start_date, item["event"].name)
+    )
+    undated_events.sort(key=lambda item: item["event"].name)
+    event_summaries = current_events + future_events + past_events + undated_events
+    player_summaries = []
+    for player in site_players:
+        player_contexts = [
+            context for context in data.contexts if context.has_player(player.id)
+        ]
+        player_summaries.append(
+            _player_public(
+                player,
+                data.rankings.get(player.id),
+                player_contexts,
+                as_of=as_of,
+                now=build_now,
+                ranking_counts=ranking_counts,
+            )
+        )
+    player_summaries.sort(
+        key=lambda item: (
+            item["ranking"].position if item["ranking"] and item["ranking"].position else 9999,
+            item["player"].name,
+        )
+    )
+    current_event_ids = {
+        event.id
+        for event in data.events
+        if not (as_of and event.end_date and event.end_date < as_of)
+    }
+    as_of_dt = build_now
+    live = sorted(
+        [
+            context for context in data.contexts
+            if context.is_live
+            and context.event.id in current_event_ids
+            and (as_of_dt is None or context.start_dt is None or context.start_dt >= as_of_dt - timedelta(days=1))
+        ],
+        key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
+    )
+    # Filter before slicing: stale status=0 rows from old events used to
+    # occupy the first slots and hide every real upcoming match.
+    upcoming = sorted(
+        [
+            context for context in data.contexts
+            if context.is_upcoming
+            and context.event.id in current_event_ids
+            and (as_of_dt is None or (context.start_dt is not None and context.start_dt >= as_of_dt))
+        ],
+        key=lambda ctx: ctx.start_dt or datetime.max.replace(tzinfo=timezone.utc),
+    )
+    on_table = live[:4] + upcoming[:8]
+    recent = sorted(
+        [context for context in data.contexts if context.is_finished and context.match.has_result],
+        key=lambda ctx: ctx.start_dt or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True,
+    )[:8]
+    schedule = home_schedule(data.contexts, build_now)
+    index_page = {
+        "title": f"{SITE_NAME} · Snooker schedules, draws and calendars",
+        "description": (
+            f"Player pages, event draws and subscribable ICS calendars for "
+            f"the {data.season_label} snooker season. Data source: snooker.org."
+        ),
+        "canonical": f"{base}/",
+        "og_type": "website",
+    }
+    _atomic_write(
+        out / "index.html",
+        env.get_template("index.html").render(
+            site=site,
+            page=index_page,
+            json_ld=_json_ld(_website_json_ld(data, base)),
+            root="",
+            counts={
+                "players": len(site_players),
+                "events": len(data.events),
+                "matches": len(data.contexts),
+                "ranked": len(ranking_rows),
+            },
+            players=player_summaries,
+            active_players=[item for item in player_summaries if item["match_count"] > 0],
+            events=event_summaries,
+            on_table=on_table,
+            live_matches=live,
+            upcoming_matches=upcoming,
+            recent=recent,
+            tonight_matches=schedule["tonight"],
+            week_days=schedule["week_days"],
+            has_week_matches=schedule["has_week_matches"],
+            rankings_captured_on=rankings_captured_on,
+        ),
+    )
+    pages += 1
+
+    if use_new_frontend:
+        _atomic_write(
+            out / "calendar.html",
+            env.get_template("calendar.html").render(
+                site=site,
+                page={
+                    "title": f"Match calendar · {SITE_NAME}",
+                    "description": "Browse all matches in the snooker season snapshot by day.",
+                    "canonical": _abs_url(base, "calendar.html"),
+                    "og_type": "website",
+                    "robots": "noindex,follow",
+                },
+                root="",
+                calendar=_calendar_data(data.contexts, build_now),
+            ),
+        )
+        pages += 1
+    elif (out / "calendar.html").exists():
+        (out / "calendar.html").unlink()
+
+    # ---- rankings ------------------------------------------------------
+    rankings_page = {
+        "title": f"World rankings · {SITE_NAME}",
+        "description": (
+            f"World snooker rankings for the {data.season_label} season: "
+            f"{len(ranking_rows)} ranked players with links to schedules, "
+            "results and calendar feeds."
+        ),
+        "canonical": _abs_url(base, "rankings.html"),
+        "og_type": "website",
+    }
+    _atomic_write(
+        out / "rankings.html",
+        env.get_template("rankings.html").render(
+            site=site,
+            page=rankings_page,
+            json_ld=_json_ld(_rankings_json_ld(ranking_rows, data, base)),
+            root="",
+            rankings=ranking_rows,
+            captured_on=rankings_captured_on,
+            feed_player_ids=active_player_ids,
+        ),
+    )
+    pages += 1
+
+    not_found_page = {
+        "title": f"Page not found · {SITE_NAME}",
+        "description": f"This page is not in the {SITE_NAME} snapshot.",
+        "canonical": f"{base}/404.html",
+        "og_type": "website",
+        "robots": "noindex,follow",
+    }
+    _atomic_write(
+        out / "404.html",
+        env.get_template("404.html").render(
+            site=site,
+            page=not_found_page,
+            json_ld="",
+            root="",
+        ),
+    )
+    pages += 1
+
+    # ---- player pages + feeds -----------------------------------------
+    for player in site_players:
+        player_contexts = [
+            context for context in data.contexts if context.has_player(player.id)
+        ]
+        ranking = data.rankings.get(player.id)
+        player_cutoff = build_now
+        upcoming_matches = sorted(
+            [
+                ctx for ctx in player_contexts
+                if (ctx.is_upcoming or ctx.is_live)
+                and (
+                    player_cutoff is None
+                    or ctx.start_dt is None
+                    or (
+                        ctx.is_live
+                        and ctx.start_dt >= player_cutoff - timedelta(days=1)
+                    )
+                    or (
+                        ctx.is_upcoming
+                        and ctx.start_dt >= player_cutoff
+                    )
+                )
+            ],
+            key=lambda ctx: ctx.start_dt
+            or datetime.max.replace(tzinfo=timezone.utc),
+        )
+        recent_matches = sorted(
+            [ctx for ctx in player_contexts if ctx.is_finished and ctx.match.has_result],
+            key=lambda ctx: ctx.start_dt
+            or datetime.min.replace(tzinfo=timezone.utc),
+            reverse=True,
+        )[:6]
+        schedule = _group_by_event(player_contexts, as_of)
+        # Event status must consider the whole event, not just this player's
+        # slice: a player knocked out of a still-running event must not see
+        # "Completed" next to it on their page.
+        for group in schedule:
+            group_label, group_class = event_status(
+                group["event"],
+                contexts_by_event.get(group["event"].id, []),
+                as_of,
+            )
+            group["status_label"] = group_label
+            group["status_class"] = group_class
+        player_events = [
+            _event_summary(group["event"], contexts_by_event.get(group["event"].id, []), as_of)
+            for group in schedule
+        ]
+        canonical = _abs_url(base, f"players/{player.slug}.html")
+        feed_path = ics.player_feed_path(player.slug)
+        feed_url = _abs_url(base, feed_path)
+        page = {
+            "title": f"{player.name} · Snooker schedule and results · {SITE_NAME}",
+            "description": (
+                f"{player.name} snooker matches, results and calendar for the "
+                f"{data.season_label} season."
+                + (
+                    f" Current world ranking: #{ranking.position}."
+                    if ranking and ranking.position
+                    else ""
+                )
+                + (
+                    f" 中文名：{player.name_zh}。"
+                    if player.name_zh
+                    else ""
+                )
+            ),
+            "canonical": canonical,
+            "og_type": "profile",
+            "robots": None if player_contexts else "noindex,follow",
+        }
+        _atomic_write(
+            out / "players" / f"{player.slug}.html",
+            env.get_template("player.html").render(
+                site=site,
+                page=page,
+                json_ld=_json_ld(_person_json_ld(player, ranking, base)),
+                root="../",
+                player=player,
+                ranking=ranking,
+                rank_label=_rank_label(ranking, ranking_counts),
+                stats=player_stats(player_contexts, player.id),
+                next_match=upcoming_matches[0] if upcoming_matches else None,
+                upcoming=upcoming_matches[:6],
+                recent=recent_matches,
+                schedule=schedule,
+                events=player_events,
+                h2h=head_to_head(player_contexts, player.id),
+                feed_path=feed_path,
+                feed_url=feed_url,
+                feed_webcal=_abs_url(site["webcal_base"], feed_path),
+                google_calendar_url=_google_calendar_url(feed_url),
+            ),
+        )
+        pages += 1
+        if player_contexts:
+            feed = ics.build_player_feed(
+                player,
+                player_contexts,
+                season_label=data.season_label,
+                base_url=base,
+                cancelled=[
+                    ctx for ctx in data.cancelled_contexts
+                    if ctx.has_player(player.id)
+                    and ctx.match.player1_id != ctx.match.player2_id
+                ],
+            )
+            _atomic_write(out / ics.player_feed_path(player.slug), feed)
+            ics_files += 1
+
+    # ---- event pages + feeds ------------------------------------------
+    for event in data.events:
+        event_contexts = contexts_by_event.get(event.id, [])
+        label, css_class = event_status(event, event_contexts, as_of)
+        rounds = _event_rounds(event_contexts, data.rounds)
+        participant_map = {
+            player.id: player
+            for context in event_contexts
+            for player in (context.player1, context.player2)
+            if player is not None and not player.is_placeholder
+        }
+        participants = [
+            {
+                "player": player,
+                "ranking": data.rankings.get(player.id),
+                "rank_label": _rank_label(data.rankings.get(player.id), ranking_counts),
+            }
+            for player in sorted(participant_map.values(), key=lambda p: p.name)
+        ]
+        canonical = _abs_url(base, f"events/{event.slug}.html")
+        feed_path = ics.event_feed_path(event.slug)
+        feed_url = _abs_url(base, feed_path)
+        page = {
+            "title": f"{event.name} · Draw, results and calendar · {SITE_NAME}",
+            "description": (
+                f"{event.name} snooker draw, results and ICS calendar. "
+                f"{event.date_range}"
+                + (f" at {event.location}." if event.location else ".")
+                + (f" 中文名：{event.name_zh}。" if event.name_zh else "")
+            ),
+            "canonical": canonical,
+            "og_type": "website",
+            "robots": None if event_contexts else "noindex,follow",
+        }
+        _atomic_write(
+            out / "events" / f"{event.slug}.html",
+            env.get_template("event.html").render(
+                site=site,
+                page=page,
+                json_ld=_json_ld(
+                    _sports_event_json_ld(
+                        event, event_contexts, participants, label, base
+                    )
+                ),
+                root="../",
+                event=event,
+                status_label=label,
+                status_class=css_class,
+                rounds=rounds,
+                participants=participants,
+                match_count=len(event_contexts),
+                finished_count=sum(1 for ctx in event_contexts if ctx.is_finished),
+                no_result_count=sum(1 for ctx in event_contexts if ctx.is_no_result),
+                live_count=sum(1 for ctx in event_contexts if ctx.is_live),
+                upcoming_count=sum(1 for ctx in event_contexts if ctx.is_upcoming),
+                feed_path=feed_path,
+                feed_url=feed_url,
+                feed_webcal=_abs_url(site["webcal_base"], feed_path),
+                google_calendar_url=_google_calendar_url(feed_url),
+            ),
+        )
+        pages += 1
+        if event_contexts:
+            feed = ics.build_event_feed(
+                event,
+                event_contexts,
+                base_url=base,
+                cancelled=[
+                    ctx for ctx in data.cancelled_contexts
+                    if ctx.event.id == event.id
+                    and ctx.match.player1_id != ctx.match.player2_id
+                ],
+            )
+            _atomic_write(out / ics.event_feed_path(event.slug), feed)
+            ics_files += 1
+
+    # ---- static assets / sitemap / robots ------------------------------
+    _copy_assets(out)
+    if use_new_frontend:
+        _copy_assets(out, _FRONTEND_V2 / "assets")
+    if sitemap:
+        # Thin, match-less player pages stay reachable from the index but are
+        # not advertised to search engines.
+        active_players = [
+            player for player in site_players
+            if any(context.has_player(player.id) for context in data.contexts)
+            or player.id in data.rankings
+        ]
+        _sitemap_data = data
+        # Empty event pages are useful but thin; keep them out of the sitemap.
+        _atomic_write(
+            out / "sitemap.xml",
+            _sitemap(
+                _sitemap_data,
+                base,
+                active_players,
+                events=[event for event in data.events if contexts_by_event.get(event.id)],
+            ),
+        )
+    _atomic_write(out / "robots.txt", _robots(base))
+
+    health = {
+        "ok": True,
+        "site": "snooker-almanac",
+        "version": SITE_VERSION,
+        "base_url": base,
+        "as_of": data.meta.get("as_of", ""),
+        "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "players": len(site_players),
+        "events": len(data.events),
+        "matches": len(data.contexts),
+        "rankings": len(ranking_rows),
+        "ics": ics_files,
+        "pages": pages,
+    }
+    _atomic_write(out / "health.json", json.dumps(health, ensure_ascii=False, indent=2) + "\n")
+
+    files = sum(1 for path in out.rglob("*") if path.is_file())
+    elapsed = time.perf_counter() - started
+    return BuildResult(
+        out_dir=out,
+        players=len(site_players),
+        events=len(data.events),
+        matches=len(data.contexts),
+        ics_files=ics_files,
+        files=files,
+        elapsed_seconds=elapsed,
+        base_url=base,
+    )
+
+
+__all__ = [
+    "BUILD_MARKER",
+    "BuildError",
+    "BuildResult",
+    "DEFAULT_BASE_URL",
+    "SITE_NAME",
+    "SITE_VERSION",
+    "build_site",
+    "event_status",
+    "head_to_head",
+    "normalize_base_url",
+    "player_stats",
+    "webcal_base",
+]

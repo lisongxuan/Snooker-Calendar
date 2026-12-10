@@ -1,15 +1,24 @@
-# ---- 运行时产物 / 缓存 ----
+# Local Python environments and test outputs
+.venv/
+.venv-*/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Generated site releases and local data
+data/
+cache/
+dist/
+dist-*/
+build/
 *.tmp*
 *.ics
+!tests/fixtures/**/*.ics
 
-# ---- 本机配置（含数据库口令，不进 repo）----
-# 以前用 *.txt 一刀切，会把 requirements.txt / requirements.lock 也忽略掉，
-# 导致依赖无法入库（07b P1-10 / N-14）；这里改成显式忽略 config.txt。
+# Local configuration and machine-specific files
 config.txt
-
-# ---- 本机产物：不进 repo ----
-deploy/
 AGENTS.md
+.DS_Store

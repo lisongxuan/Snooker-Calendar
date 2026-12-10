@@ -1,0 +1,14 @@
+[Unit]
+Description=Build Snooker Almanac static site from an offline snapshot
+After=network.target
+
+[Service]
+Type=oneshot
+User=snooker
+Group=snooker
+WorkingDirectory=/srv/snooker-almanac
+Environment=ALMANAC_DB=/srv/snooker-almanac/data/site.db
+Environment=ALMANAC_OUT=/var/www/snookeralmanac/next
+Environment=ALMANAC_BASE_URL=https://snookeralmanac.arkady14.site
+ExecStart=/srv/snooker-almanac/.venv/bin/python -m almanac.cli build --db ${ALMANAC_DB} --out ${ALMANAC_OUT} --base-url ${ALMANAC_BASE_URL}
+ExecStartPost=/bin/sh -c 'ln -sfn /var/www/snookeralmanac/next /var/www/snookeralmanac/current.new && mv -Tf /var/www/snookeralmanac/current.new /var/www/snookeralmanac/current'
