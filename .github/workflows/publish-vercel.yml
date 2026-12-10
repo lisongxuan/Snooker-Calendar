@@ -1,0 +1,87 @@
+name: publish-vercel
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview or production"
+        required: true
+        default: preview
+        type: choice
+        options: [preview, production]
+  schedule:
+    # GitHub cron is UTC. China has no DST:
+    # 08:30 / 19:00 / 02:00 Asia/Shanghai
+    - cron: "30 0 * * *"    # 08:30 CST
+    - cron: "0 11 * * *"    # 19:00 CST
+    - cron: "0 18 * * *"    # 02:00 CST (next calendar day in CST)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-vercel
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_SCOPE: ${{ secrets.VERCEL_SCOPE || vars.VERCEL_SCOPE }}
+      VERCEL_PROJECT: ${{ secrets.VERCEL_PROJECT || vars.VERCEL_PROJECT }}
+      PUBLIC_BASE: https://snookercalendar.arkady14.site
+      LEGACY_API: https://snookerapis.arkady14.fun
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Import latest production snapshot
+        run: |
+          python -m almanac.cli import-production \
+            --base-url "$LEGACY_API" \
+            --ics-dir /tmp/prod-ics --refresh \
+            --out /tmp/production_snapshot.json \
+            --db /tmp/prod.db
+
+      - name: Validate snapshot
+        run: |
+          python -m almanac.cli doctor --db /tmp/prod.db
+          python - <<'PY'
+          import json
+          d = json.load(open('/tmp/production_snapshot.json', encoding='utf-8'))
+          assert d['matches'], 'no matches'
+          print('snapshot', d.get('as_of'), len(d['players']), len(d['events']), len(d['matches']))
+          PY
+
+      - name: Build static site
+        run: |
+          python -m almanac.cli build --frontend new \
+            --db /tmp/prod.db --out dist --base-url "$PUBLIC_BASE"
+          cp deploy/vercel.json dist/vercel.json
+          test -f dist/index.html
+          test -f dist/health.json
+          test -n "$(find dist/ics -name '*.ics' | head -1)"
+
+      - name: Publish to Vercel
+        env:
+          MODE: ${{ github.event.inputs.mode || 'production' }}
+        run: |
+          set -euo pipefail
+          : "${VERCEL_TOKEN:?missing VERCEL_TOKEN secret}"
+          : "${VERCEL_SCOPE:?missing VERCEL_SCOPE secret}"
+          : "${VERCEL_PROJECT:?missing VERCEL_PROJECT secret}"
+          npm install --global vercel@latest
+          cd dist
+          vercel link --yes --project "$VERCEL_PROJECT" --scope "$VERCEL_SCOPE" --token "$VERCEL_TOKEN"
+          if [ "$MODE" = "production" ]; then
+            vercel deploy . --prod --yes --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"
+          else
+            vercel deploy . --yes --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"
+          fi

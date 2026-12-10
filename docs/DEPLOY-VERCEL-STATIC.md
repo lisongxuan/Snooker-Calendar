@@ -1,0 +1,76 @@
+# Static publishing to Vercel via GitHub Actions (no ICP)
+
+This is the C deployment model: the legacy API/data stay on the mainland
+server; **GitHub Actions** is the publisher because it can reach both the
+public legacy API and Vercel. Vercel serves only static files at request time.
+
+```text
+old API / snapshot
+       │  (GitHub Actions pulls; no server -> Vercel network needed)
+       ▼
+GitHub Actions: import -> build -> vercel deploy
+       │
+       ▼
+https://snookercalendar.arkady14.site
+```
+
+The server never calls Vercel. The Vercel token lives in **GitHub Secrets**,
+not on the server.
+
+## Required GitHub repository settings
+
+`Settings -> Secrets and variables -> Actions`:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `VERCEL_TOKEN` | Secret | Vercel access token, scoped to the team |
+| `VERCEL_SCOPE` | Secret or Variable | team slug (or personal username) |
+| `VERCEL_PROJECT` | Secret or Variable | Vercel project slug |
+
+The workflow uses `secrets.VERCEL_*`; if you prefer repository variables,
+change the workflow `env:` lines to `${{ vars.VERCEL_... }}`.
+
+Vercel project:
+
+- reuse the existing `.site` project;
+- disconnect Git auto-deploy if you want Actions to be the only publisher;
+- Deployment Protection: Preview must be public for calendar clients;
+- Framework Preset: Other; no Vercel build is required.
+
+## Workflow
+
+`.github/workflows/publish-vercel.yml`
+
+- Manual run: `workflow_dispatch`, default **preview**;
+- Scheduled: **08:30 / 19:00 / 02:00 Asia/Shanghai**, production; GitHub cron
+  uses UTC (`30 0`, `0 11`, `0 18`), and China has no DST;
+- Pulls the latest snapshot via `almanac import-production` from
+  `https://snookerapis.arkady14.fun`;
+- Builds with `--frontend new --base-url https://snookercalendar.arkady14.site`;
+- Copies `deploy/vercel.json` into `dist/`;
+- Deploys `dist/` with Vercel CLI.
+
+Manual preview:
+
+```text
+GitHub -> Actions -> publish-vercel -> Run workflow -> mode=preview
+```
+
+Production after the preview passes:
+
+```text
+Run workflow -> mode=production
+```
+
+The scheduled run also uses production. The previous Vercel deployment remains
+available for rollback.
+
+## Failure modes
+
+- If GitHub's runner cannot reach `snookerapis.arkady14.fun`, the import step
+  fails; no Vercel deployment happens. Use a GitHub Release artifact produced by
+  the server as a fallback.
+- If `VERCEL_TOKEN`/scope/project is missing or wrong, the deploy step fails;
+  the previous deployment remains live.
+- Vercel has no mainland PoP; this model does not fix mainland latency or
+  blocking. It only removes the server-to-Vercel network dependency.
