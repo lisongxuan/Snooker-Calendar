@@ -10,11 +10,10 @@ on:
         type: choice
         options: [preview, production]
   schedule:
-    # GitHub cron is UTC. China has no DST:
-    # 08:30 / 19:00 / 02:00 Asia/Shanghai
-    - cron: "30 0 * * *"    # 08:30 CST
-    - cron: "0 11 * * *"    # 19:00 CST
-    - cron: "0 18 * * *"    # 02:00 CST (next calendar day in CST)
+    # Times are in UTC. Avoid the start of the hour to reduce scheduler delays.
+    - cron: "30 0 * * *"    # 08:30 Shanghai time
+    - cron: "13 11 * * *"   # 19:13 Shanghai time
+    - cron: "17 18 * * *"   # 02:17 Shanghai time the following day
 
 permissions:
   contents: read
@@ -51,6 +50,7 @@ jobs:
             --db /tmp/prod.db
 
       - name: Validate snapshot
+        id: validate_snapshot
         run: |
           python -m almanac.cli doctor --db /tmp/prod.db
           python - <<'PY'
@@ -88,3 +88,12 @@ jobs:
           else
             vercel deploy . --yes --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"
           fi
+
+      - name: Archive validated snapshot
+        if: ${{ !cancelled() && steps.validate_snapshot.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-snapshot-${{ github.run_attempt }}
+          path: /tmp/production_snapshot.json
+          if-no-files-found: error
+          retention-days: 14

@@ -50,13 +50,18 @@ Vercel project:
 `.github/workflows/publish-vercel.yml`
 
 - Manual run: `workflow_dispatch`, default **preview**;
-- Scheduled: **08:30 / 19:00 / 02:00 Asia/Shanghai**, production; GitHub cron
-  uses UTC (`30 0`, `0 11`, `0 18`), and China has no DST;
+- Scheduled production publishing runs at **02:17, 08:30, and 19:13 Asia/Shanghai**.
+  The UTC cron times avoid the start of the hour, when GitHub may delay or drop scheduled runs.
 - Pulls the latest snapshot via `almanac import-production` from
   `https://snookerapis.arkady14.fun`;
 - Builds with `--frontend new --base-url https://snookercalendar.arkady14.site`;
 - Copies `deploy/vercel.json` into `dist/`;
 - Deploys `dist/` with Vercel CLI.
+- Saves the validated JSON under **Artifacts** in each run for 14 days, including when deployment fails after validation.
+
+To verify automatic publishing, look for a `schedule` run in the `publish-vercel`
+workflow on `main`. Check the run's snapshot artifact and confirm that the live
+`/health.json` shows a newer `generated_at` after the deployment succeeds.
 
 Manual preview:
 
